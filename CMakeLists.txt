@@ -1,6 +1,6 @@
 # The MIT License
 #
-# Copyright (C) 2018-2024 Alexander Saprykin <saprykin.spb@gmail.com>
+# Copyright (C) 2018-2026 Alexander Saprykin <saprykin.spb@gmail.com>
 #
 # Permission is hereby granted, free of charge, to any person obtaining
 # a copy of this software and associated documentation files (the
@@ -52,11 +52,11 @@ if (NOT CMAKE_BUILD_TYPE)
         set (CMAKE_BUILD_TYPE "Debug")
 endif()
 
-subdirs (src)
+add_subdirectory (src)
 
 if (PLIBSYS_TESTS)
         enable_testing ()
-        subdirs (tests)
+        add_subdirectory (tests)
 endif()
 
 if (PLIBSYS_BUILD_DOC)
