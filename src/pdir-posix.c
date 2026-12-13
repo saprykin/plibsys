@@ -56,9 +56,14 @@
 #  define P_DIR_NON_REENTRANT 1
 #endif
 
-#if defined (P_OS_MAC64)
-#  if defined (__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__) && \
-      __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 101500
+#if defined (P_OS_DARWIN)
+#  if (defined (__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__) && \
+      __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 101500) || \
+      defined (__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__) || \
+      defined (__ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__) || \
+      defined (__ENVIRONMENT_TV_OS_VERSION_MIN_REQUIRED__) || \
+      (!defined (__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__) && \
+      	defined (__ENVIRONMENT_OS_VERSION_MIN_REQUIRED__))
 #    define P_DIR_NON_REENTRANT 1
 #  endif
 #endif
