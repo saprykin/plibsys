@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -192,7 +192,7 @@ P_LIB_API puint		p_atomic_int_xor			(volatile puint		*atomic,
 								 puint			val);
 
 /**
- * @brief Gets #ppointer-sized value from @a atomic.
+ * @brief Gets @ref ppointer "ppointer-sized" value from @a atomic.
  * @param atomic Pointer to get the value from.
  * @return Value from the pointer.
  * @since 0.0.1
@@ -202,7 +202,7 @@ P_LIB_API puint		p_atomic_int_xor			(volatile puint		*atomic,
 P_LIB_API ppointer	p_atomic_pointer_get			(const volatile void	*atomic);
 
 /**
- * @brief Sets @a val to #ppointer-sized @a atomic.
+ * @brief Sets @a val to @ref ppointer "ppointer-sized" @a atomic.
  * @param[out] atomic Pointer to set the value for.
  * @param val New value for @a atomic.
  * @since 0.0.1
@@ -215,9 +215,9 @@ P_LIB_API void		p_atomic_pointer_set			(volatile void		*atomic,
 /**
  * @brief Compares @a oldval with the value pointed to by @a atomic and if
  * they are equal, atomically exchanges the value of @a atomic with @a newval.
- * @param[in,out] atomic Pointer to #ppointer-sized value.
- * @param oldval Old #ppointer-sized value.
- * @param newval New #ppointer-sized value.
+ * @param[in,out] atomic Pointer to @ref ppointer "ppointer-sized" value.
+ * @param oldval Old @ref ppointer "ppointer-sized" value.
+ * @param newval New @ref ppointer "ppointer-sized" value.
  * @return TRUE if @a atomic value was equal @a oldval, FALSE otherwise.
  * @since 0.0.1
  *
@@ -233,8 +233,8 @@ P_LIB_API pboolean	p_atomic_pointer_compare_and_exchange	(volatile void		*atomic
 								 ppointer		newval);
 
 /**
- * @brief Atomically adds #ppointer-sized value to @a atomic value.
- * @param[in,out] atomic Pointer to #ppointer-sized value.
+ * @brief Atomically adds @ref ppointer "ppointer-sized" value to @a atomic value.
+ * @param[in,out] atomic Pointer to @ref ppointer "ppointer-sized" value.
  * @param val Value to add to @a atomic value.
  * @return Old value before the addition.
  * @since 0.0.1
@@ -248,9 +248,9 @@ P_LIB_API pssize	p_atomic_pointer_add			(volatile void		*atomic,
 								 pssize			val);
 
 /**
- * @brief Atomically performs the bitwise 'and' operation of #ppointer-sized
+ * @brief Atomically performs the bitwise 'and' operation of @ref ppointer "ppointer-sized"
  * @a atomic value and @a val storing the result back in @a atomic.
- * @param[in,out] atomic Pointer to #ppointer-size value.
+ * @param[in,out] atomic Pointer to @ref ppointer "ppointer-sized" value.
  * @param val #psize to perform bitwise 'and' with @a atomic value.
  * @return Old @a atomic value before the operation.
  * @since 0.0.1
@@ -264,9 +264,9 @@ P_LIB_API psize		p_atomic_pointer_and			(volatile void		*atomic,
 								 psize			val);
 
 /**
- * @brief Atomically performs the bitwise 'or' operation of #ppointer-sized
+ * @brief Atomically performs the bitwise 'or' operation of @ref ppointer "ppointer-sized"
  * @a atomic value and @a val storing the result back in @a atomic.
- * @param[in,out] atomic Pointer to #ppointer-size value.
+ * @param[in,out] atomic Pointer to @ref ppointer "ppointer-sized" value.
  * @param val #psize to perform bitwise 'or' with @a atomic value.
  * @return Old @a atomic value before the operation.
  * @since 0.0.1
@@ -280,9 +280,9 @@ P_LIB_API psize		p_atomic_pointer_or			(volatile void		*atomic,
 								 psize			val);
 
 /**
- * @brief Atomically performs the bitwise 'xor' operation of #ppointer-sized
+ * @brief Atomically performs the bitwise 'xor' operation of @ref ppointer "ppointer-sized"
  * @a atomic value and @a val storing the result back in @a atomic.
- * @param[in,out] atomic Pointer to #ppointer-size value.
+ * @param[in,out] atomic Pointer to @ref ppointer "ppointer-sized" value.
  * @param val #psize to perform bitwise 'xor' with @a atomic value.
  * @return Old @a atomic value before the operation.
  * @since 0.0.1
