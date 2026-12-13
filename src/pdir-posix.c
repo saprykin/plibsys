@@ -56,6 +56,13 @@
 #  define P_DIR_NON_REENTRANT 1
 #endif
 
+#if defined (P_OS_MAC64)
+#  if defined (__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__) && \
+      __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 101500
+#    define P_DIR_NON_REENTRANT 1
+#  endif
+#endif
+
 struct PDir_ {
 	DIR *		dir;
 	struct dirent	*dir_result;
