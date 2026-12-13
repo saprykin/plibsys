@@ -83,8 +83,8 @@ function (plibsys_detect_visibility cflags ldflags)
         )
 
         if (PLIBSYS_HAS_SUN_VISIBILITY)
-                set (${cflags} "" PARENT_SCOPE)
-                set (${ldflags} "-xldscope=__hidden" PARENT_SCOPE)
+                set (${cflags} "-xldscope=hidden" PARENT_SCOPE)
+                set (${ldflags} "" PARENT_SCOPE)
                 return()
         endif()
 
