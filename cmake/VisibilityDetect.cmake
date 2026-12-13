@@ -1,6 +1,6 @@
 # The MIT License
 #
-# Copyright (C) 2018-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+# Copyright (C) 2018-2026 Alexander Saprykin <saprykin.spb@gmail.com>
 #
 # Permission is hereby granted, free of charge, to any person obtaining
 # a copy of this software and associated documentation files (the
@@ -65,7 +65,7 @@ function (plibsys_detect_visibility cflags ldflags)
 
         if (PLIBSYS_HAS_SUN_VISIBILITY)
                 set (${cflags} "" PARENT_SCOPE)
-                set (${ldlags} "-xldscope=__hidden" PARENT_SCOPE)
+                set (${ldflags} "-xldscope=__hidden" PARENT_SCOPE)
                 return()
         endif()
 
