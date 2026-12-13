@@ -1,6 +1,6 @@
 # The MIT License
 #
-# Copyright (C) 2018-2024 Alexander Saprykin <saprykin.spb@gmail.com>
+# Copyright (C) 2018-2026 Alexander Saprykin <saprykin.spb@gmail.com>
 #
 # Permission is hereby granted, free of charge, to any person obtaining
 # a copy of this software and associated documentation files (the
@@ -22,7 +22,7 @@
 # SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 if (POLICY CMP0075)
-    cmake_policy (SET CMP0075 NEW)
+        cmake_policy (SET CMP0075 NEW)
 endif()
 
 include (CheckCSourceCompiles)
