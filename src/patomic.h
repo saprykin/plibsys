@@ -29,8 +29,19 @@
  * @author Alexander Saprykin
  *
  * Atomic operations can be used to avoid heavy thread synchronization
- * primitives such as mutexes, semaphores and so on. These operations are
- * performed atomically and can't be preempted by another thread.
+ * primitives such as mutexes, semaphores and so on. Each atomic access
+ * is indivisible with respect to other atomic accesses to the same variable.
+ *
+ * All atomic load, store and read-modify-write operations in this API
+ * have sequentially consistent memory ordering. They participate in a
+ * single total order consistent with the program order of each thread.
+ * Loads have acquire semantics, stores have release semantics, and
+ * read-modify-write operations have both. A failed compare-and-exchange
+ * is a sequentially consistent load.
+ *
+ * Atomic variables must be naturally aligned and initialized before they
+ * are shared. While shared without external synchronization, access them
+ * only through this API, using a consistent access size.
  *
  * Lock-free atomic operations require software and hardware support. Usually
  * lock-free atomic operations are implemented with low-level using assembly
@@ -66,8 +77,7 @@ P_BEGIN_DECLS
  * @return Integer value.
  * @since 0.0.1
  *
- * This call acts as a full compiler and hardware memory barrier (before the
- * get).
+ * This operation is a sequentially consistent atomic load.
  */
 P_LIB_API pint	   p_atomic_int_get (const volatile pint *atomic);
 
@@ -77,8 +87,7 @@ P_LIB_API pint	   p_atomic_int_get (const volatile pint *atomic);
  * @param val New #pint value.
  * @since 0.0.1
  *
- * This call acts as a full compiler and hardware memory barrier (after the
- * set).
+ * This operation is a sequentially consistent atomic store.
  */
 P_LIB_API void	   p_atomic_int_set (volatile pint *atomic, pint val);
 
@@ -89,7 +98,7 @@ P_LIB_API void	   p_atomic_int_set (volatile pint *atomic, pint val);
  *
  * Think of this operation as an atomic version of `{ *atomic += 1; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API void	   p_atomic_int_inc (volatile pint *atomic);
 
@@ -103,7 +112,7 @@ P_LIB_API void	   p_atomic_int_inc (volatile pint *atomic);
  * Think of this operation as an atomic version of
  * `{ *atomic -= 1; return (*atomic == 0); }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API pboolean p_atomic_int_dec_and_test (volatile pint *atomic);
 
@@ -121,7 +130,7 @@ P_LIB_API pboolean p_atomic_int_dec_and_test (volatile pint *atomic);
  * Think of this operation as an atomic version of
  * `{ if (*atomic == oldval) { *atomic = newval; return TRUE; } else return FALSE; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API pboolean p_atomic_int_compare_and_exchange (volatile pint *atomic, pint oldval, pint newval);
 
@@ -135,7 +144,7 @@ P_LIB_API pboolean p_atomic_int_compare_and_exchange (volatile pint *atomic, pin
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic += val; return tmp; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API pint	   p_atomic_int_add (volatile pint *atomic, pint val);
 
@@ -147,7 +156,7 @@ P_LIB_API pint	   p_atomic_int_add (volatile pint *atomic, pint val);
  * @return Old @a atomic value before the operation.
  * @since 0.0.1
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  *
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic &= val; return tmp; }`.
@@ -165,7 +174,7 @@ P_LIB_API puint	   p_atomic_int_and (volatile puint *atomic, puint val);
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic |= val; return tmp; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API puint	   p_atomic_int_or (volatile puint *atomic, puint val);
 
@@ -180,7 +189,7 @@ P_LIB_API puint	   p_atomic_int_or (volatile puint *atomic, puint val);
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic ^= val; return tmp; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API puint	   p_atomic_int_xor (volatile puint *atomic, puint val);
 
@@ -190,7 +199,7 @@ P_LIB_API puint	   p_atomic_int_xor (volatile puint *atomic, puint val);
  * @return Value from the pointer.
  * @since 0.0.1
  *
- * This call acts as a full compiler and hardware memory barrier (before the get).
+ * This operation is a sequentially consistent atomic load.
  */
 P_LIB_API ppointer p_atomic_pointer_get (const volatile void *atomic);
 
@@ -200,7 +209,7 @@ P_LIB_API ppointer p_atomic_pointer_get (const volatile void *atomic);
  * @param val New value for @a atomic.
  * @since 0.0.1
  *
- * This call acts as a full compiler and hardware memory barrier (after the set).
+ * This operation is a sequentially consistent atomic store.
  */
 P_LIB_API void	   p_atomic_pointer_set (volatile void *atomic, ppointer val);
 
@@ -218,7 +227,7 @@ P_LIB_API void	   p_atomic_pointer_set (volatile void *atomic, ppointer val);
  * Think of this operation as an atomic version of
  * `{ if (*atomic == oldval) { *atomic = newval; return TRUE; } else return FALSE; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API pboolean p_atomic_pointer_compare_and_exchange (volatile void *atomic, ppointer oldval, ppointer newval);
 
@@ -232,7 +241,7 @@ P_LIB_API pboolean p_atomic_pointer_compare_and_exchange (volatile void *atomic,
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic += val; return tmp; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API pssize   p_atomic_pointer_add (volatile void *atomic, pssize val);
 
@@ -247,7 +256,7 @@ P_LIB_API pssize   p_atomic_pointer_add (volatile void *atomic, pssize val);
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic &= val; return tmp; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API psize	   p_atomic_pointer_and (volatile void *atomic, psize val);
 
@@ -262,7 +271,7 @@ P_LIB_API psize	   p_atomic_pointer_and (volatile void *atomic, psize val);
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic |= val; return tmp; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API psize	   p_atomic_pointer_or (volatile void *atomic, psize val);
 
@@ -277,7 +286,7 @@ P_LIB_API psize	   p_atomic_pointer_or (volatile void *atomic, psize val);
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic ^= val; return tmp; }`.
  *
- * This call acts as a full compiler and hardware memory barrier.
+ * This operation is sequentially consistent.
  */
 P_LIB_API psize	   p_atomic_pointer_xor (volatile void *atomic, psize val);
 

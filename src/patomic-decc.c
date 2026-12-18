@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -56,13 +56,19 @@
 P_LIB_API pint
 p_atomic_int_get (const volatile pint *atomic)
 {
+	pint ret;
+
 	__MB ();
-	return (pint) *atomic;
+	ret = (pint) *atomic;
+	__MB ();
+
+	return ret;
 }
 
 P_LIB_API void
 p_atomic_int_set (volatile pint *atomic, pint val)
 {
+	__MB ();
 	(void) __ATOMIC_EXCH_LONG ((volatile void *) atomic, val);
 	__MB ();
 }
@@ -153,13 +159,19 @@ p_atomic_int_xor (volatile puint *atomic, puint val)
 P_LIB_API ppointer
 p_atomic_pointer_get (const volatile void *atomic)
 {
+	ppointer ret;
+
 	__MB ();
-	return (ppointer) (*((const volatile psize *) atomic));
+	ret = (ppointer) (*((const volatile psize *) atomic));
+	__MB ();
+
+	return ret;
 }
 
 P_LIB_API void
 p_atomic_pointer_set (volatile void *atomic, ppointer val)
 {
+	__MB ();
 #if (PLIBSYS_SIZEOF_VOID_P == 8)
 	(void) __ATOMIC_EXCH_QUAD (atomic, (pint64) val);
 #else

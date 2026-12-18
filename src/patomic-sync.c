@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -27,28 +27,29 @@
 
 #ifdef P_CC_CRAY
 #  include <intrinsics.h>
+#  define PATOMIC_BARRIER() __builtin_ia32_mfence ()
+#else
+#  define PATOMIC_BARRIER() __sync_synchronize ()
 #endif
 
 P_LIB_API pint
 p_atomic_int_get (const volatile pint *atomic)
 {
-#ifdef P_CC_CRAY
-	__builtin_ia32_mfence ();
-#else
-	__sync_synchronize ();
-#endif
-	return *atomic;
+	pint ret;
+
+	PATOMIC_BARRIER ();
+	ret = *atomic;
+	PATOMIC_BARRIER ();
+
+	return ret;
 }
 
 P_LIB_API void
 p_atomic_int_set (volatile pint *atomic, pint val)
 {
+	PATOMIC_BARRIER ();
 	*atomic = val;
-#ifdef P_CC_CRAY
-	__builtin_ia32_mfence ();
-#else
-	__sync_synchronize ();
-#endif
+	PATOMIC_BARRIER ();
 }
 
 P_LIB_API void
@@ -100,12 +101,13 @@ p_atomic_int_xor (volatile puint *atomic, puint val)
 P_LIB_API ppointer
 p_atomic_pointer_get (const volatile void *atomic)
 {
-#ifdef P_CC_CRAY
-	__builtin_ia32_mfence ();
-#else
-	__sync_synchronize ();
-#endif
-	return (ppointer) * ((const volatile psize *) atomic);
+	ppointer ret;
+
+	PATOMIC_BARRIER ();
+	ret = (ppointer) * ((const volatile psize *) atomic);
+	PATOMIC_BARRIER ();
+
+	return ret;
 }
 
 P_LIB_API void
@@ -113,12 +115,9 @@ p_atomic_pointer_set (volatile void *atomic, ppointer val)
 {
 	volatile psize *cur_val = (volatile psize *) atomic;
 
+	PATOMIC_BARRIER ();
 	*cur_val = (psize) val;
-#ifdef P_CC_CRAY
-	__builtin_ia32_mfence ();
-#else
-	__sync_synchronize ();
-#endif
+	PATOMIC_BARRIER ();
 }
 
 P_LIB_API pboolean
