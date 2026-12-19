@@ -48,6 +48,16 @@ to humans and must be maintained by hand:
   used throughout the tree. When changing the source of the file, update the
   copyright years in the license header.
 
+- **Type definitions**. Sometimes long `typdef` directives before the list of
+  declared functions in a `.h` can lead to long alignments for function return
+  types. This can be fixed by comment guards with `/* clang-format off */` and
+  `/* clang-format on */` around such specific `typedef`.
+
+- **Other**. In some cases, mostly when static function definitions follow
+  static type definitions, `clang-format` can all of them as single block for
+  alignment. This can be by-passed by manual alignment of types with comment
+  guards as above.
+
 ## Automated formatting
 
 Formatting requires `clang-format` 22 or newer; the checked-in `.clang-format`
