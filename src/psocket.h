@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -35,14 +35,26 @@
  * systems. It also hides all the details of underlying networking protocols and
  * other layers, providing a unified and transparent approach for communication.
  *
- * There are two kinds of socket:
+ * There are three kinds of socket supported:
  * - connection oriented (or stream sockets, i.e. TCP);
- * - connection-less (or datagram sockets, i.e. UDP).
+ * - connection-less (or datagram sockets, i.e. UDP or SCTP);
+ * - raw sockets providing direct access to an underlying network protocol
+ * (i.e. ICMP or a custom IP protocol).
  *
  * Connection oriented sockets work with data in a stream, connection-less
- * sockets work with data using independent packets (datagrams). The former
- * guarantees delivery, while the latter doesn't (actually some connection-less
+ * sockets work with data using independent packets (datagrams). Typically, the
+ * former guarantees delivery, while the latter doesn't (some connection-less
  * protocols provide delivery quarantee, i.e. SCTP).
+ *
+ * Raw sockets are created with #P_SOCKET_TYPE_RAW and require an explicit
+ * protocol number, for example #P_SOCKET_PROTOCOL_RAW. They are available only
+ * on some platforms and usually require elevated privileges: root or
+ * CAP_NET_RAW capability on UNIX-like systems, or membership in the
+ * Administrators group on Windows. The exact packet format is platform
+ * dependent: typically an IPPROTO_RAW socket requires a complete IP header in
+ * the sent data, while the received data always includes the IP header. Some
+ * systems restrict or forbid sending certain raw packets, refer to the system
+ * documentation for details.
  *
  * #PSocket supports INET and INET6 address families which specify network
  * communication addresses used by created sockets: IPv4 and IPv6,
@@ -160,19 +172,21 @@ P_BEGIN_DECLS
 
 /** Socket protocols specified by the IANA.  */
 typedef enum PSocketProtocol_ {
-	P_SOCKET_PROTOCOL_UNKNOWN = -1, /**< Unknown protocol.	*/
-	P_SOCKET_PROTOCOL_DEFAULT = 0,	/**< Default protocol.	*/
-	P_SOCKET_PROTOCOL_TCP	  = 6,	/**< TCP protocol.	*/
-	P_SOCKET_PROTOCOL_UDP	  = 17, /**< UDP protocol.	*/
-	P_SOCKET_PROTOCOL_SCTP	  = 132 /**< SCTP protocol.	*/
+	P_SOCKET_PROTOCOL_UNKNOWN = -1,	 /**< Unknown protocol.			*/
+	P_SOCKET_PROTOCOL_DEFAULT = 0,	 /**< Default protocol.			*/
+	P_SOCKET_PROTOCOL_TCP	  = 6,	 /**< TCP protocol.			*/
+	P_SOCKET_PROTOCOL_UDP	  = 17,	 /**< UDP protocol.			*/
+	P_SOCKET_PROTOCOL_SCTP	  = 132, /**< SCTP protocol.			*/
+	P_SOCKET_PROTOCOL_RAW	  = 255	 /**< Raw IP protocol.	@since 1.0.0	*/
 } PSocketProtocol;
 
 /** Socket types. */
 typedef enum PSocketType_ {
-	P_SOCKET_TYPE_UNKNOWN	= 0, /**< Unknown type.							*/
-	P_SOCKET_TYPE_STREAM	= 1, /**< Connection oritented, reliable, stream of bytes (i.e. TCP).	*/
-	P_SOCKET_TYPE_DATAGRAM	= 2, /**< Connection-less, unreliable, datagram passing (i.e. UDP).	*/
-	P_SOCKET_TYPE_SEQPACKET = 3  /**< Connection-less, reliable, datagram passing (i.e. SCTP).	*/
+	P_SOCKET_TYPE_UNKNOWN	= 0, /**< Unknown type.								*/
+	P_SOCKET_TYPE_STREAM	= 1, /**< Connection oritented, reliable, stream of bytes.			*/
+	P_SOCKET_TYPE_DATAGRAM	= 2, /**< Connection-less, unreliable, datagram passing.			*/
+	P_SOCKET_TYPE_SEQPACKET = 3, /**< Connection-less, reliable, datagram passing.				*/
+	P_SOCKET_TYPE_RAW	= 4  /**< Raw protocol access.					@since 1.0.0	*/
 } PSocketType;
 
 /** Socket direction for data operations. */
@@ -217,7 +231,11 @@ P_LIB_API PSocket      *p_socket_new_from_fd (pint fd, PError **error);
  * @since 0.0.1
  * @note If all the given parameters are not compatible with each other, then
  * the function will fail. Use #P_SOCKET_PROTOCOL_DEFAULT to automatically
- * match the best protocol for a particular @a type.
+ * match the best protocol for a particular @a type. Raw sockets require an
+ * explicit protocol, since the system may reject a zero protocol value for
+ * them.
+ * @note Raw sockets usually require elevated privileges and may be restricted
+ * or unavailable depending on the operating system.
  * @sa #PSocketFamily, #PSocketType, #PSocketProtocol, p_socket_new_from_fd()
  *
  * The @a protocol is passed directly to the operating system socket() call,

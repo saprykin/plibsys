@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2013-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2013-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -944,6 +944,83 @@ P_TEST_CASE_BEGIN (psocket_general_tcp_test)
 }
 P_TEST_CASE_END ()
 
+P_TEST_CASE_BEGIN (psocket_general_raw_test)
+{
+	p_libsys_init ();
+
+	PError *error = NULL;
+
+	P_TEST_CHECK (p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_RAW, P_SOCKET_PROTOCOL_UNKNOWN, &error) ==
+		      NULL);
+	P_TEST_CHECK (error != NULL);
+	clean_error (&error);
+
+	PSocket *socket = p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_RAW, P_SOCKET_PROTOCOL_RAW, &error);
+
+	if (socket == NULL) {
+		/* Raw sockets require elevated privileges or may be unavailable */
+		P_TEST_CHECK (error != NULL);
+
+		if (error != NULL) {
+			P_TEST_CHECK (p_error_get_domain (error) == P_ERROR_DOMAIN_IO);
+			P_TEST_CHECK (p_error_get_code (error) == (pint) P_ERROR_IO_ACCESS_DENIED ||
+				      p_error_get_code (error) == (pint) P_ERROR_IO_NOT_SUPPORTED);
+		}
+	} else {
+		P_TEST_CHECK (error == NULL);
+		P_TEST_CHECK (p_socket_get_family (socket) == P_SOCKET_FAMILY_INET);
+		P_TEST_CHECK (p_socket_get_fd (socket) >= 0);
+		P_TEST_CHECK (p_socket_get_type (socket) == P_SOCKET_TYPE_RAW);
+		P_TEST_CHECK (p_socket_get_protocol (socket) == P_SOCKET_PROTOCOL_RAW);
+		P_TEST_CHECK (p_socket_get_blocking (socket) == TRUE);
+		P_TEST_CHECK (p_socket_get_listen_backlog (socket) == 5);
+		P_TEST_CHECK (p_socket_get_timeout (socket) == 0);
+		P_TEST_CHECK (p_socket_get_keepalive (socket) == FALSE);
+		P_TEST_CHECK (p_socket_is_closed (socket) == FALSE);
+
+		p_socket_set_timeout (socket, 10);
+		P_TEST_CHECK (p_socket_get_timeout (socket) == 10);
+
+		PSocketAddress *sock_addr = p_socket_address_new ("127.0.0.1", 0);
+		P_TEST_CHECK (sock_addr != NULL);
+		P_TEST_CHECK (p_socket_bind (socket, sock_addr, FALSE, &error) == TRUE);
+		P_TEST_CHECK (error == NULL);
+		p_socket_address_free (sock_addr);
+
+		PSocket *fd_socket = p_socket_new_from_fd (p_socket_get_fd (socket), &error);
+		P_TEST_CHECK (fd_socket != NULL);
+		P_TEST_CHECK (error == NULL);
+
+		if (fd_socket != NULL) {
+			P_TEST_CHECK (p_socket_get_family (fd_socket) == P_SOCKET_FAMILY_INET);
+			P_TEST_CHECK (p_socket_get_type (fd_socket) == P_SOCKET_TYPE_RAW);
+			P_TEST_CHECK (p_socket_get_protocol (fd_socket) == P_SOCKET_PROTOCOL_RAW);
+			P_TEST_CHECK (p_socket_is_closed (fd_socket) == FALSE);
+		}
+
+		P_TEST_CHECK (p_socket_set_buffer_size (socket, P_SOCKET_DIRECTION_RCV, 72 * 1024, &error) == TRUE);
+		P_TEST_CHECK (error == NULL);
+		P_TEST_CHECK (p_socket_set_buffer_size (socket, P_SOCKET_DIRECTION_SND, 72 * 1024, &error) == TRUE);
+		P_TEST_CHECK (error == NULL);
+
+		P_TEST_CHECK (p_socket_close (socket, &error) == TRUE);
+		P_TEST_CHECK (error == NULL);
+
+		pchar sock_buf[10];
+
+		P_TEST_CHECK (p_socket_send (socket, sock_buf, sizeof (sock_buf), NULL) == -1);
+		P_TEST_CHECK (p_socket_get_fd (socket) == -1);
+		P_TEST_CHECK (p_socket_is_closed (socket) == TRUE);
+
+		p_socket_free (fd_socket);
+		p_socket_free (socket);
+	}
+
+	clean_error (&error);
+	p_libsys_shutdown ();
+}
+P_TEST_CASE_END ()
+
 P_TEST_CASE_BEGIN (psocket_udp_test)
 {
 	p_libsys_init ();
@@ -1070,6 +1147,7 @@ P_TEST_SUITE_BEGIN()
 	P_TEST_SUITE_RUN_CASE (psocket_bad_input_test);
 	P_TEST_SUITE_RUN_CASE (psocket_general_udp_test);
 	P_TEST_SUITE_RUN_CASE (psocket_general_tcp_test);
+	P_TEST_SUITE_RUN_CASE (psocket_general_raw_test);
 	P_TEST_SUITE_RUN_CASE (psocket_udp_test);
 	P_TEST_SUITE_RUN_CASE (psocket_tcp_test);
 	P_TEST_SUITE_RUN_CASE (psocket_shutdown_test);
