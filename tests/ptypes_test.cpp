@@ -32,8 +32,7 @@ P_TEST_CASE_BEGIN (ptypes_general_test)
 {
 	p_libsys_init ();
 
-	P_TEST_CHECK (P_BYTE_ORDER == P_LITTLE_ENDIAN ||
-		     P_BYTE_ORDER == P_BIG_ENDIAN);
+	P_TEST_CHECK (P_BYTE_ORDER == P_LITTLE_ENDIAN || P_BYTE_ORDER == P_BIG_ENDIAN);
 
 	P_TEST_CHECK (sizeof (pint8) == 1);
 	P_TEST_CHECK (sizeof (puint8) == 1);
@@ -83,15 +82,15 @@ P_TEST_CASE_BEGIN (ptypes_pointers_convert_test)
 	P_TEST_CHECK (P_POINTER_TO_INT (pointer) == 128);
 
 	pint pint_val = -64;
-	pointer = PINT_TO_POINTER (pint_val);
+	pointer	      = PINT_TO_POINTER (pint_val);
 	P_TEST_CHECK (PPOINTER_TO_INT (pointer) == -64);
 
 	puint puint_val = 64;
-	pointer = PUINT_TO_POINTER (puint_val);
+	pointer		= PUINT_TO_POINTER (puint_val);
 	P_TEST_CHECK (PPOINTER_TO_UINT (pointer) == 64);
 
 	psize psize_val = 1024;
-	pointer = PSIZE_TO_POINTER (psize_val);
+	pointer		= PSIZE_TO_POINTER (psize_val);
 	P_TEST_CHECK (PPOINTER_TO_PSIZE (pointer) == 1024);
 
 	p_libsys_shutdown ();

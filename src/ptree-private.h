@@ -37,10 +37,10 @@ P_BEGIN_DECLS
 
 /** Base tree leaf structure. */
 typedef struct PTreeBaseNode_ {
-	struct PTreeBaseNode_	*left;	/**< Left child.	*/
-	struct PTreeBaseNode_	*right;	/**< Right child.	*/
-	ppointer		key;	/**< Node key.		*/
-	ppointer		value;	/**< Node value.	*/
+	struct PTreeBaseNode_ *left;  /**< Left child.	*/
+	struct PTreeBaseNode_ *right; /**< Right child.	*/
+	ppointer	       key;   /**< Node key.	*/
+	ppointer	       value; /**< Node value.	*/
 } PTreeBaseNode;
 
 P_END_DECLS

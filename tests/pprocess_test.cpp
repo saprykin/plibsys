@@ -30,7 +30,7 @@ P_TEST_MODULE_INIT ();
 
 P_TEST_CASE_BEGIN (pprocess_general_test)
 {
-	puint32	pid;
+	puint32 pid;
 
 	p_libsys_init ();
 

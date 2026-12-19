@@ -56,8 +56,8 @@ P_TEST_CASE_BEGIN (pstring_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -76,7 +76,7 @@ P_TEST_CASE_BEGIN (pstring_strdup_test)
 
 	const pchar *test_str_1 = "Test string";
 
-	pchar *new_string = p_strdup (test_str_1);
+	pchar	    *new_string = p_strdup (test_str_1);
 	P_TEST_CHECK (new_string != NULL);
 	p_free (new_string);
 
@@ -89,19 +89,19 @@ P_TEST_CASE_BEGIN (pstring_strchomp_test)
 	p_libsys_init ();
 
 	const pchar *test_chomp_str_orig = "Test chomp string";
-	const pchar *test_chomp_str_1 = "Test chomp string  ";
-	const pchar *test_chomp_str_2 = "\n\nTest chomp string  ";
-	const pchar *test_chomp_str_3 = "\n\rTest chomp string  \n";
-	const pchar *test_chomp_str_4 = "Test chomp string\n\n";
-	const pchar *test_chomp_str_5 = "  \rTest chomp string \n\n  ";
-	const pchar *test_chomp_str_6 = "  \rI\n\n  ";
-	const pchar *test_chomp_str_7 = "\n";
-	const pchar *test_chomp_str_8 = "I";
-	const pchar *test_chomp_str_9 = "";
-	const pchar *test_chomp_str_10 = " ";
-	const pchar *test_chomp_str_11 = NULL;
+	const pchar *test_chomp_str_1	 = "Test chomp string  ";
+	const pchar *test_chomp_str_2	 = "\n\nTest chomp string  ";
+	const pchar *test_chomp_str_3	 = "\n\rTest chomp string  \n";
+	const pchar *test_chomp_str_4	 = "Test chomp string\n\n";
+	const pchar *test_chomp_str_5	 = "  \rTest chomp string \n\n  ";
+	const pchar *test_chomp_str_6	 = "  \rI\n\n  ";
+	const pchar *test_chomp_str_7	 = "\n";
+	const pchar *test_chomp_str_8	 = "I";
+	const pchar *test_chomp_str_9	 = "";
+	const pchar *test_chomp_str_10	 = " ";
+	const pchar *test_chomp_str_11	 = NULL;
 
-	pchar *new_string = p_strchomp (test_chomp_str_1);
+	pchar	    *new_string = p_strchomp (test_chomp_str_1);
 	P_TEST_REQUIRE (new_string != NULL);
 	P_TEST_CHECK (strcmp (test_chomp_str_orig, new_string) == 0);
 	p_free (new_string);
@@ -165,9 +165,9 @@ P_TEST_CASE_BEGIN (pstring_strtok_test)
 	P_TEST_CHECK (p_strtok (NULL, NULL, NULL) == NULL);
 
 	/* First string */
-	pchar		test_string[] = "1,2,3";
-	pchar		*next_token;
-	const pchar	*token;
+	pchar	     test_string[] = "1,2,3";
+	pchar	    *next_token;
+	const pchar *token;
 
 	/* Check third parameter for possible NULL */
 	token = p_strtok (test_string, ",", NULL);

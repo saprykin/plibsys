@@ -28,7 +28,7 @@
 #include <stdlib.h>
 
 struct PMutex_ {
-	pint	hdl;
+	pint hdl;
 };
 
 P_LIB_API PMutex *

@@ -28,8 +28,10 @@
 
 P_TEST_MODULE_INIT ();
 
-static pint mutex_test_val  = 0;
-static PMutex *global_mutex = NULL;
+/* clang-format off */
+static pint	mutex_test_val = 0;
+static PMutex	*global_mutex   = NULL;
+/* clang-format on */
 
 extern "C" ppointer pmem_alloc (psize nbytes)
 {
@@ -49,7 +51,7 @@ extern "C" void pmem_free (ppointer block)
 	P_UNUSED (block);
 }
 
-static void * mutex_test_thread (void *)
+static void *mutex_test_thread (void *)
 {
 	for (pint i = 0; i < 1000; ++i) {
 		if (!p_mutex_trylock (global_mutex)) {
@@ -79,8 +81,8 @@ P_TEST_CASE_BEGIN (pmutex_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);

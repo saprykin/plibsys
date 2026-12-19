@@ -49,7 +49,7 @@
 #endif
 
 #ifdef P_OS_WIN
-typedef void (WINAPI * SystemInfoFunc) (LPSYSTEM_INFO);
+typedef void (WINAPI *SystemInfoFunc) (LPSYSTEM_INFO);
 #endif
 
 #ifdef P_OS_HPUX
@@ -103,12 +103,10 @@ extern void p_uthread_exit_internal (void);
 extern void p_uthread_wait_internal (PUThread *thread);
 extern void p_uthread_free_internal (PUThread *thread);
 extern void p_uthread_set_name_internal (PUThread *thread);
-extern PUThread * p_uthread_create_internal (PUThreadFunc	func,
-					     pboolean		joinable,
-					     PUThreadPriority	prio,
-					     psize		stack_size);
+extern PUThread *
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size);
 
-static void pp_uthread_cleanup (ppointer data);
+static void	pp_uthread_cleanup (ppointer data);
 static ppointer pp_uthread_proxy (ppointer data);
 
 #ifndef P_OS_WIN
@@ -117,8 +115,8 @@ static pint pp_uthread_nanosleep (puint32 msec);
 #  endif
 #endif
 
-static PUThreadKey * pp_uthread_specific_data = NULL;
-static PSpinLock * pp_uthread_new_spin = NULL;
+static PUThreadKey *pp_uthread_specific_data = NULL;
+static PSpinLock   *pp_uthread_new_spin	     = NULL;
 
 static void
 pp_uthread_cleanup (ppointer data)
@@ -185,9 +183,9 @@ P_LIB_API PUThread *
 p_uthread_create_full (PUThreadFunc	func,
 		       ppointer		data,
 		       pboolean		joinable,
-		       PUThreadPriority	prio,
+		       PUThreadPriority prio,
 		       psize		stack_size,
-		       const pchar	*name)
+		       const pchar     *name)
 {
 	PUThreadBase *base_thread;
 
@@ -196,10 +194,7 @@ p_uthread_create_full (PUThreadFunc	func,
 
 	p_spinlock_lock (pp_uthread_new_spin);
 
-	base_thread = (PUThreadBase *) p_uthread_create_internal (pp_uthread_proxy,
-								  joinable,
-								  prio,
-								  stack_size);
+	base_thread = (PUThreadBase *) p_uthread_create_internal (pp_uthread_proxy, joinable, prio, stack_size);
 
 	if (P_LIKELY (base_thread != NULL)) {
 		base_thread->ref_count = 2;
@@ -216,10 +211,7 @@ p_uthread_create_full (PUThreadFunc	func,
 }
 
 P_LIB_API PUThread *
-p_uthread_create (PUThreadFunc	func,
-		  ppointer	data,
-		  pboolean	joinable,
-		  const pchar	*name)
+p_uthread_create (PUThreadFunc func, ppointer data, pboolean joinable, const pchar *name)
 {
 	/* All checks will be inside */
 	return p_uthread_create_full (func, data, joinable, P_UTHREAD_PRIORITY_INHERIT, 0, name);
@@ -284,15 +276,13 @@ P_LIB_API pint
 p_uthread_ideal_count (void)
 {
 #if defined (P_OS_WIN)
-	SYSTEM_INFO	sys_info;
-	SystemInfoFunc	sys_info_func;
+	SYSTEM_INFO    sys_info;
+	SystemInfoFunc sys_info_func;
 
-	sys_info_func = (SystemInfoFunc) GetProcAddress (GetModuleHandleA ("kernel32.dll"),
-							 "GetNativeSystemInfo");
+	sys_info_func = (SystemInfoFunc) GetProcAddress (GetModuleHandleA ("kernel32.dll"), "GetNativeSystemInfo");
 
 	if (P_UNLIKELY (sys_info_func == NULL))
-		sys_info_func = (SystemInfoFunc) GetProcAddress (GetModuleHandleA ("kernel32.dll"),
-								 "GetSystemInfo");
+		sys_info_func = (SystemInfoFunc) GetProcAddress (GetModuleHandleA ("kernel32.dll"), "GetSystemInfo");
 
 	if (P_UNLIKELY (sys_info_func == NULL)) {
 		P_ERROR ("PUThread::p_uthread_ideal_count: failed to get address of system info procedure");
@@ -323,9 +313,9 @@ p_uthread_ideal_count (void)
 
 	return cores;
 #elif defined (P_OS_BSD4)
-	pint	cores;
-	pint	mib[2];
-	size_t	len = sizeof (cores);
+	pint   cores;
+	pint   mib[2];
+	size_t len = sizeof (cores);
 
 	mib[0] = CTL_HW;
 	mib[1] = HW_NCPU;
@@ -337,18 +327,14 @@ p_uthread_ideal_count (void)
 
 	return (pint) cores;
 #elif defined (P_OS_VMS)
-	pint	cores;
-	pint	status;
-	puint	efn;
-	IOSB	iosb;
+	pint  cores;
+	pint  status;
+	puint efn;
+	IOSB  iosb;
 #  if (PLIBSYS_SIZEOF_VOID_P == 4)
-	ILE3	itmlst[] = { { sizeof (cores), SYI$_AVAILCPU_CNT, &cores, NULL},
-			     { 0, 0, NULL, NULL}
-			   };
+	ILE3 itmlst[] = {{sizeof (cores), SYI$_AVAILCPU_CNT, &cores, NULL}, {0, 0, NULL, NULL}};
 #  else
-	ILEB_64	itmlst[] = { { 1, SYI$_AVAILCPU_CNT, -1, sizeof (cores), &cores, NULL},
-			     { 0, 0, 0, 0, NULL, NULL}
-			   };
+	ILEB_64 itmlst[] = {{1, SYI$_AVAILCPU_CNT, -1, sizeof (cores), &cores, NULL}, {0, 0, 0, 0, NULL, NULL}};
 #  endif
 
 	status = lib$get_ef (&efn);
@@ -384,13 +370,10 @@ p_uthread_ideal_count (void)
 
 	return cores;
 #elif defined (P_OS_OS2)
-	APIRET	ulrc;
-	ULONG	cores;
+	APIRET ulrc;
+	ULONG  cores;
 
-	if (P_UNLIKELY (DosQuerySysInfo (QSV_NUMPROCESSORS,
-					 QSV_NUMPROCESSORS,
-					 &cores,
-					 sizeof (cores)) != NO_ERROR)) {
+	if (P_UNLIKELY (DosQuerySysInfo (QSV_NUMPROCESSORS, QSV_NUMPROCESSORS, &cores, sizeof (cores)) != NO_ERROR)) {
 		P_WARNING ("PUThread::p_uthread_ideal_count: failed to call DosQuerySysInfo()");
 		return 1;
 	}
@@ -433,7 +416,7 @@ p_uthread_ideal_count (void)
 
 	cores = (pint) sysconf (_SC_NPROCESSORS_ONLN);
 
-	if (P_UNLIKELY (cores  == -1)) {
+	if (P_UNLIKELY (cores == -1)) {
 		P_WARNING ("PUThread::p_uthread_ideal_count: failed to call sysconf(_SC_NPROCESSORS_ONLN)");
 		return 1;
 	}
@@ -478,10 +461,11 @@ p_uthread_unref (PUThread *thread)
 #  if !defined (PLIBSYS_HAS_CLOCKNANOSLEEP) && !defined (PLIBSYS_HAS_NANOSLEEP)
 #    include <sys/select.h>
 #    include <sys/time.h>
-static pint pp_uthread_nanosleep (puint32 msec)
+static pint
+pp_uthread_nanosleep (puint32 msec)
 {
-	pint		rc;
-	struct timeval	tstart, tstop, tremain, time2wait;
+	pint	       rc;
+	struct timeval tstart, tstop, tremain, time2wait;
 
 	time2wait.tv_sec  = msec / 1000;
 	time2wait.tv_usec = (msec % 1000) * 1000;
@@ -497,10 +481,8 @@ static pint pp_uthread_nanosleep (puint32 msec)
 				if (gettimeofday (&tstop, NULL) != 0)
 					return -1;
 
-				tremain.tv_sec = time2wait.tv_sec -
-						 (tstop.tv_sec - tstart.tv_sec);
-				tremain.tv_usec = time2wait.tv_usec -
-						  (tstop.tv_usec - tstart.tv_usec);
+				tremain.tv_sec	= time2wait.tv_sec - (tstop.tv_sec - tstart.tv_sec);
+				tremain.tv_usec = time2wait.tv_usec - (tstop.tv_usec - tstart.tv_usec);
 				tremain.tv_sec += tremain.tv_usec / 1000000L;
 				tremain.tv_usec %= 1000000L;
 			} else
@@ -524,23 +506,20 @@ p_uthread_sleep (puint32 msec)
 #elif defined (P_OS_AMIGA)
 	return TimeDelay (0, msec / 1000, (msec % 1000) * 1000) == 0 ? 0 : -1;
 #elif defined (PLIBSYS_HAS_CLOCKNANOSLEEP) || defined (PLIBSYS_HAS_NANOSLEEP)
-	pint result;
+	pint		result;
 	struct timespec time_req;
 	struct timespec time_rem;
 
 	memset (&time_rem, 0, sizeof (struct timespec));
 
 	time_req.tv_nsec = (msec % 1000) * 1000000L;
-	time_req.tv_sec  = (time_t) (msec / 1000);
+	time_req.tv_sec	 = (time_t) (msec / 1000);
 
 	result = -1;
 	while (result != 0) {
 		/* Syllable has unimplemented clock_nanocleep() call */
 #  if defined (PLIBSYS_HAS_CLOCKNANOSLEEP) && !defined (P_OS_SYLLABLE)
-		if (P_UNLIKELY ((result = clock_nanosleep (CLOCK_MONOTONIC,
-							   0,
-							   &time_req,
-							   &time_rem)) != 0)) {
+		if (P_UNLIKELY ((result = clock_nanosleep (CLOCK_MONOTONIC, 0, &time_req, &time_rem)) != 0)) {
 #  else
 		if (P_UNLIKELY ((result = nanosleep (&time_req, &time_rem)) != 0)) {
 #  endif

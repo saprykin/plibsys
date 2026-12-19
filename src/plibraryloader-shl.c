@@ -36,7 +36,7 @@
 typedef shl_t plibrary_handle;
 
 struct PLibraryLoader_ {
-	plibrary_handle	handle;
+	plibrary_handle handle;
 	int		last_error;
 };
 
@@ -52,8 +52,8 @@ pp_library_loader_clean_handle (plibrary_handle handle)
 P_LIB_API PLibraryLoader *
 p_library_loader_new (const pchar *path)
 {
-	PLibraryLoader	*loader = NULL;
-	plibrary_handle	handle;
+	PLibraryLoader *loader = NULL;
+	plibrary_handle handle;
 
 	if (!p_file_is_exists (path))
 		return NULL;
@@ -69,7 +69,7 @@ p_library_loader_new (const pchar *path)
 		return NULL;
 	}
 
-	loader->handle     = handle;
+	loader->handle	   = handle;
 	loader->last_error = 0;
 
 	return loader;

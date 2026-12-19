@@ -42,57 +42,56 @@
 #define P_RWLOCK_XP_SET_WAITING(lock, waiting) (((lock) & (~0x3FFF8000)) | ((waiting) << 15))
 #define P_RWLOCK_XP_WAITING_COUNT(lock) (((lock) & 0x3FFF8000) >> 15)
 
-typedef VOID    (WINAPI *InitializeSRWLockFunc)          (ppointer lock);
-typedef VOID    (WINAPI *AcquireSRWLockExclusiveFunc)    (ppointer lock);
+typedef VOID (WINAPI *InitializeSRWLockFunc) (ppointer lock);
+typedef VOID (WINAPI *AcquireSRWLockExclusiveFunc) (ppointer lock);
 typedef BOOLEAN (WINAPI *TryAcquireSRWLockExclusiveFunc) (ppointer lock);
-typedef VOID    (WINAPI *ReleaseSRWLockExclusiveFunc)    (ppointer lock);
-typedef VOID    (WINAPI *AcquireSRWLockSharedFunc)       (ppointer lock);
-typedef BOOLEAN (WINAPI *TryAcquireSRWLockSharedFunc)    (ppointer lock);
-typedef VOID    (WINAPI *ReleaseSRWLockSharedFunc)       (ppointer lock);
+typedef VOID (WINAPI *ReleaseSRWLockExclusiveFunc) (ppointer lock);
+typedef VOID (WINAPI *AcquireSRWLockSharedFunc) (ppointer lock);
+typedef BOOLEAN (WINAPI *TryAcquireSRWLockSharedFunc) (ppointer lock);
+typedef VOID (WINAPI *ReleaseSRWLockSharedFunc) (ppointer lock);
 
-typedef pboolean (* PWin32LockInit)          (PRWLock *lock);
-typedef void     (* PWin32LockClose)         (PRWLock *lock);
-typedef pboolean (* PWin32LockStartRead)     (PRWLock *lock);
-typedef pboolean (* PWin32LockStartReadTry)  (PRWLock *lock);
-typedef pboolean (* PWin32LockEndRead)       (PRWLock *lock);
-typedef pboolean (* PWin32LockStartWrite)    (PRWLock *lock);
-typedef pboolean (* PWin32LockStartWriteTry) (PRWLock *lock);
-typedef pboolean (* PWin32LockEndWrite)      (PRWLock *lock);
+typedef pboolean (*PWin32LockInit) (PRWLock *lock);
+typedef void	 (*PWin32LockClose) (PRWLock *lock);
+typedef pboolean (*PWin32LockStartRead) (PRWLock *lock);
+typedef pboolean (*PWin32LockStartReadTry) (PRWLock *lock);
+typedef pboolean (*PWin32LockEndRead) (PRWLock *lock);
+typedef pboolean (*PWin32LockStartWrite) (PRWLock *lock);
+typedef pboolean (*PWin32LockStartWriteTry) (PRWLock *lock);
+typedef pboolean (*PWin32LockEndWrite) (PRWLock *lock);
 
-static PWin32LockInit          pp_rwlock_init_func            = NULL;
-static PWin32LockClose         pp_rwlock_close_func           = NULL;
+static PWin32LockInit	       pp_rwlock_init_func	      = NULL;
+static PWin32LockClose	       pp_rwlock_close_func	      = NULL;
 static PWin32LockStartRead     pp_rwlock_start_read_func      = NULL;
 static PWin32LockStartReadTry  pp_rwlock_start_read_try_func  = NULL;
-static PWin32LockEndRead       pp_rwlock_end_read_func        = NULL;
+static PWin32LockEndRead       pp_rwlock_end_read_func	      = NULL;
 static PWin32LockStartWrite    pp_rwlock_start_write_func     = NULL;
 static PWin32LockStartWriteTry pp_rwlock_start_write_try_func = NULL;
-static PWin32LockEndWrite      pp_rwlock_end_write_func       = NULL;
+static PWin32LockEndWrite      pp_rwlock_end_write_func	      = NULL;
 
 typedef struct PRWLockVistaTable_ {
-	InitializeSRWLockFunc		rwl_init;
-	AcquireSRWLockExclusiveFunc	rwl_excl_lock;
-	TryAcquireSRWLockExclusiveFunc	rwl_excl_lock_try;
-	ReleaseSRWLockExclusiveFunc	rwl_excl_rel;
-	AcquireSRWLockSharedFunc	rwl_shr_lock;
-	TryAcquireSRWLockSharedFunc	rwl_shr_lock_try;
-	ReleaseSRWLockSharedFunc	rwl_shr_rel;
+	InitializeSRWLockFunc	       rwl_init;
+	AcquireSRWLockExclusiveFunc    rwl_excl_lock;
+	TryAcquireSRWLockExclusiveFunc rwl_excl_lock_try;
+	ReleaseSRWLockExclusiveFunc    rwl_excl_rel;
+	AcquireSRWLockSharedFunc       rwl_shr_lock;
+	TryAcquireSRWLockSharedFunc    rwl_shr_lock_try;
+	ReleaseSRWLockSharedFunc       rwl_shr_rel;
 } PRWLockVistaTable;
 
 typedef struct PRWLockXP_ {
-	volatile puint32	lock;
-	HANDLE			event;
+	volatile puint32 lock;
+	HANDLE		 event;
 } PRWLockXP;
 
 struct PRWLock_ {
 	ppointer lock;
 };
 
-static PRWLockVistaTable pp_rwlock_vista_table = {NULL, NULL, NULL, NULL,
-						  NULL, NULL, NULL};
+static PRWLockVistaTable pp_rwlock_vista_table = {NULL, NULL, NULL, NULL, NULL, NULL, NULL};
 
 /* SRWLock routines */
 static pboolean pp_rwlock_init_vista (PRWLock *lock);
-static void pp_rwlock_close_vista (PRWLock *lock);
+static void	pp_rwlock_close_vista (PRWLock *lock);
 static pboolean pp_rwlock_start_read_vista (PRWLock *lock);
 static pboolean pp_rwlock_start_read_try_vista (PRWLock *lock);
 static pboolean pp_rwlock_end_read_vista (PRWLock *lock);
@@ -102,7 +101,7 @@ static pboolean pp_rwlock_end_write_vista (PRWLock *lock);
 
 /* Windows XP emulation routines */
 static pboolean pp_rwlock_init_xp (PRWLock *lock);
-static void pp_rwlock_close_xp (PRWLock *lock);
+static void	pp_rwlock_close_xp (PRWLock *lock);
 static pboolean pp_rwlock_start_read_xp (PRWLock *lock);
 static pboolean pp_rwlock_start_read_try_xp (PRWLock *lock);
 static pboolean pp_rwlock_end_read_xp (PRWLock *lock);
@@ -207,12 +206,12 @@ pp_rwlock_close_xp (PRWLock *lock)
 static pboolean
 pp_rwlock_start_read_xp (PRWLock *lock)
 {
-	PRWLockXP	*rwl_xp = ((PRWLockXP *) lock->lock);
-	int		i;
-	puint32		tmp_lock;
-	puint32		counter;
+	PRWLockXP *rwl_xp = ((PRWLockXP *) lock->lock);
+	int	   i;
+	puint32	   tmp_lock;
+	puint32	   counter;
 
-	for (i = 0; ; ++i) {
+	for (i = 0;; ++i) {
 		tmp_lock = (puint32) p_atomic_int_get ((const volatile pint *) &rwl_xp->lock);
 
 		if (!P_RWLOCK_XP_IS_WRITER (tmp_lock)) {
@@ -244,7 +243,7 @@ pp_rwlock_start_read_xp (PRWLock *lock)
 
 			do {
 				tmp_lock = p_atomic_int_get ((const volatile pint *) &rwl_xp->lock);
-				counter  = P_RWLOCK_XP_SET_WAITING (tmp_lock, P_RWLOCK_XP_WAITING_COUNT (tmp_lock) - 1);
+				counter	 = P_RWLOCK_XP_SET_WAITING (tmp_lock, P_RWLOCK_XP_WAITING_COUNT (tmp_lock) - 1);
 			} while (p_atomic_int_compare_and_exchange ((volatile pint *) &rwl_xp->lock,
 								    (pint) tmp_lock,
 								    (pint) counter) != TRUE);
@@ -257,9 +256,9 @@ pp_rwlock_start_read_xp (PRWLock *lock)
 static pboolean
 pp_rwlock_start_read_try_xp (PRWLock *lock)
 {
-	PRWLockXP	*rwl_xp = ((PRWLockXP *) lock->lock);
-	puint32		tmp_lock;
-	puint32		counter;
+	PRWLockXP *rwl_xp = ((PRWLockXP *) lock->lock);
+	puint32	   tmp_lock;
+	puint32	   counter;
 
 	tmp_lock = (puint32) p_atomic_int_get ((const volatile pint *) &rwl_xp->lock);
 
@@ -268,21 +267,19 @@ pp_rwlock_start_read_try_xp (PRWLock *lock)
 
 	counter = P_RWLOCK_XP_SET_READERS (tmp_lock, P_RWLOCK_XP_READER_COUNT (tmp_lock) + 1);
 
-	return p_atomic_int_compare_and_exchange ((volatile pint *) &rwl_xp->lock,
-						  (pint) tmp_lock,
-						  (pint) counter);
+	return p_atomic_int_compare_and_exchange ((volatile pint *) &rwl_xp->lock, (pint) tmp_lock, (pint) counter);
 }
 
 static pboolean
 pp_rwlock_end_read_xp (PRWLock *lock)
 {
-	PRWLockXP	*rwl_xp = ((PRWLockXP *) lock->lock);
-	puint32		tmp_lock;
-	puint32		counter;
+	PRWLockXP *rwl_xp = ((PRWLockXP *) lock->lock);
+	puint32	   tmp_lock;
+	puint32	   counter;
 
 	while (TRUE) {
 		tmp_lock = (puint32) p_atomic_int_get ((const volatile pint *) &rwl_xp->lock);
-		counter  = P_RWLOCK_XP_READER_COUNT (tmp_lock);
+		counter	 = P_RWLOCK_XP_READER_COUNT (tmp_lock);
 
 		if (P_UNLIKELY (counter == 0))
 			return TRUE;
@@ -307,12 +304,12 @@ pp_rwlock_end_read_xp (PRWLock *lock)
 static pboolean
 pp_rwlock_start_write_xp (PRWLock *lock)
 {
-	PRWLockXP	*rwl_xp = ((PRWLockXP *) lock->lock);
-	int		i;
-	puint32		tmp_lock;
-	puint32		counter;
+	PRWLockXP *rwl_xp = ((PRWLockXP *) lock->lock);
+	int	   i;
+	puint32	   tmp_lock;
+	puint32	   counter;
 
-	for (i = 0; ; ++i) {
+	for (i = 0;; ++i) {
 		tmp_lock = (puint32) p_atomic_int_get ((const volatile pint *) &rwl_xp->lock);
 
 		if (P_RWLOCK_XP_IS_CLEAR (tmp_lock)) {
@@ -344,7 +341,7 @@ pp_rwlock_start_write_xp (PRWLock *lock)
 
 			do {
 				tmp_lock = p_atomic_int_get ((const volatile pint *) &rwl_xp->lock);
-				counter  = P_RWLOCK_XP_SET_WAITING (tmp_lock, P_RWLOCK_XP_WAITING_COUNT (tmp_lock) - 1);
+				counter	 = P_RWLOCK_XP_SET_WAITING (tmp_lock, P_RWLOCK_XP_WAITING_COUNT (tmp_lock) - 1);
 			} while (p_atomic_int_compare_and_exchange ((volatile pint *) &rwl_xp->lock,
 								    (pint) tmp_lock,
 								    (pint) counter) != TRUE);
@@ -357,8 +354,8 @@ pp_rwlock_start_write_xp (PRWLock *lock)
 static pboolean
 pp_rwlock_start_write_try_xp (PRWLock *lock)
 {
-	PRWLockXP	*rwl_xp = ((PRWLockXP *) lock->lock);
-	puint32		tmp_lock;
+	PRWLockXP *rwl_xp = ((PRWLockXP *) lock->lock);
+	puint32	   tmp_lock;
 
 	tmp_lock = (puint32) p_atomic_int_get ((const volatile pint *) &rwl_xp->lock);
 
@@ -374,8 +371,8 @@ pp_rwlock_start_write_try_xp (PRWLock *lock)
 static pboolean
 pp_rwlock_end_write_xp (PRWLock *lock)
 {
-	PRWLockXP	*rwl_xp = ((PRWLockXP *) lock->lock);
-	puint32		tmp_lock;
+	PRWLockXP *rwl_xp = ((PRWLockXP *) lock->lock);
+	puint32	   tmp_lock;
 
 	while (TRUE) {
 		while (TRUE) {
@@ -496,36 +493,35 @@ p_rwlock_init (void)
 		return;
 	}
 
-	pp_rwlock_vista_table.rwl_init = (InitializeSRWLockFunc) GetProcAddress (hmodule,
-										 "InitializeSRWLock");
+	pp_rwlock_vista_table.rwl_init = (InitializeSRWLockFunc) GetProcAddress (hmodule, "InitializeSRWLock");
 
 	if (P_LIKELY (pp_rwlock_vista_table.rwl_init != NULL)) {
-		pp_rwlock_vista_table.rwl_excl_lock     = (AcquireSRWLockExclusiveFunc) GetProcAddress (hmodule,
-													"AcquireSRWLockExclusive");
-		pp_rwlock_vista_table.rwl_excl_lock_try = (TryAcquireSRWLockExclusiveFunc) GetProcAddress (hmodule,
-													   "TryAcquireSRWLockExclusive");
-		pp_rwlock_vista_table.rwl_excl_rel      = (ReleaseSRWLockExclusiveFunc) GetProcAddress (hmodule,
-													"ReleaseSRWLockExclusive");
-		pp_rwlock_vista_table.rwl_shr_lock      = (AcquireSRWLockSharedFunc) GetProcAddress (hmodule,
-												     "AcquireSRWLockShared");
-		pp_rwlock_vista_table.rwl_shr_lock_try  = (TryAcquireSRWLockSharedFunc) GetProcAddress (hmodule,
-													"TryAcquireSRWLockShared");
-		pp_rwlock_vista_table.rwl_shr_rel       = (ReleaseSRWLockSharedFunc) GetProcAddress (hmodule,
-												     "ReleaseSRWLockShared");
-		pp_rwlock_init_func            = pp_rwlock_init_vista;
-		pp_rwlock_close_func           = pp_rwlock_close_vista;
+		pp_rwlock_vista_table.rwl_excl_lock =
+			(AcquireSRWLockExclusiveFunc) GetProcAddress (hmodule, "AcquireSRWLockExclusive");
+		pp_rwlock_vista_table.rwl_excl_lock_try =
+			(TryAcquireSRWLockExclusiveFunc) GetProcAddress (hmodule, "TryAcquireSRWLockExclusive");
+		pp_rwlock_vista_table.rwl_excl_rel =
+			(ReleaseSRWLockExclusiveFunc) GetProcAddress (hmodule, "ReleaseSRWLockExclusive");
+		pp_rwlock_vista_table.rwl_shr_lock =
+			(AcquireSRWLockSharedFunc) GetProcAddress (hmodule, "AcquireSRWLockShared");
+		pp_rwlock_vista_table.rwl_shr_lock_try =
+			(TryAcquireSRWLockSharedFunc) GetProcAddress (hmodule, "TryAcquireSRWLockShared");
+		pp_rwlock_vista_table.rwl_shr_rel =
+			(ReleaseSRWLockSharedFunc) GetProcAddress (hmodule, "ReleaseSRWLockShared");
+		pp_rwlock_init_func	       = pp_rwlock_init_vista;
+		pp_rwlock_close_func	       = pp_rwlock_close_vista;
 		pp_rwlock_start_read_func      = pp_rwlock_start_read_vista;
 		pp_rwlock_start_read_try_func  = pp_rwlock_start_read_try_vista;
-		pp_rwlock_end_read_func        = pp_rwlock_end_read_vista;
+		pp_rwlock_end_read_func	       = pp_rwlock_end_read_vista;
 		pp_rwlock_start_write_func     = pp_rwlock_start_write_vista;
 		pp_rwlock_start_write_try_func = pp_rwlock_start_write_try_vista;
 		pp_rwlock_end_write_func       = pp_rwlock_end_write_vista;
 	} else {
-		pp_rwlock_init_func            = pp_rwlock_init_xp;
-		pp_rwlock_close_func           = pp_rwlock_close_xp;
+		pp_rwlock_init_func	       = pp_rwlock_init_xp;
+		pp_rwlock_close_func	       = pp_rwlock_close_xp;
 		pp_rwlock_start_read_func      = pp_rwlock_start_read_xp;
 		pp_rwlock_start_read_try_func  = pp_rwlock_start_read_try_xp;
-		pp_rwlock_end_read_func        = pp_rwlock_end_read_xp;
+		pp_rwlock_end_read_func	       = pp_rwlock_end_read_xp;
 		pp_rwlock_start_write_func     = pp_rwlock_start_write_xp;
 		pp_rwlock_start_write_try_func = pp_rwlock_start_write_try_xp;
 		pp_rwlock_end_write_func       = pp_rwlock_end_write_xp;
@@ -537,11 +533,11 @@ p_rwlock_shutdown (void)
 {
 	memset (&pp_rwlock_vista_table, 0, sizeof (pp_rwlock_vista_table));
 
-	pp_rwlock_init_func            = NULL;
-	pp_rwlock_close_func           = NULL;
+	pp_rwlock_init_func	       = NULL;
+	pp_rwlock_close_func	       = NULL;
 	pp_rwlock_start_read_func      = NULL;
 	pp_rwlock_start_read_try_func  = NULL;
-	pp_rwlock_end_read_func        = NULL;
+	pp_rwlock_end_read_func	       = NULL;
 	pp_rwlock_start_write_func     = NULL;
 	pp_rwlock_start_write_try_func = NULL;
 	pp_rwlock_end_write_func       = NULL;

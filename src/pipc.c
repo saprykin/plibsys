@@ -44,15 +44,15 @@
 pchar *
 p_ipc_unix_get_temp_dir (void)
 {
-	pchar	*str, *ret;
-	psize	len;
+	pchar *str, *ret;
+	psize  len;
 
-#ifdef P_tmpdir
+#  ifdef P_tmpdir
 	if (strlen (P_tmpdir) > 0)
 		str = p_strdup (P_tmpdir);
 	else
 		return p_strdup ("/tmp/");
-#else
+#  else
 	const pchar *tmp_env;
 
 	tmp_env = getenv ("TMPDIR");
@@ -61,7 +61,7 @@ p_ipc_unix_get_temp_dir (void)
 		str = p_strdup (tmp_env);
 	else
 		return p_strdup ("/tmp/");
-#endif /* P_tmpdir */
+#  endif /* P_tmpdir */
 
 	/* Now we need to ensure that we have only the one trailing slash */
 	len = strlen (str);
@@ -118,13 +118,13 @@ p_ipc_unix_get_ftok_key (const pchar *file_name)
 pchar *
 p_ipc_get_platform_key (const pchar *name, pboolean posix)
 {
-	PCryptoHash	*sha1;
-	pchar		*hash_str;
+	PCryptoHash *sha1;
+	pchar	    *hash_str;
 
 #if defined (P_OS_WIN) || defined (P_OS_OS2) || defined (P_OS_AMIGA)
 	P_UNUSED (posix);
 #else
-	pchar		*path_name, *tmp_path;
+	pchar *path_name, *tmp_path;
 #endif
 
 	if (P_UNLIKELY (name == NULL))

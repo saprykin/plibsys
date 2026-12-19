@@ -26,25 +26,25 @@
 #include "pmem.h"
 #include "pmain.h"
 
-extern void p_mem_init			(void);
-extern void p_mem_shutdown		(void);
-extern void p_atomic_thread_init	(void);
-extern void p_atomic_thread_shutdown	(void);
-extern void p_socket_init_once		(void);
-extern void p_socket_close_once		(void);
-extern void p_uthread_init		(void);
-extern void p_uthread_shutdown		(void);
-extern void p_cond_variable_init	(void);
-extern void p_cond_variable_shutdown	(void);
-extern void p_rwlock_init		(void);
-extern void p_rwlock_shutdown		(void);
-extern void p_time_profiler_init	(void);
-extern void p_time_profiler_shutdown	(void);
-extern void p_library_loader_init	(void);
-extern void p_library_loader_shutdown	(void);
+extern void p_mem_init (void);
+extern void p_mem_shutdown (void);
+extern void p_atomic_thread_init (void);
+extern void p_atomic_thread_shutdown (void);
+extern void p_socket_init_once (void);
+extern void p_socket_close_once (void);
+extern void p_uthread_init (void);
+extern void p_uthread_shutdown (void);
+extern void p_cond_variable_init (void);
+extern void p_cond_variable_shutdown (void);
+extern void p_rwlock_init (void);
+extern void p_rwlock_shutdown (void);
+extern void p_time_profiler_init (void);
+extern void p_time_profiler_shutdown (void);
+extern void p_library_loader_init (void);
+extern void p_library_loader_shutdown (void);
 
-static pboolean pp_plibsys_inited = FALSE;
-static pchar pp_plibsys_version[] = PLIBSYS_VERSION_STR;
+static pboolean pp_plibsys_inited    = FALSE;
+static pchar	pp_plibsys_version[] = PLIBSYS_VERSION_STR;
 
 P_LIB_API void
 p_libsys_init (void)
@@ -100,14 +100,10 @@ p_libsys_version (void)
 #ifdef P_OS_WIN
 extern void p_uthread_win32_thread_detach (void);
 
-BOOL WINAPI DllMain (HINSTANCE	hinstDLL,
-		     DWORD	fdwReason,
-		     LPVOID	lpvReserved);
+BOOL WINAPI DllMain (HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved);
 
 BOOL WINAPI
-DllMain (HINSTANCE	hinstDLL,
-	 DWORD		fdwReason,
-	 LPVOID		lpvReserved)
+DllMain (HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 {
 	P_UNUSED (hinstDLL);
 	P_UNUSED (lpvReserved);
@@ -123,8 +119,7 @@ DllMain (HINSTANCE	hinstDLL,
 	case DLL_PROCESS_DETACH:
 		break;
 
-	default:
-		;
+	default:;
 	}
 
 	return TRUE;

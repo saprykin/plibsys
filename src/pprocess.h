@@ -52,7 +52,7 @@ P_BEGIN_DECLS
  * @return PID of the calling process.
  * @since 0.0.1
  */
-P_LIB_API puint32	p_process_get_current_pid	(void);
+P_LIB_API puint32  p_process_get_current_pid (void);
 
 /**
  * @brief Checks whether a process with a given PID is running or not.
@@ -61,9 +61,8 @@ P_LIB_API puint32	p_process_get_current_pid	(void);
  * FALSE otherwise.
  * @since 0.0.1
  */
-P_LIB_API pboolean	p_process_is_running		(puint32 pid);
+P_LIB_API pboolean p_process_is_running (puint32 pid);
 
 P_END_DECLS
 
 #endif /* PLIBSYS_HEADER_PPROCESS_H */
-

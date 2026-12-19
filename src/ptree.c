@@ -29,62 +29,58 @@
 #include "ptree-bst.h"
 #include "ptree-rb.h"
 
-typedef pboolean	(*PTreeInsertNode)	(PTreeBaseNode		**root_node,
-						 PCompareDataFunc	compare_func,
-						 ppointer		data,
-						 PDestroyFunc		key_destroy_func,
-						 PDestroyFunc		value_destroy_func,
-						 ppointer		key,
-						 ppointer		value);
+typedef pboolean (*PTreeInsertNode) (PTreeBaseNode  **root_node,
+				     PCompareDataFunc compare_func,
+				     ppointer	      data,
+				     PDestroyFunc     key_destroy_func,
+				     PDestroyFunc     value_destroy_func,
+				     ppointer	      key,
+				     ppointer	      value);
 
-typedef pboolean	(*PTreeRemoveNode)	(PTreeBaseNode		**root_node,
-						 PCompareDataFunc	compare_func,
-						 ppointer		data,
-						 PDestroyFunc		key_destroy_func,
-						 PDestroyFunc		value_destroy_func,
-						 pconstpointer		key);
+typedef pboolean (*PTreeRemoveNode) (PTreeBaseNode  **root_node,
+				     PCompareDataFunc compare_func,
+				     ppointer	      data,
+				     PDestroyFunc     key_destroy_func,
+				     PDestroyFunc     value_destroy_func,
+				     pconstpointer    key);
 
-typedef void		(*PTreeFreeNode)	(PTreeBaseNode	*node);
+typedef void (*PTreeFreeNode) (PTreeBaseNode *node);
 
 struct PTree_ {
-	PTreeBaseNode		*root;
-	PTreeInsertNode		insert_node_func;
-	PTreeRemoveNode		remove_node_func;
-	PTreeFreeNode		free_node_func;
-	PDestroyFunc		key_destroy_func;
-	PDestroyFunc		value_destroy_func;
-	PCompareDataFunc	compare_func;
-	ppointer		data;
-	PTreeType		type;
-	pint			nnodes;
+	PTreeBaseNode	*root;
+	PTreeInsertNode	 insert_node_func;
+	PTreeRemoveNode	 remove_node_func;
+	PTreeFreeNode	 free_node_func;
+	PDestroyFunc	 key_destroy_func;
+	PDestroyFunc	 value_destroy_func;
+	PCompareDataFunc compare_func;
+	ppointer	 data;
+	PTreeType	 type;
+	pint		 nnodes;
 };
 
 P_LIB_API PTree *
-p_tree_new (PTreeType		type,
-	    PCompareFunc	func)
+p_tree_new (PTreeType type, PCompareFunc func)
 {
 	return p_tree_new_full (type, (PCompareDataFunc) func, NULL, NULL, NULL);
 }
 
 P_LIB_API PTree *
-p_tree_new_with_data (PTreeType		type,
-		      PCompareDataFunc	func,
-		      ppointer		data)
+p_tree_new_with_data (PTreeType type, PCompareDataFunc func, ppointer data)
 {
 	return p_tree_new_full (type, func, data, NULL, NULL);
 }
 
 P_LIB_API PTree *
-p_tree_new_full (PTreeType		type,
-		 PCompareDataFunc	func,
-		 ppointer		data,
-		 PDestroyFunc		key_destroy,
-		 PDestroyFunc		value_destroy)
+p_tree_new_full (PTreeType	  type,
+		 PCompareDataFunc func,
+		 ppointer	  data,
+		 PDestroyFunc	  key_destroy,
+		 PDestroyFunc	  value_destroy)
 {
 	PTree *ret;
 
-	if (P_UNLIKELY (!((int) type >= (int) P_TREE_TYPE_BINARY &&
-			  (int) type <= (int) P_TREE_TYPE_AVL)))
+	if (P_UNLIKELY (!((int) type >= (int) P_TREE_TYPE_BINARY && (int) type <= (int) P_TREE_TYPE_AVL)))
 		return NULL;
 
 	if (P_UNLIKELY (func == NULL))
@@ -95,11 +91,11 @@ p_tree_new_full (PTreeType		type,
 		return NULL;
 	}
 
-	ret->type               = type;
-	ret->compare_func       = func;
-	ret->data               = data;
-	ret->key_destroy_func   = key_destroy;
-	ret->value_destroy_func	= value_destroy;
+	ret->type		= type;
+	ret->compare_func	= func;
+	ret->data		= data;
+	ret->key_destroy_func	= key_destroy;
+	ret->value_destroy_func = value_destroy;
 
 	switch (type) {
 	case P_TREE_TYPE_BINARY:
@@ -123,9 +119,7 @@ p_tree_new_full (PTreeType		type,
 }
 
 P_LIB_API void
-p_tree_insert (PTree	*tree,
-	       ppointer	key,
-	       ppointer	value)
+p_tree_insert (PTree *tree, ppointer key, ppointer value)
 {
 	pboolean result;
 
@@ -145,8 +139,7 @@ p_tree_insert (PTree	*tree,
 }
 
 P_LIB_API pboolean
-p_tree_remove (PTree		*tree,
-	       pconstpointer	key)
+p_tree_remove (PTree *tree, pconstpointer key)
 {
 	pboolean result;
 
@@ -166,11 +159,10 @@ p_tree_remove (PTree		*tree,
 }
 
 P_LIB_API ppointer
-p_tree_lookup (PTree		*tree,
-	       pconstpointer	key)
+p_tree_lookup (PTree *tree, pconstpointer key)
 {
-	PTreeBaseNode	*cur_node;
-	pint		cmp_result;
+	PTreeBaseNode *cur_node;
+	pint	       cmp_result;
 
 	if (P_UNLIKELY (tree == NULL))
 		return NULL;
@@ -192,14 +184,12 @@ p_tree_lookup (PTree		*tree,
 }
 
 P_LIB_API void
-p_tree_foreach (PTree		*tree,
-		PTraverseFunc	traverse_func,
-		ppointer	user_data)
+p_tree_foreach (PTree *tree, PTraverseFunc traverse_func, ppointer user_data)
 {
-	PTreeBaseNode	*cur_node;
-	PTreeBaseNode	*prev_node;
-	pint		mod_counter;
-	pboolean	need_stop;
+	PTreeBaseNode *cur_node;
+	PTreeBaseNode *prev_node;
+	pint	       mod_counter;
+	pboolean       need_stop;
 
 	if (P_UNLIKELY (tree == NULL || traverse_func == NULL))
 		return;
@@ -214,9 +204,7 @@ p_tree_foreach (PTree		*tree,
 	while (cur_node != NULL) {
 		if (cur_node->left == NULL) {
 			if (need_stop == FALSE)
-				need_stop = traverse_func (cur_node->key,
-							   cur_node->value,
-							   user_data);
+				need_stop = traverse_func (cur_node->key, cur_node->value, user_data);
 
 			cur_node = cur_node->right;
 		} else {
@@ -227,16 +215,14 @@ p_tree_foreach (PTree		*tree,
 
 			if (prev_node->right == NULL) {
 				prev_node->right = cur_node;
-				cur_node         = cur_node->left;
+				cur_node	 = cur_node->left;
 
 				++mod_counter;
 			} else {
 				if (need_stop == FALSE)
-					need_stop = traverse_func (cur_node->key,
-								   cur_node->value,
-								   user_data);
+					need_stop = traverse_func (cur_node->key, cur_node->value, user_data);
 
-				cur_node         = cur_node->right;
+				cur_node	 = cur_node->right;
 				prev_node->right = NULL;
 
 				--mod_counter;
@@ -251,9 +237,9 @@ p_tree_foreach (PTree		*tree,
 P_LIB_API void
 p_tree_clear (PTree *tree)
 {
-	PTreeBaseNode	*cur_node;
-	PTreeBaseNode	*prev_node;
-	PTreeBaseNode	*next_node;
+	PTreeBaseNode *cur_node;
+	PTreeBaseNode *prev_node;
+	PTreeBaseNode *next_node;
 
 	if (P_UNLIKELY (tree == NULL || tree->root == NULL))
 		return;
@@ -281,9 +267,9 @@ p_tree_clear (PTree *tree)
 				prev_node = prev_node->right;
 
 			prev_node->right = cur_node;
-			next_node        = cur_node->left;
-			cur_node->left   = NULL;
-			cur_node         = next_node;
+			next_node	 = cur_node->left;
+			cur_node->left	 = NULL;
+			cur_node	 = next_node;
 		}
 	}
 

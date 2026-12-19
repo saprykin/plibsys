@@ -43,43 +43,43 @@
 #define PUTHREAD_AMIGA_MAX_CLEANS   4
 
 typedef struct {
-	pboolean 	in_use;
-	PDestroyFunc	free_func;
+	pboolean     in_use;
+	PDestroyFunc free_func;
 } PUThreadTLSKey;
 
 typedef struct {
-	pint		id;
-	struct Task	*task;
-	jmp_buf		jmpbuf;
-	ppointer	tls_values[PUTHREAD_AMIGA_MAX_TLS_KEYS];
+	pint	     id;
+	struct Task *task;
+	jmp_buf	     jmpbuf;
+	ppointer     tls_values[PUTHREAD_AMIGA_MAX_TLS_KEYS];
 } PUThreadInfo;
 
 struct PUThread_ {
-	PUThreadBase	base;
-	PUThreadFunc	proxy;
-	PCondVariable	*join_cond;
-	struct Task	*task;
+	PUThreadBase   base;
+	PUThreadFunc   proxy;
+	PCondVariable *join_cond;
+	struct Task   *task;
 };
 
 typedef pint puthread_key_t;
 
 struct PUThreadKey_ {
-	puthread_key_t	key;
-	PDestroyFunc	free_func;
+	puthread_key_t key;
+	PDestroyFunc   free_func;
 };
 
 static PMutex *pp_uthread_glob_mutex = NULL;
-static PList  *pp_uthread_list       = NULL;
+static PList  *pp_uthread_list	     = NULL;
 static pint    pp_uthread_last_id    = 0;
 
 static PUThreadTLSKey pp_uthread_tls_keys[PUTHREAD_AMIGA_MAX_TLS_KEYS];
 
-static pint pp_uthread_get_amiga_priority (PUThreadPriority prio);
+static pint	      pp_uthread_get_amiga_priority (PUThreadPriority prio);
 static puthread_key_t pp_uthread_get_tls_key (PUThreadKey *key);
-static pint pp_uthread_find_next_id (void);
-static PUThreadInfo * pp_uthread_find_thread_info (const struct Task *task);
-static PUThreadInfo * pp_uthread_find_or_create_thread_info (struct Task *task);
-static pint pp_uthread_amiga_proxy (void);
+static pint	      pp_uthread_find_next_id (void);
+static PUThreadInfo  *pp_uthread_find_thread_info (const struct Task *task);
+static PUThreadInfo  *pp_uthread_find_or_create_thread_info (struct Task *task);
+static pint	      pp_uthread_amiga_proxy (void);
 
 static pint
 pp_uthread_get_amiga_priority (PUThreadPriority prio)
@@ -87,32 +87,32 @@ pp_uthread_get_amiga_priority (PUThreadPriority prio)
 	/* Priority limit is [-128, 127] */
 
 	switch (prio) {
-		case P_UTHREAD_PRIORITY_INHERIT:
-			return 0;
-		case P_UTHREAD_PRIORITY_IDLE:
-			return -128;
-		case P_UTHREAD_PRIORITY_LOWEST:
-			return -50;
-		case P_UTHREAD_PRIORITY_LOW:
-			return -25;
-		case P_UTHREAD_PRIORITY_NORMAL:
-			return 0;
-		case P_UTHREAD_PRIORITY_HIGH:
-			return 25;
-		case P_UTHREAD_PRIORITY_HIGHEST:
-			return 50;
-		case P_UTHREAD_PRIORITY_TIMECRITICAL:
-			return 127;
-		default:
-			return 0;
+	case P_UTHREAD_PRIORITY_INHERIT:
+		return 0;
+	case P_UTHREAD_PRIORITY_IDLE:
+		return -128;
+	case P_UTHREAD_PRIORITY_LOWEST:
+		return -50;
+	case P_UTHREAD_PRIORITY_LOW:
+		return -25;
+	case P_UTHREAD_PRIORITY_NORMAL:
+		return 0;
+	case P_UTHREAD_PRIORITY_HIGH:
+		return 25;
+	case P_UTHREAD_PRIORITY_HIGHEST:
+		return 50;
+	case P_UTHREAD_PRIORITY_TIMECRITICAL:
+		return 127;
+	default:
+		return 0;
 	}
 }
 
 static puthread_key_t
 pp_uthread_get_tls_key (PUThreadKey *key)
 {
-	puthread_key_t	thread_key;
-	pint 		key_idx;
+	puthread_key_t thread_key;
+	pint	       key_idx;
 
 	thread_key = (puthread_key_t) p_atomic_int_get (&key->key);
 
@@ -155,16 +155,16 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 static pint
 pp_uthread_find_next_id (void)
 {
-	PList			*cur_list;
-	const PUThreadInfo	*thread_info;
-	pboolean		have_dup;
-	pboolean		was_found  = FALSE;
-	pint			cur_id     = pp_uthread_last_id;
-	pint			of_counter = 0;
+	PList		   *cur_list;
+	const PUThreadInfo *thread_info;
+	pboolean	    have_dup;
+	pboolean	    was_found  = FALSE;
+	pint		    cur_id     = pp_uthread_last_id;
+	pint		    of_counter = 0;
 
 	while (was_found == FALSE && of_counter < 2) {
 		have_dup = FALSE;
-		cur_id   = (cur_id == P_MAXINT32) ? 0 : cur_id + 1;
+		cur_id	 = (cur_id == P_MAXINT32) ? 0 : cur_id + 1;
 
 		if (cur_id == 0)
 			++of_counter;
@@ -195,8 +195,8 @@ pp_uthread_find_next_id (void)
 static PUThreadInfo *
 pp_uthread_find_thread_info (const struct Task *task)
 {
-	PList		*cur_list;
-	PUThreadInfo	*thread_info;
+	PList	     *cur_list;
+	PUThreadInfo *thread_info;
 
 	for (cur_list = pp_uthread_list; cur_list != NULL; cur_list = cur_list->next) {
 		thread_info = (PUThreadInfo *) cur_list->data;
@@ -213,10 +213,10 @@ pp_uthread_find_thread_info (const struct Task *task)
 static PUThreadInfo *
 pp_uthread_find_or_create_thread_info (struct Task *task)
 {
-	PUThreadInfo	*thread_info;
-	pint		task_id;
+	PUThreadInfo *thread_info;
+	pint	      task_id;
 
-	thread_info  = pp_uthread_find_thread_info (task);
+	thread_info = pp_uthread_find_thread_info (task);
 
 	if (thread_info == NULL) {
 		/* Call is from a forein thread */
@@ -234,7 +234,7 @@ pp_uthread_find_or_create_thread_info (struct Task *task)
 			return NULL;
 		}
 
-		thread_info->id   = task_id;
+		thread_info->id	  = task_id;
 		thread_info->task = task;
 
 		pp_uthread_list = p_list_append (pp_uthread_list, thread_info);
@@ -246,21 +246,21 @@ pp_uthread_find_or_create_thread_info (struct Task *task)
 static pint
 pp_uthread_amiga_proxy (void)
 {
-	PUThread	*thread;
-	PUThreadInfo	*thread_info;
-	struct Task	*task;
-	PDestroyFunc	dest_func;
-	ppointer	dest_data;
-	pboolean	need_pass;
-	pint		i;
-	pint		clean_counter;
+	PUThread     *thread;
+	PUThreadInfo *thread_info;
+	struct Task  *task;
+	PDestroyFunc  dest_func;
+	ppointer      dest_data;
+	pboolean      need_pass;
+	pint	      i;
+	pint	      clean_counter;
 
 	/* Wait for outer routine to finish data initialization */
 
 	p_mutex_lock (pp_uthread_glob_mutex);
 
-	task        = IExec->FindTask (NULL);
-	thread      = (PUThread *) (task->tc_UserData);
+	task	    = IExec->FindTask (NULL);
+	thread	    = (PUThread *) (task->tc_UserData);
 	thread_info = pp_uthread_find_thread_info (task);
 
 	p_mutex_unlock (pp_uthread_glob_mutex);
@@ -317,7 +317,7 @@ p_uthread_init_internal (void)
 {
 	if (P_LIKELY (pp_uthread_glob_mutex == NULL)) {
 		pp_uthread_glob_mutex = p_mutex_new ();
-		pp_uthread_list       = NULL;
+		pp_uthread_list	      = NULL;
 		pp_uthread_last_id    = 0;
 
 		memset (pp_uthread_tls_keys, 0, sizeof (PUThreadTLSKey) * PUTHREAD_AMIGA_MAX_TLS_KEYS);
@@ -327,13 +327,13 @@ p_uthread_init_internal (void)
 void
 p_uthread_shutdown_internal (void)
 {
-	PList		*cur_list;
-	PUThreadInfo	*thread_info;
-	PDestroyFunc	dest_func;
-	ppointer	dest_data;
-	pboolean	need_pass;
-	pint		i;
-	pint		clean_counter;
+	PList	     *cur_list;
+	PUThreadInfo *thread_info;
+	PDestroyFunc  dest_func;
+	ppointer      dest_data;
+	pboolean      need_pass;
+	pint	      i;
+	pint	      clean_counter;
 
 	/* Perform destructors */
 
@@ -404,15 +404,12 @@ p_uthread_free_internal (PUThread *thread)
 }
 
 PUThread *
-p_uthread_create_internal (PUThreadFunc		func,
-			   pboolean		joinable,
-			   PUThreadPriority	prio,
-			   psize		stack_size)
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size)
 {
-	PUThread	*ret;
-	PUThreadInfo	*thread_info;
-	struct Task	*task;
-	pint		task_id;
+	PUThread     *ret;
+	PUThreadInfo *thread_info;
+	struct Task  *task;
+	pint	      task_id;
 
 	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThread))) == NULL)) {
 		P_ERROR ("PUThread::p_uthread_create_internal: failed to allocate memory");
@@ -443,17 +440,21 @@ p_uthread_create_internal (PUThreadFunc		func,
 		return NULL;
 	}
 
-	ret->proxy         = func;
-	ret->base.prio     = prio;
+	ret->proxy	   = func;
+	ret->base.prio	   = prio;
 	ret->base.joinable = joinable;
 
 	if (stack_size < PUTHREAD_AMIGA_MIN_STACK)
 		stack_size = PUTHREAD_AMIGA_MIN_STACK;
 
-	task = (struct Task *) IDOS->CreateNewProcTags (NP_Entry,     pp_uthread_amiga_proxy,
-							NP_StackSize, stack_size,
-							NP_UserData,  ret,
-							NP_Child,     TRUE,
+	task = (struct Task *) IDOS->CreateNewProcTags (NP_Entry,
+							pp_uthread_amiga_proxy,
+							NP_StackSize,
+							stack_size,
+							NP_UserData,
+							ret,
+							NP_Child,
+							TRUE,
 							TAG_END);
 
 	if (P_UNLIKELY (task == NULL)) {
@@ -465,7 +466,7 @@ p_uthread_create_internal (PUThreadFunc		func,
 	}
 
 	thread_info->task = task;
-	thread_info->id   = task_id;
+	thread_info->id	  = task_id;
 
 	pp_uthread_list = p_list_append (pp_uthread_list, thread_info);
 
@@ -524,8 +525,8 @@ p_uthread_set_name_internal (PUThread *thread)
 P_LIB_API void
 p_uthread_yield (void)
 {
-	BYTE		old_prio;
-	struct Task	*task;
+	BYTE	     old_prio;
+	struct Task *task;
 
 	task = IExec->FindTask (NULL);
 
@@ -534,8 +535,7 @@ p_uthread_yield (void)
 }
 
 P_LIB_API pboolean
-p_uthread_set_priority (PUThread		*thread,
-			PUThreadPriority	prio)
+p_uthread_set_priority (PUThread *thread, PUThreadPriority prio)
 {
 	if (P_UNLIKELY (thread == NULL))
 		return FALSE;
@@ -550,10 +550,10 @@ P_LIB_API P_HANDLE
 p_uthread_current_id (void)
 {
 	PUThreadInfo *thread_info;
-	
+
 	p_mutex_lock (pp_uthread_glob_mutex);
 
-	thread_info  = pp_uthread_find_or_create_thread_info (IExec->FindTask (NULL));
+	thread_info = pp_uthread_find_or_create_thread_info (IExec->FindTask (NULL));
 
 	p_mutex_unlock (pp_uthread_glob_mutex);
 
@@ -591,9 +591,9 @@ p_uthread_local_free (PUThreadKey *key)
 P_LIB_API ppointer
 p_uthread_get_local (PUThreadKey *key)
 {
-	PUThreadInfo	*thread_info;
-	puthread_key_t	tls_key;
-	ppointer	value = NULL;
+	PUThreadInfo  *thread_info;
+	puthread_key_t tls_key;
+	ppointer       value = NULL;
 
 	if (P_UNLIKELY (key == NULL))
 		return NULL;
@@ -604,7 +604,7 @@ p_uthread_get_local (PUThreadKey *key)
 	p_mutex_lock (pp_uthread_glob_mutex);
 
 	thread_info = pp_uthread_find_thread_info (IExec->FindTask (NULL));
-	
+
 	if (P_LIKELY (thread_info != NULL))
 		value = thread_info->tls_values[tls_key];
 
@@ -614,11 +614,10 @@ p_uthread_get_local (PUThreadKey *key)
 }
 
 P_LIB_API void
-p_uthread_set_local (PUThreadKey	*key,
-		     ppointer		value)
+p_uthread_set_local (PUThreadKey *key, ppointer value)
 {
-	PUThreadInfo	*thread_info;
-	puthread_key_t	tls_key;
+	PUThreadInfo  *thread_info;
+	puthread_key_t tls_key;
 
 	if (P_UNLIKELY (key == NULL))
 		return;
@@ -640,12 +639,11 @@ p_uthread_set_local (PUThreadKey	*key,
 }
 
 P_LIB_API void
-p_uthread_replace_local	(PUThreadKey	*key,
-			 ppointer	value)
+p_uthread_replace_local (PUThreadKey *key, ppointer value)
 {
-	PUThreadInfo	*thread_info;
-	puthread_key_t	tls_key;
-	ppointer	old_value;
+	PUThreadInfo  *thread_info;
+	puthread_key_t tls_key;
+	ppointer       old_value;
 
 	if (P_UNLIKELY (key == NULL))
 		return;

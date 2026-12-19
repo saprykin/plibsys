@@ -35,8 +35,7 @@ p_library_loader_new (const pchar *path)
 }
 
 P_LIB_API PFuncAddr
-p_library_loader_get_symbol (PLibraryLoader	*loader,
-			     const pchar	*sym)
+p_library_loader_get_symbol (PLibraryLoader *loader, const pchar *sym)
 {
 	P_UNUSED (loader);
 	P_UNUSED (sym);

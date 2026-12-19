@@ -36,11 +36,11 @@
 #define P_RWLOCK_WRITER_COUNT(lock) (((lock) & 0x3FFF8000) >> 15)
 
 struct PRWLock_ {
-	PMutex		*mutex;
-	PCondVariable	*read_cv;
-	PCondVariable	*write_cv;
-	puint32		active_threads;
-	puint32		waiting_threads;
+	PMutex	      *mutex;
+	PCondVariable *read_cv;
+	PCondVariable *write_cv;
+	puint32	       active_threads;
+	puint32	       waiting_threads;
 };
 
 P_LIB_API PRWLock *
@@ -90,8 +90,8 @@ p_rwlock_reader_lock (PRWLock *lock)
 	wait_ok = TRUE;
 
 	if (P_RWLOCK_WRITER_COUNT (lock->active_threads)) {
-		lock->waiting_threads = P_RWLOCK_SET_READERS (lock->waiting_threads,
-							      P_RWLOCK_READER_COUNT (lock->waiting_threads) + 1);
+		lock->waiting_threads =
+			P_RWLOCK_SET_READERS (lock->waiting_threads, P_RWLOCK_READER_COUNT (lock->waiting_threads) + 1);
 
 		while (P_RWLOCK_WRITER_COUNT (lock->active_threads)) {
 			wait_ok = p_cond_variable_wait (lock->read_cv, lock->mutex);
@@ -102,13 +102,13 @@ p_rwlock_reader_lock (PRWLock *lock)
 			}
 		}
 
-		lock->waiting_threads = P_RWLOCK_SET_READERS (lock->waiting_threads,
-							      P_RWLOCK_READER_COUNT (lock->waiting_threads) - 1);
+		lock->waiting_threads =
+			P_RWLOCK_SET_READERS (lock->waiting_threads, P_RWLOCK_READER_COUNT (lock->waiting_threads) - 1);
 	}
 
 	if (P_LIKELY (wait_ok == TRUE))
-		lock->active_threads = P_RWLOCK_SET_READERS (lock->active_threads,
-							     P_RWLOCK_READER_COUNT (lock->active_threads) + 1);
+		lock->active_threads =
+			P_RWLOCK_SET_READERS (lock->active_threads, P_RWLOCK_READER_COUNT (lock->active_threads) + 1);
 
 	if (P_UNLIKELY (p_mutex_unlock (lock->mutex) == FALSE)) {
 		P_ERROR ("PRWLock::p_rwlock_reader_lock: p_mutex_unlock() failed");
@@ -136,8 +136,8 @@ p_rwlock_reader_trylock (PRWLock *lock)
 		return FALSE;
 	}
 
-	lock->active_threads = P_RWLOCK_SET_READERS (lock->active_threads,
-						     P_RWLOCK_READER_COUNT (lock->active_threads) + 1);
+	lock->active_threads =
+		P_RWLOCK_SET_READERS (lock->active_threads, P_RWLOCK_READER_COUNT (lock->active_threads) + 1);
 
 	if (P_UNLIKELY (p_mutex_unlock (lock->mutex) == FALSE)) {
 		P_ERROR ("PRWLock::p_rwlock_reader_trylock: p_mutex_unlock() failed(2)");
@@ -150,8 +150,8 @@ p_rwlock_reader_trylock (PRWLock *lock)
 P_LIB_API pboolean
 p_rwlock_reader_unlock (PRWLock *lock)
 {
-	puint32		reader_count;
-	pboolean	signal_ok;
+	puint32	 reader_count;
+	pboolean signal_ok;
 
 	if (P_UNLIKELY (lock == NULL))
 		return FALSE;
@@ -204,8 +204,8 @@ p_rwlock_writer_lock (PRWLock *lock)
 	wait_ok = TRUE;
 
 	if (lock->active_threads) {
-		lock->waiting_threads = P_RWLOCK_SET_WRITERS (lock->waiting_threads,
-							      P_RWLOCK_WRITER_COUNT (lock->waiting_threads) + 1);
+		lock->waiting_threads =
+			P_RWLOCK_SET_WRITERS (lock->waiting_threads, P_RWLOCK_WRITER_COUNT (lock->waiting_threads) + 1);
 
 		while (lock->active_threads) {
 			wait_ok = p_cond_variable_wait (lock->write_cv, lock->mutex);
@@ -216,8 +216,8 @@ p_rwlock_writer_lock (PRWLock *lock)
 			}
 		}
 
-		lock->waiting_threads = P_RWLOCK_SET_WRITERS (lock->waiting_threads,
-							      P_RWLOCK_WRITER_COUNT (lock->waiting_threads) - 1);
+		lock->waiting_threads =
+			P_RWLOCK_SET_WRITERS (lock->waiting_threads, P_RWLOCK_WRITER_COUNT (lock->waiting_threads) - 1);
 	}
 
 	if (P_LIKELY (wait_ok == TRUE))

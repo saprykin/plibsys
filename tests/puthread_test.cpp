@@ -28,19 +28,21 @@
 
 P_TEST_MODULE_INIT ();
 
-static pint              thread_wakes_1     = 0;
-static pint              thread_wakes_2     = 0;
-static pint              thread_to_wakes    = 0;
+/* clang-format off */
+static pint		 thread_wakes_1	    = 0;
+static pint		 thread_wakes_2	    = 0;
+static pint		 thread_to_wakes    = 0;
 static volatile pboolean is_threads_working = FALSE;
 
-static P_HANDLE   thread1_id  = (P_HANDLE) NULL;
-static P_HANDLE   thread2_id  = (P_HANDLE) NULL;
-static PUThread * thread1_obj = NULL;
-static PUThread * thread2_obj = NULL;
+static P_HANDLE		 thread1_id  = (P_HANDLE) NULL;
+static P_HANDLE		 thread2_id  = (P_HANDLE) NULL;
+static PUThread		*thread1_obj = NULL;
+static PUThread		*thread2_obj = NULL;
 
-static PUThreadKey * tls_key      = NULL;
-static PUThreadKey * tls_key_2    = NULL;
-static volatile pint free_counter = 0;
+static PUThreadKey	*tls_key      = NULL;
+static PUThreadKey	*tls_key_2    = NULL;
+static volatile pint	 free_counter = 0;
+/* clang-format on */
 
 extern "C" ppointer pmem_alloc (psize nbytes)
 {
@@ -66,9 +68,9 @@ extern "C" void free_with_check (ppointer mem)
 	p_atomic_int_inc (&free_counter);
 }
 
-static void * test_thread_func (void *data)
+static void *test_thread_func (void *data)
 {
-	pint *counter = static_cast < pint * > (data);
+	pint *counter = static_cast<pint *> (data);
 
 	if ((*counter) == 1) {
 		thread1_id  = p_uthread_current_id ();
@@ -96,9 +98,9 @@ static void * test_thread_func (void *data)
 	return NULL;
 }
 
-static void * test_thread_nonjoinable_func (void *data)
+static void *test_thread_nonjoinable_func (void *data)
 {
-	pint *counter = static_cast < pint * > (data);
+	pint *counter = static_cast<pint *> (data);
 
 	is_threads_working = TRUE;
 
@@ -115,12 +117,12 @@ static void * test_thread_nonjoinable_func (void *data)
 	return NULL;
 }
 
-static void * test_thread_tls_func (void *data)
+static void *test_thread_tls_func (void *data)
 {
-	pint self_thread_free = *((pint *) data);
+	pint  self_thread_free = *((pint *) data);
 
 	pint *tls_value = (pint *) p_malloc0 (sizeof (pint));
-	*tls_value = 0;
+	*tls_value	= 0;
 	p_uthread_set_local (tls_key, (ppointer) tls_value);
 
 	pint prev_tls = 0;
@@ -165,16 +167,16 @@ static void * test_thread_tls_func (void *data)
 	return NULL;
 }
 
-static void * test_thread_tls_create_func (void *data)
+static void *test_thread_tls_create_func (void *data)
 {
 	P_UNUSED (data);
 
 	pint *tls_value = (pint *) p_malloc0 (sizeof (pint));
-	*tls_value = 0;
+	*tls_value	= 0;
 	p_uthread_set_local (tls_key, (ppointer) tls_value);
 
 	pint *tls_value_2 = (pint *) p_malloc0 (sizeof (pint));
-	*tls_value_2 = 0;
+	*tls_value_2	  = 0;
 	p_uthread_set_local (tls_key_2, (ppointer) tls_value_2);
 
 	return NULL;
@@ -189,8 +191,8 @@ P_TEST_CASE_BEGIN (puthread_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -198,10 +200,8 @@ P_TEST_CASE_BEGIN (puthread_nomem_test)
 	thread_wakes_1 = 0;
 	thread_wakes_2 = 0;
 
-	P_TEST_CHECK (p_uthread_create ((PUThreadFunc) test_thread_func,
-					(ppointer) &thread_wakes_1,
-					TRUE,
-					NULL) == NULL);
+	P_TEST_CHECK (p_uthread_create ((PUThreadFunc) test_thread_func, (ppointer) &thread_wakes_1, TRUE, NULL) ==
+		      NULL);
 
 	P_TEST_CHECK (p_uthread_create_full ((PUThreadFunc) test_thread_func,
 					     (ppointer) &thread_wakes_2,
@@ -335,14 +335,12 @@ P_TEST_CASE_BEGIN (puthread_nonjoinable_test)
 {
 	p_libsys_init ();
 
-	thread_wakes_1     = 0;
-	thread_to_wakes    = 100;
+	thread_wakes_1	   = 0;
+	thread_to_wakes	   = 100;
 	is_threads_working = TRUE;
 
-	PUThread *thr1 = p_uthread_create ((PUThreadFunc) test_thread_nonjoinable_func,
-					   (ppointer) &thread_wakes_1,
-					   FALSE,
-					   NULL);
+	PUThread *thr1 =
+		p_uthread_create ((PUThreadFunc) test_thread_nonjoinable_func, (ppointer) &thread_wakes_1, FALSE, NULL);
 
 	P_TEST_REQUIRE (thr1 != NULL);
 
@@ -369,19 +367,15 @@ P_TEST_CASE_BEGIN (puthread_tls_test)
 	tls_key = p_uthread_local_new (free_with_check);
 
 	is_threads_working = TRUE;
-	free_counter       = 0;
+	free_counter	   = 0;
 
-	pint self_thread_free = 0;
+	pint	  self_thread_free = 0;
 
-	PUThread *thr1 = p_uthread_create ((PUThreadFunc) test_thread_tls_func,
-					   (ppointer) &self_thread_free,
-					   TRUE,
-					   NULL);
+	PUThread *thr1 =
+		p_uthread_create ((PUThreadFunc) test_thread_tls_func, (ppointer) &self_thread_free, TRUE, NULL);
 
-	PUThread *thr2 = p_uthread_create ((PUThreadFunc) test_thread_tls_func,
-					   (ppointer) &self_thread_free,
-					   TRUE,
-					   NULL);
+	PUThread *thr2 =
+		p_uthread_create ((PUThreadFunc) test_thread_tls_func, (ppointer) &self_thread_free, TRUE, NULL);
 
 	P_TEST_REQUIRE (thr1 != NULL);
 	P_TEST_REQUIRE (thr2 != NULL);
@@ -404,19 +398,13 @@ P_TEST_CASE_BEGIN (puthread_tls_test)
 	/* Without destroy notification */
 	tls_key = p_uthread_local_new (NULL);
 
-	free_counter       = 0;
+	free_counter	   = 0;
 	is_threads_working = TRUE;
 	self_thread_free   = 1;
 
-	thr1 = p_uthread_create ((PUThreadFunc) test_thread_tls_func,
-				 (ppointer) &self_thread_free,
-				 TRUE,
-				 NULL);
+	thr1 = p_uthread_create ((PUThreadFunc) test_thread_tls_func, (ppointer) &self_thread_free, TRUE, NULL);
 
-	thr2 = p_uthread_create ((PUThreadFunc) test_thread_tls_func,
-				 (ppointer) &self_thread_free,
-				 TRUE,
-				 NULL);
+	thr2 = p_uthread_create ((PUThreadFunc) test_thread_tls_func, (ppointer) &self_thread_free, TRUE, NULL);
 
 	P_TEST_REQUIRE (thr1 != NULL);
 	P_TEST_REQUIRE (thr2 != NULL);
@@ -438,20 +426,14 @@ P_TEST_CASE_BEGIN (puthread_tls_test)
 	p_uthread_unref (thr2);
 
 	/* With implicit thread exit */
-	tls_key = p_uthread_local_new (free_with_check);
+	tls_key	  = p_uthread_local_new (free_with_check);
 	tls_key_2 = p_uthread_local_new (free_with_check);
 
 	free_counter = 0;
 
-	thr1 = p_uthread_create ((PUThreadFunc) test_thread_tls_create_func,
-				 NULL,
-				 TRUE,
-				 NULL);
+	thr1 = p_uthread_create ((PUThreadFunc) test_thread_tls_create_func, NULL, TRUE, NULL);
 
-	thr2 = p_uthread_create ((PUThreadFunc) test_thread_tls_create_func,
-				 NULL,
-				 TRUE,
-				 NULL);
+	thr2 = p_uthread_create ((PUThreadFunc) test_thread_tls_create_func, NULL, TRUE, NULL);
 
 	P_TEST_REQUIRE (thr1 != NULL);
 	P_TEST_REQUIRE (thr2 != NULL);

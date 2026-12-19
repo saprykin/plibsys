@@ -28,25 +28,25 @@
 #include "ptree-rb.h"
 
 typedef enum PTreeRBColor_ {
-	P_TREE_RB_COLOR_RED	= 0x01,
-	P_TREE_RB_COLOR_BLACK	= 0x02
+	P_TREE_RB_COLOR_RED   = 0x01,
+	P_TREE_RB_COLOR_BLACK = 0x02
 } PTreeRBColor;
 
 typedef struct PTreeRBNode_ {
-	struct PTreeBaseNode_	base;
-	struct PTreeRBNode_	*parent;
-	PTreeRBColor		color;
+	struct PTreeBaseNode_ base;
+	struct PTreeRBNode_  *parent;
+	PTreeRBColor	      color;
 } PTreeRBNode;
 
-static pboolean pp_tree_rb_is_black (const PTreeRBNode *node);
-static pboolean pp_tree_rb_is_red (const PTreeRBNode *node);
-static PTreeRBNode * pp_tree_rb_get_gparent (const PTreeRBNode *node);
-static PTreeRBNode * pp_tree_rb_get_uncle (const PTreeRBNode *node);
-static PTreeRBNode * pp_tree_rb_get_sibling (const PTreeRBNode *node);
-static void pp_tree_rb_rotate_left (PTreeRBNode *node, PTreeBaseNode **root);
-static void pp_tree_rb_rotate_right (PTreeRBNode *node, PTreeBaseNode **root);
-static void pp_tree_rb_balance_insert (PTreeRBNode *node, PTreeBaseNode **root);
-static void pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root);
+static pboolean	    pp_tree_rb_is_black (const PTreeRBNode *node);
+static pboolean	    pp_tree_rb_is_red (const PTreeRBNode *node);
+static PTreeRBNode *pp_tree_rb_get_gparent (const PTreeRBNode *node);
+static PTreeRBNode *pp_tree_rb_get_uncle (const PTreeRBNode *node);
+static PTreeRBNode *pp_tree_rb_get_sibling (const PTreeRBNode *node);
+static void	    pp_tree_rb_rotate_left (PTreeRBNode *node, PTreeBaseNode **root);
+static void	    pp_tree_rb_rotate_right (PTreeRBNode *node, PTreeBaseNode **root);
+static void	    pp_tree_rb_balance_insert (PTreeRBNode *node, PTreeBaseNode **root);
+static void	    pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root);
 
 static pboolean
 pp_tree_rb_is_black (const PTreeRBNode *node)
@@ -108,9 +108,9 @@ pp_tree_rb_rotate_left (PTreeRBNode *node, PTreeBaseNode **root)
 	if (tmp_node->left != NULL)
 		((PTreeRBNode *) tmp_node->left)->parent = node;
 
-	tmp_node->left = (PTreeBaseNode *) node;
+	tmp_node->left			   = (PTreeBaseNode *) node;
 	((PTreeRBNode *) tmp_node)->parent = node->parent;
-	node->parent = (PTreeRBNode *) tmp_node;
+	node->parent			   = (PTreeRBNode *) tmp_node;
 
 	if (P_UNLIKELY (((PTreeRBNode *) tmp_node)->parent == NULL))
 		*root = tmp_node;
@@ -135,9 +135,9 @@ pp_tree_rb_rotate_right (PTreeRBNode *node, PTreeBaseNode **root)
 	if (tmp_node->right != NULL)
 		((PTreeRBNode *) tmp_node->right)->parent = node;
 
-	tmp_node->right = (PTreeBaseNode *) node;
+	tmp_node->right			   = (PTreeBaseNode *) node;
 	((PTreeRBNode *) tmp_node)->parent = node->parent;
-	node->parent = (PTreeRBNode *) tmp_node;
+	node->parent			   = (PTreeRBNode *) tmp_node;
 
 	if (P_UNLIKELY (((PTreeRBNode *) tmp_node)->parent == NULL))
 		*root = tmp_node;
@@ -160,7 +160,7 @@ pp_tree_rb_balance_insert (PTreeRBNode *node, PTreeBaseNode **root)
 		if (pp_tree_rb_is_black (node->parent) == TRUE)
 			break;
 
-		uncle   = pp_tree_rb_get_uncle (node);
+		uncle	= pp_tree_rb_get_uncle (node);
 		gparent = pp_tree_rb_get_gparent (node);
 
 		/* Case 3: Both parent and uncle are red, flip colors
@@ -173,8 +173,8 @@ pp_tree_rb_balance_insert (PTreeRBNode *node, PTreeBaseNode **root)
 		 */
 		if (uncle != NULL && pp_tree_rb_is_red (uncle) == TRUE) {
 			node->parent->color = P_TREE_RB_COLOR_BLACK;
-			uncle->color        = P_TREE_RB_COLOR_BLACK;
-			gparent->color      = P_TREE_RB_COLOR_RED;
+			uncle->color	    = P_TREE_RB_COLOR_BLACK;
+			gparent->color	    = P_TREE_RB_COLOR_RED;
 
 			/* Continue iteratively from gparent */
 			node = gparent;
@@ -196,7 +196,7 @@ pp_tree_rb_balance_insert (PTreeRBNode *node, PTreeBaseNode **root)
 				node = (PTreeRBNode *) node->base.left;
 			}
 
-			gparent->color      = P_TREE_RB_COLOR_RED;
+			gparent->color	    = P_TREE_RB_COLOR_RED;
 			node->parent->color = P_TREE_RB_COLOR_BLACK;
 
 			/* Case 5a: Right rotate at gparent
@@ -218,7 +218,7 @@ pp_tree_rb_balance_insert (PTreeRBNode *node, PTreeBaseNode **root)
 				node = (PTreeRBNode *) node->base.right;
 			}
 
-			gparent->color      = P_TREE_RB_COLOR_RED;
+			gparent->color	    = P_TREE_RB_COLOR_RED;
 			node->parent->color = P_TREE_RB_COLOR_BLACK;
 
 			/* Case 5b: Left rotate at gparent*/
@@ -252,7 +252,7 @@ pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root)
 			 *     Sl  Sr      N   Sl
 			 */
 			node->parent->color = P_TREE_RB_COLOR_RED;
-			sibling->color      = P_TREE_RB_COLOR_BLACK;
+			sibling->color	    = P_TREE_RB_COLOR_BLACK;
 
 			if ((PTreeBaseNode *) node == node->parent->base.left)
 				pp_tree_rb_rotate_left (node->parent, root);
@@ -271,7 +271,7 @@ pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root)
 		 *      / \           / \
 		 *     Sl  Sr        Sl  Sr
 		 */
-		if (pp_tree_rb_is_black ((PTreeRBNode *) sibling->base.left)  == TRUE &&
+		if (pp_tree_rb_is_black ((PTreeRBNode *) sibling->base.left) == TRUE &&
 		    pp_tree_rb_is_black ((PTreeRBNode *) sibling->base.right) == TRUE) {
 			sibling->color = P_TREE_RB_COLOR_RED;
 
@@ -297,7 +297,7 @@ pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root)
 		 */
 		if ((PTreeBaseNode *) node == node->parent->base.left &&
 		    pp_tree_rb_is_black ((PTreeRBNode *) sibling->base.right) == TRUE) {
-			sibling->color = P_TREE_RB_COLOR_RED;
+			sibling->color				    = P_TREE_RB_COLOR_RED;
 			((PTreeRBNode *) sibling->base.left)->color = P_TREE_RB_COLOR_BLACK;
 
 			pp_tree_rb_rotate_right (sibling, root);
@@ -305,7 +305,7 @@ pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root)
 			sibling = pp_tree_rb_get_sibling (node);
 		} else if ((PTreeBaseNode *) node == node->parent->base.right &&
 			   pp_tree_rb_is_black ((PTreeRBNode *) sibling->base.left) == TRUE) {
-			sibling->color = P_TREE_RB_COLOR_RED;
+			sibling->color				     = P_TREE_RB_COLOR_RED;
 			((PTreeRBNode *) sibling->base.right)->color = P_TREE_RB_COLOR_BLACK;
 
 			pp_tree_rb_rotate_left (sibling, root);
@@ -322,7 +322,7 @@ pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root)
 		 *        / \         / \
 		 *      (sl) sr      N  (sl)
 		 */
-		sibling->color      = node->parent->color;
+		sibling->color	    = node->parent->color;
 		node->parent->color = P_TREE_RB_COLOR_BLACK;
 
 		if ((PTreeBaseNode *) node == node->parent->base.left) {
@@ -338,16 +338,16 @@ pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root)
 }
 
 pboolean
-p_tree_rb_insert (PTreeBaseNode		**root_node,
-		  PCompareDataFunc	compare_func,
-		  ppointer		data,
-		  PDestroyFunc		key_destroy_func,
-		  PDestroyFunc		value_destroy_func,
-		  ppointer		key,
-		  ppointer		value)
+p_tree_rb_insert (PTreeBaseNode	 **root_node,
+		  PCompareDataFunc compare_func,
+		  ppointer	   data,
+		  PDestroyFunc	   key_destroy_func,
+		  PDestroyFunc	   value_destroy_func,
+		  ppointer	   key,
+		  ppointer	   value)
 {
-	PTreeBaseNode	**cur_node;
-	PTreeBaseNode	*parent_node;
+	PTreeBaseNode **cur_node;
+	PTreeBaseNode  *parent_node;
 	pint		cmp_result;
 
 	cur_node    = root_node;
@@ -397,18 +397,18 @@ p_tree_rb_insert (PTreeBaseNode		**root_node,
 }
 
 pboolean
-p_tree_rb_remove (PTreeBaseNode		**root_node,
-		  PCompareDataFunc	compare_func,
-		  ppointer		data,
-		  PDestroyFunc		key_destroy_func,
-		  PDestroyFunc		value_destroy_func,
-		  pconstpointer		key)
+p_tree_rb_remove (PTreeBaseNode	 **root_node,
+		  PCompareDataFunc compare_func,
+		  ppointer	   data,
+		  PDestroyFunc	   key_destroy_func,
+		  PDestroyFunc	   value_destroy_func,
+		  pconstpointer	   key)
 {
-	PTreeBaseNode	*cur_node;
-	PTreeBaseNode	*prev_node;
-	PTreeBaseNode	*child_node;
-	PTreeRBNode	*child_parent;
-	pint		cmp_result;
+	PTreeBaseNode *cur_node;
+	PTreeBaseNode *prev_node;
+	PTreeBaseNode *child_node;
+	PTreeRBNode   *child_parent;
+	pint	       cmp_result;
 
 	cur_node = *root_node;
 
@@ -432,7 +432,7 @@ p_tree_rb_remove (PTreeBaseNode		**root_node,
 		while (prev_node->right != NULL)
 			prev_node = prev_node->right;
 
-		cur_node->key   = prev_node->key;
+		cur_node->key	= prev_node->key;
 		cur_node->value = prev_node->value;
 
 		/* Mark node for removal */
@@ -462,7 +462,7 @@ p_tree_rb_remove (PTreeBaseNode		**root_node,
 
 		/* Check if we need to repaint the node */
 		if (pp_tree_rb_is_black ((PTreeRBNode *) cur_node) == TRUE)
-				((PTreeRBNode *) child_node)->color = P_TREE_RB_COLOR_BLACK;
+			((PTreeRBNode *) child_node)->color = P_TREE_RB_COLOR_BLACK;
 	}
 
 	/* Free unused node */

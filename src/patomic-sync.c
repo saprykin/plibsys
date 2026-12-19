@@ -41,8 +41,7 @@ p_atomic_int_get (const volatile pint *atomic)
 }
 
 P_LIB_API void
-p_atomic_int_set (volatile pint	*atomic,
-		  pint		val)
+p_atomic_int_set (volatile pint *atomic, pint val)
 {
 	*atomic = val;
 #ifdef P_CC_CRAY
@@ -65,9 +64,7 @@ p_atomic_int_dec_and_test (volatile pint *atomic)
 }
 
 P_LIB_API pboolean
-p_atomic_int_compare_and_exchange (volatile pint	*atomic,
-				   pint			oldval,
-				   pint			newval)
+p_atomic_int_compare_and_exchange (volatile pint *atomic, pint oldval, pint newval)
 {
 #ifdef P_CC_CRAY
 	return __sync_val_compare_and_swap (atomic, oldval, newval) == oldval ? TRUE : FALSE;
@@ -77,29 +74,25 @@ p_atomic_int_compare_and_exchange (volatile pint	*atomic,
 }
 
 P_LIB_API pint
-p_atomic_int_add (volatile pint	*atomic,
-		  pint		val)
+p_atomic_int_add (volatile pint *atomic, pint val)
 {
 	return (pint) __sync_fetch_and_add (atomic, val);
 }
 
 P_LIB_API puint
-p_atomic_int_and (volatile puint	*atomic,
-		  puint			val)
+p_atomic_int_and (volatile puint *atomic, puint val)
 {
 	return (puint) __sync_fetch_and_and (atomic, val);
 }
 
 P_LIB_API puint
-p_atomic_int_or (volatile puint	*atomic,
-		 puint		val)
+p_atomic_int_or (volatile puint *atomic, puint val)
 {
 	return (puint) __sync_fetch_and_or (atomic, val);
 }
 
 P_LIB_API puint
-p_atomic_int_xor (volatile puint	*atomic,
-		  puint			val)
+p_atomic_int_xor (volatile puint *atomic, puint val)
 {
 	return (puint) __sync_fetch_and_xor (atomic, val);
 }
@@ -112,12 +105,11 @@ p_atomic_pointer_get (const volatile void *atomic)
 #else
 	__sync_synchronize ();
 #endif
-	return (ppointer) *((const volatile psize *) atomic);
+	return (ppointer) * ((const volatile psize *) atomic);
 }
 
 P_LIB_API void
-p_atomic_pointer_set (volatile void	*atomic,
-		      ppointer		val)
+p_atomic_pointer_set (volatile void *atomic, ppointer val)
 {
 	volatile psize *cur_val = (volatile psize *) atomic;
 
@@ -130,45 +122,38 @@ p_atomic_pointer_set (volatile void	*atomic,
 }
 
 P_LIB_API pboolean
-p_atomic_pointer_compare_and_exchange (volatile void	*atomic,
-				       ppointer		oldval,
-				       ppointer		newval)
+p_atomic_pointer_compare_and_exchange (volatile void *atomic, ppointer oldval, ppointer newval)
 {
 #ifdef P_CC_CRAY
-	return __sync_val_compare_and_swap ((volatile psize *) atomic,
-					    (psize) oldval,
-					    (psize) newval) == ((psize) oldval) ? TRUE : FALSE;
+	return __sync_val_compare_and_swap ((volatile psize *) atomic, (psize) oldval, (psize) newval) ==
+			       ((psize) oldval) ?
+		       TRUE :
+		       FALSE;
 #else
-	return (pboolean) __sync_bool_compare_and_swap ((volatile psize *) atomic,
-							(psize) oldval,
-							(psize) newval);
+	return (pboolean) __sync_bool_compare_and_swap ((volatile psize *) atomic, (psize) oldval, (psize) newval);
 #endif
 }
 
 P_LIB_API pssize
-p_atomic_pointer_add (volatile void	*atomic,
-		      pssize		val)
+p_atomic_pointer_add (volatile void *atomic, pssize val)
 {
 	return (pssize) __sync_fetch_and_add ((volatile pssize *) atomic, val);
 }
 
 P_LIB_API psize
-p_atomic_pointer_and (volatile void	*atomic,
-		      psize		val)
+p_atomic_pointer_and (volatile void *atomic, psize val)
 {
 	return (psize) __sync_fetch_and_and ((volatile psize *) atomic, val);
 }
 
 P_LIB_API psize
-p_atomic_pointer_or (volatile void	*atomic,
-		     psize		val)
+p_atomic_pointer_or (volatile void *atomic, psize val)
 {
 	return (psize) __sync_fetch_and_or ((volatile psize *) atomic, val);
 }
 
 P_LIB_API psize
-p_atomic_pointer_xor (volatile void	*atomic,
-		      psize		val)
+p_atomic_pointer_xor (volatile void *atomic, psize val)
 {
 	return (psize) __sync_fetch_and_xor ((volatile psize *) atomic, val);
 }

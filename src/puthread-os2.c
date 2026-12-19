@@ -43,101 +43,95 @@
 typedef TID puthread_hdl;
 
 struct PUThread_ {
-	PUThreadBase	base;
-	puthread_hdl	hdl;
-	PUThreadFunc	proxy;
+	PUThreadBase base;
+	puthread_hdl hdl;
+	PUThreadFunc proxy;
 };
 
 struct PUThreadKey_ {
-	PULONG		key;
-	PDestroyFunc	free_func;
+	PULONG	     key;
+	PDestroyFunc free_func;
 };
 
 typedef struct PUThreadDestructor_ PUThreadDestructor;
 
 struct PUThreadDestructor_ {
-	PULONG			key;
-	PDestroyFunc		free_func;
-	PUThreadDestructor	*next;
+	PULONG		    key;
+	PDestroyFunc	    free_func;
+	PUThreadDestructor *next;
 };
 
-static PUThreadDestructor * volatile pp_uthread_tls_destructors = NULL;
-static PMutex *pp_uthread_tls_mutex = NULL;
+/* clang-format off */
+static PUThreadDestructor *volatile pp_uthread_tls_destructors = NULL;
+static PMutex *			    pp_uthread_tls_mutex       = NULL;
+/* clang-format on */
 
-static void pp_uthread_get_os2_priority (PUThreadPriority prio, PULONG thr_class, PLONG thr_level);
+static void   pp_uthread_get_os2_priority (PUThreadPriority prio, PULONG thr_class, PLONG thr_level);
 static PULONG pp_uthread_get_tls_key (PUThreadKey *key);
-static void pp_uthread_clean_destructors (void);
-static void pp_uthread_os2_proxy (ppointer data);
+static void   pp_uthread_clean_destructors (void);
+static void   pp_uthread_os2_proxy (ppointer data);
 
 static void
 pp_uthread_get_os2_priority (PUThreadPriority prio, PULONG thr_class, PLONG thr_level)
 {
 	switch (prio) {
-		case P_UTHREAD_PRIORITY_INHERIT:
-		{
-			APIRET	ulrc;
-			PTIB	ptib = NULL;
+	case P_UTHREAD_PRIORITY_INHERIT: {
+		APIRET ulrc;
+		PTIB   ptib = NULL;
 
-			if (P_UNLIKELY (DosGetInfoBlocks (&ptib, NULL) != NO_ERROR)) {
-				P_WARNING ("PUThread::pp_uthread_get_os2_priority: DosGetInfoBlocks() failed");
-				*thr_class = PRTYC_REGULAR;
-				*thr_level = 0;
-			} else {
-				*thr_class = ((ptib->tib_ptib2->tib2_ulpri) >> 8) & 0x00FF;
-				*thr_level = (ptib->tib_ptib2->tib2_ulpri) & 0x001F;
-			}
-
-			return;
-		}
-		case P_UTHREAD_PRIORITY_IDLE:
-		{
-			*thr_class = PRTYC_IDLETIME;
-			*thr_level = 0;
-
-			return;
-		}
-		case P_UTHREAD_PRIORITY_LOWEST:
-		{
-			*thr_class = PRTYC_REGULAR;
-			*thr_level = PRTYD_MINIMUM;
-
-			return;
-		}
-		case P_UTHREAD_PRIORITY_LOW:
-		{
-			*thr_class = PRTYC_REGULAR;
-			*thr_level = PRTYD_MINIMUM / 2;
-
-			return;
-		}
-		case P_UTHREAD_PRIORITY_NORMAL:
-		{
+		if (P_UNLIKELY (DosGetInfoBlocks (&ptib, NULL) != NO_ERROR)) {
+			P_WARNING ("PUThread::pp_uthread_get_os2_priority: DosGetInfoBlocks() failed");
 			*thr_class = PRTYC_REGULAR;
 			*thr_level = 0;
-
-			return;
+		} else {
+			*thr_class = ((ptib->tib_ptib2->tib2_ulpri) >> 8) & 0x00FF;
+			*thr_level = (ptib->tib_ptib2->tib2_ulpri) & 0x001F;
 		}
-		case P_UTHREAD_PRIORITY_HIGH:
-		{
-			*thr_class = PRTYC_REGULAR;
-			*thr_level = PRTYD_MAXIMUM / 2;
 
-			return;
-		}
-		case P_UTHREAD_PRIORITY_HIGHEST:
-		{
-			*thr_class = PRTYC_REGULAR;
-			*thr_level = PRTYD_MAXIMUM;
+		return;
+	}
+	case P_UTHREAD_PRIORITY_IDLE: {
+		*thr_class = PRTYC_IDLETIME;
+		*thr_level = 0;
 
-			return;
-		}
-		case P_UTHREAD_PRIORITY_TIMECRITICAL:
-		{
-			*thr_class = PRTYC_TIMECRITICAL;
-			*thr_level = 0;
+		return;
+	}
+	case P_UTHREAD_PRIORITY_LOWEST: {
+		*thr_class = PRTYC_REGULAR;
+		*thr_level = PRTYD_MINIMUM;
 
-			return;
-		}
+		return;
+	}
+	case P_UTHREAD_PRIORITY_LOW: {
+		*thr_class = PRTYC_REGULAR;
+		*thr_level = PRTYD_MINIMUM / 2;
+
+		return;
+	}
+	case P_UTHREAD_PRIORITY_NORMAL: {
+		*thr_class = PRTYC_REGULAR;
+		*thr_level = 0;
+
+		return;
+	}
+	case P_UTHREAD_PRIORITY_HIGH: {
+		*thr_class = PRTYC_REGULAR;
+		*thr_level = PRTYD_MAXIMUM / 2;
+
+		return;
+	}
+	case P_UTHREAD_PRIORITY_HIGHEST: {
+		*thr_class = PRTYC_REGULAR;
+		*thr_level = PRTYD_MAXIMUM;
+
+		return;
+	}
+	case P_UTHREAD_PRIORITY_TIMECRITICAL: {
+		*thr_class = PRTYC_TIMECRITICAL;
+		*thr_level = 0;
+
+		return;
+	}
 	}
 }
 
@@ -174,16 +168,18 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 		}
 
 		if (destr != NULL) {
-			destr->key       = thread_key;
+			destr->key	 = thread_key;
 			destr->free_func = key->free_func;
-			destr->next      = pp_uthread_tls_destructors;
+			destr->next	 = pp_uthread_tls_destructors;
 
 			/* At the same time thread exit could be performed at there is no
 			 * lock for the global destructor list */
-			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange ((void * volatile *) &pp_uthread_tls_destructors,
-									       (void *) destr->next,
-									       (void *) destr) == FALSE)) {
-				P_ERROR ("PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
+			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange (
+						(void *volatile *) &pp_uthread_tls_destructors,
+						(void *) destr->next,
+						(void *) destr) == FALSE)) {
+				P_ERROR (
+					"PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
 
 				if (P_UNLIKELY (DosFreeThreadLocalMemory (thread_key) != NO_ERROR))
 					P_ERROR ("PUThread::pp_uthread_get_tls_key: DosFreeThreadLocalMemory() failed");
@@ -202,7 +198,7 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 	return thread_key;
 }
 
-static void 
+static void
 pp_uthread_clean_destructors (void)
 {
 	pboolean was_called;
@@ -212,7 +208,8 @@ pp_uthread_clean_destructors (void)
 
 		was_called = FALSE;
 
-		destr = (PUThreadDestructor *) p_atomic_pointer_get ((const void * volatile *) &pp_uthread_tls_destructors);
+		destr = (PUThreadDestructor *) p_atomic_pointer_get (
+			(const void *volatile *) &pp_uthread_tls_destructors);
 
 		while (destr != NULL) {
 			PULONG value;
@@ -278,10 +275,7 @@ p_uthread_win32_thread_detach (void)
 }
 
 PUThread *
-p_uthread_create_internal (PUThreadFunc		func,
-			   pboolean		joinable,
-			   PUThreadPriority	prio,
-			   psize		stack_size)
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size)
 {
 	PUThread *ret;
 
@@ -291,12 +285,12 @@ p_uthread_create_internal (PUThreadFunc		func,
 	}
 
 	ret->base.joinable = joinable;
-	ret->proxy         = func;
+	ret->proxy	   = func;
 
-	if (P_UNLIKELY ((ret->hdl = _beginthread ((void (*) (void *)) pp_uthread_os2_proxy,
-						  NULL,
-						  (puint) stack_size,
-						  ret)) <= 0)) {
+	if (P_UNLIKELY (
+		    (ret->hdl =
+			     _beginthread ((void (*) (void *)) pp_uthread_os2_proxy, NULL, (puint) stack_size, ret)) <=
+		    0)) {
 		P_ERROR ("PUThread::p_uthread_create_internal: _beginthread() failed");
 		p_free (ret);
 		return NULL;
@@ -346,14 +340,13 @@ p_uthread_yield (void)
 }
 
 P_LIB_API pboolean
-p_uthread_set_priority (PUThread		*thread,
-			PUThreadPriority	prio)
+p_uthread_set_priority (PUThread *thread, PUThreadPriority prio)
 {
-	APIRET	ulrc;
-	PTIB	ptib = NULL;
-	LONG	cur_level;
-	LONG	new_level;
-	ULONG	new_class;
+	APIRET ulrc;
+	PTIB   ptib = NULL;
+	LONG   cur_level;
+	LONG   new_level;
+	ULONG  new_class;
 
 	if (P_UNLIKELY (thread == NULL))
 		return FALSE;
@@ -421,8 +414,7 @@ p_uthread_get_local (PUThreadKey *key)
 }
 
 P_LIB_API void
-p_uthread_set_local (PUThreadKey	*key,
-		     ppointer		value)
+p_uthread_set_local (PUThreadKey *key, ppointer value)
 {
 	PULONG tls_key;
 
@@ -436,11 +428,10 @@ p_uthread_set_local (PUThreadKey	*key,
 }
 
 P_LIB_API void
-p_uthread_replace_local	(PUThreadKey	*key,
-			 ppointer	value)
+p_uthread_replace_local (PUThreadKey *key, ppointer value)
 {
-	PULONG		tls_key;
-	ppointer	old_value;
+	PULONG	 tls_key;
+	ppointer old_value;
 
 	if (P_UNLIKELY (key == NULL))
 		return;

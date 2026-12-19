@@ -63,21 +63,21 @@
 
 struct PSocket_ {
 	PSocketFamily	family;
-	PSocketProtocol	protocol;
+	PSocketProtocol protocol;
 	PSocketType	type;
 	pint		fd;
 	pint		listen_backlog;
 	pint		timeout;
-	puint		blocking	: 1;
-	puint		keepalive	: 1;
-	puint		closed		: 1;
-	puint		connected	: 1;
-	puint		listening	: 1;
+	puint		blocking  : 1;
+	puint		keepalive : 1;
+	puint		closed	  : 1;
+	puint		connected : 1;
+	puint		listening : 1;
 #ifdef P_OS_WIN
-	WSAEVENT	events;
+	WSAEVENT events;
 #endif
 #ifdef P_OS_SCO
-	PTimeProfiler	*timer;
+	PTimeProfiler *timer;
 #endif
 };
 
@@ -104,9 +104,7 @@ static pboolean pp_socket_check (const PSocket *socket, PError **error);
 static pboolean pp_socket_set_details_from_fd (PSocket *socket, PError **error);
 
 static pboolean
-pp_socket_set_fd_blocking (pint		fd,
-			   pboolean	blocking,
-			   PError	**error)
+pp_socket_set_fd_blocking (pint fd, pboolean blocking, PError **error)
 {
 #ifndef P_OS_WIN
 	pint32 arg;
@@ -151,14 +149,10 @@ pp_socket_set_fd_blocking (pint		fd,
 }
 
 static pboolean
-pp_socket_check (const PSocket *socket,
-		  PError	**error)
+pp_socket_check (const PSocket *socket, PError **error)
 {
-	if (P_UNLIKELY (socket->closed))  {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_NOT_AVAILABLE,
-				     0,
-				     "Socket is already closed");
+	if (P_UNLIKELY (socket->closed)) {
+		p_error_set_error_p (error, (pint) P_ERROR_IO_NOT_AVAILABLE, 0, "Socket is already closed");
 		return FALSE;
 	}
 
@@ -166,25 +160,24 @@ pp_socket_check (const PSocket *socket,
 }
 
 static pboolean
-pp_socket_set_details_from_fd (PSocket	*socket,
-				PError	**error)
+pp_socket_set_details_from_fd (PSocket *socket, PError **error)
 {
 #ifdef SO_DOMAIN
-	PSocketFamily		family;
+	PSocketFamily family;
 #endif
-	struct sockaddr_storage	address;
+	struct sockaddr_storage address;
 	pint			fd;
 	pint			value;
 	socklen_t		addrlen;
 	socklen_t		optlen;
 #ifdef P_OS_WIN
 	/* See comment below */
-	BOOL			bool_val = FALSE;
+	BOOL bool_val = FALSE;
 #else
-	pint			bool_val;
+	pint bool_val;
 #endif
 
-	fd = socket->fd;
+	fd     = socket->fd;
 	optlen = sizeof (value);
 
 	if (P_UNLIKELY (getsockopt (fd, SOL_SOCKET, SO_TYPE, (ppointer) &value, &optlen) != 0)) {
@@ -237,11 +230,7 @@ pp_socket_set_details_from_fd (PSocket	*socket,
 	if (!(addrlen > 0)) {
 		optlen = sizeof (family);
 
-		if (P_UNLIKELY (getsockopt (socket->fd,
-					    SOL_SOCKET,
-					    SO_DOMAIN,
-					    (ppointer) &family,
-					    &optlen) != 0)) {
+		if (P_UNLIKELY (getsockopt (socket->fd, SOL_SOCKET, SO_DOMAIN, (ppointer) &family, &optlen) != 0)) {
 			p_error_set_error_p (error,
 					     (pint) p_error_get_io_from_system (p_error_get_last_net ()),
 					     (pint) p_error_get_last_net (),
@@ -294,7 +283,7 @@ pp_socket_set_details_from_fd (PSocket	*socket,
 
 	optlen = sizeof (bool_val);
 
-	if (getsockopt (fd, SOL_SOCKET, SO_KEEPALIVE, (ppointer) &bool_val, &optlen) == 0)  {
+	if (getsockopt (fd, SOL_SOCKET, SO_KEEPALIVE, (ppointer) &bool_val, &optlen) == 0) {
 #ifndef P_OS_WIN
 		/* Experimentation indicates that the SO_KEEPALIVE value is
 		 * actually a char on Windows, even if documentation claims it
@@ -303,7 +292,7 @@ pp_socket_set_details_from_fd (PSocket	*socket,
 			P_WARNING ("PSocket::pp_socket_set_details_from_fd: getsockopt() with SO_KEEPALIVE failed");
 #endif
 		socket->keepalive = !!bool_val;
-	}  else
+	} else
 		/* Can't read, maybe not supported, assume FALSE */
 		socket->keepalive = FALSE;
 
@@ -315,7 +304,7 @@ p_socket_init_once (void)
 {
 #ifdef P_OS_WIN
 	WORD	ver_req;
-	WSADATA	wsa_data;
+	WSADATA wsa_data;
 
 	ver_req = MAKEWORD (2, 2);
 
@@ -343,12 +332,11 @@ p_socket_close_once (void)
 }
 
 P_LIB_API PSocket *
-p_socket_new_from_fd (pint	fd,
-		      PError	**error)
+p_socket_new_from_fd (pint fd, PError **error)
 {
-	PSocket	*ret;
+	PSocket *ret;
 #if !defined (P_OS_WIN) && defined (SO_NOSIGPIPE)
-	pint	flags;
+	pint	 flags;
 #endif
 
 	if (P_UNLIKELY (fd < 0)) {
@@ -360,10 +348,7 @@ p_socket_new_from_fd (pint	fd,
 	}
 
 	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PSocket))) == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_NO_RESOURCES,
-				     0,
-				     "Failed to allocate memory for socket");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_NO_RESOURCES, 0, "Failed to allocate memory for socket");
 		return NULL;
 	}
 
@@ -417,20 +402,16 @@ p_socket_new_from_fd (pint	fd,
 }
 
 P_LIB_API PSocket *
-p_socket_new (PSocketFamily	family,
-	      PSocketType	type,
-	      PSocketProtocol	protocol,
-	      PError		**error)
+p_socket_new (PSocketFamily family, PSocketType type, PSocketProtocol protocol, PError **error)
 {
-	PSocket	*ret;
-	pint	native_type;
-	pint	fd;
+	PSocket *ret;
+	pint	 native_type;
+	pint	 fd;
 #ifndef P_OS_WIN
-	pint	flags;
+	pint flags;
 #endif
 
-	if (P_UNLIKELY (family   == P_SOCKET_FAMILY_UNKNOWN ||
-			type     == P_SOCKET_TYPE_UNKNOWN   ||
+	if (P_UNLIKELY (family == P_SOCKET_FAMILY_UNKNOWN || type == P_SOCKET_TYPE_UNKNOWN ||
 			protocol == P_SOCKET_PROTOCOL_UNKNOWN)) {
 		p_error_set_error_p (error,
 				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
@@ -463,10 +444,7 @@ p_socket_new (PSocketFamily	family,
 	}
 
 	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PSocket))) == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_NO_RESOURCES,
-				     0,
-				     "Failed to allocate memory for socket");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_NO_RESOURCES, 0, "Failed to allocate memory for socket");
 		return NULL;
 	}
 
@@ -620,18 +598,14 @@ p_socket_get_timeout (const PSocket *socket)
 }
 
 P_LIB_API PSocketAddress *
-p_socket_get_local_address (const PSocket	*socket,
-			    PError		**error)
+p_socket_get_local_address (const PSocket *socket, PError **error)
 {
-	struct sockaddr_storage	buffer;
+	struct sockaddr_storage buffer;
 	socklen_t		len;
-	PSocketAddress		*ret;
+	PSocketAddress	       *ret;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -657,18 +631,14 @@ p_socket_get_local_address (const PSocket	*socket,
 }
 
 P_LIB_API PSocketAddress *
-p_socket_get_remote_address (const PSocket	*socket,
-			     PError		**error)
+p_socket_get_remote_address (const PSocket *socket, PError **error)
 {
-	struct sockaddr_storage	buffer;
-	socklen_t 		len;
-	PSocketAddress		*ret;
+	struct sockaddr_storage buffer;
+	socklen_t		len;
+	PSocketAddress	       *ret;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -685,8 +655,7 @@ p_socket_get_remote_address (const PSocket	*socket,
 #ifdef P_OS_SYLLABLE
 	/* Syllable has a bug with a wrong byte order for a TCP port,
 	 * as it only supports IPv4 we can easily fix it here. */
-	((struct sockaddr_in *) &buffer)->sin_port =
-			p_htons (((struct sockaddr_in *) &buffer)->sin_port);
+	((struct sockaddr_in *) &buffer)->sin_port = p_htons (((struct sockaddr_in *) &buffer)->sin_port);
 #endif
 
 	ret = p_socket_address_new_from_native (&buffer, (psize) len);
@@ -719,17 +688,13 @@ p_socket_is_closed (const PSocket *socket)
 }
 
 P_LIB_API pboolean
-p_socket_check_connect_result (PSocket  *socket,
-			       PError	**error)
+p_socket_check_connect_result (PSocket *socket, PError **error)
 {
-	socklen_t	optlen;
-	pint		val;
+	socklen_t optlen;
+	pint	  val;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -744,10 +709,7 @@ p_socket_check_connect_result (PSocket  *socket,
 	}
 
 	if (P_UNLIKELY (val != 0))
-		p_error_set_error_p (error,
-				     (pint) p_error_get_io_from_system (val),
-				     val,
-				     "Error in socket layer");
+		p_error_set_error_p (error, (pint) p_error_get_io_from_system (val), val, "Error in socket layer");
 
 	socket->connected = (val == 0);
 
@@ -755,8 +717,7 @@ p_socket_check_connect_result (PSocket  *socket,
 }
 
 P_LIB_API void
-p_socket_set_keepalive (PSocket		*socket,
-			pboolean	keepalive)
+p_socket_set_keepalive (PSocket *socket, pboolean keepalive)
 {
 #ifdef P_OS_WIN
 	pchar value;
@@ -771,31 +732,29 @@ p_socket_set_keepalive (PSocket		*socket,
 		return;
 
 #ifdef P_OS_WIN
-	value = !! (pchar) keepalive;
+	value = !!(pchar) keepalive;
 #else
-	value = !! (pint) keepalive;
+	value = !!(pint) keepalive;
 #endif
 	if (setsockopt (socket->fd, SOL_SOCKET, SO_KEEPALIVE, &value, sizeof (value)) < 0) {
 		P_WARNING ("PSocket::p_socket_set_keepalive: setsockopt() with SO_KEEPALIVE failed");
 		return;
 	}
 
-	socket->keepalive = !! (pint) keepalive;
+	socket->keepalive = !!(pint) keepalive;
 }
 
 P_LIB_API void
-p_socket_set_blocking (PSocket	*socket,
-		       pboolean	blocking)
+p_socket_set_blocking (PSocket *socket, pboolean blocking)
 {
 	if (P_UNLIKELY (socket == NULL))
 		return;
 
-	socket->blocking = !! blocking;
+	socket->blocking = !!blocking;
 }
 
 P_LIB_API void
-p_socket_set_listen_backlog (PSocket	*socket,
-			     pint	backlog)
+p_socket_set_listen_backlog (PSocket *socket, pint backlog)
 {
 	if (P_UNLIKELY (socket == NULL || socket->listening))
 		return;
@@ -804,8 +763,7 @@ p_socket_set_listen_backlog (PSocket	*socket,
 }
 
 P_LIB_API void
-p_socket_set_timeout (PSocket	*socket,
-		      pint	timeout)
+p_socket_set_timeout (PSocket *socket, pint timeout)
 {
 	if (P_UNLIKELY (socket == NULL))
 		return;
@@ -817,28 +775,22 @@ p_socket_set_timeout (PSocket	*socket,
 }
 
 P_LIB_API pboolean
-p_socket_bind (const PSocket	*socket,
-	       PSocketAddress	*address,
-	       pboolean		allow_reuse,
-	       PError		**error)
+p_socket_bind (const PSocket *socket, PSocketAddress *address, pboolean allow_reuse, PError **error)
 {
-	struct sockaddr_storage	addr;
+	struct sockaddr_storage addr;
 
 #ifdef SO_REUSEPORT
-	pboolean		reuse_port;
+	pboolean reuse_port;
 #endif
 
 #ifdef P_OS_WIN
-	pchar			value;
+	pchar value;
 #else
-	pint			value;
+	pint value;
 #endif
 
 	if (P_UNLIKELY (socket == NULL || address == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -853,9 +805,9 @@ p_socket_bind (const PSocket	*socket,
 	 * this is a "best effort" thing mainly */
 
 #ifdef P_OS_WIN
-	value = !! (pchar) (allow_reuse && (socket->type == P_SOCKET_TYPE_DATAGRAM));
+	value = !!(pchar) (allow_reuse && (socket->type == P_SOCKET_TYPE_DATAGRAM));
 #else
-	value = !! (pint) allow_reuse;
+	value = !!(pint) allow_reuse;
 #endif
 
 	if (setsockopt (socket->fd, SOL_SOCKET, SO_REUSEADDR, &value, sizeof (value)) < 0)
@@ -865,9 +817,9 @@ p_socket_bind (const PSocket	*socket,
 	reuse_port = allow_reuse && (socket->type == P_SOCKET_TYPE_DATAGRAM);
 
 #  ifdef P_OS_WIN
-	value = !! (pchar) reuse_port;
+	value = !!(pchar) reuse_port;
 #  else
-	value = !! (pint) reuse_port;
+	value = !!(pint) reuse_port;
 #  endif
 
 	if (setsockopt (socket->fd, SOL_SOCKET, SO_REUSEPORT, &value, sizeof (value)) < 0)
@@ -896,20 +848,15 @@ p_socket_bind (const PSocket	*socket,
 }
 
 P_LIB_API pboolean
-p_socket_connect (PSocket		*socket,
-		  PSocketAddress	*address,
-		  PError		**error)
+p_socket_connect (PSocket *socket, PSocketAddress *address, PError **error)
 {
-	struct sockaddr_storage	buffer;
+	struct sockaddr_storage buffer;
 	pint			err_code;
 	pint			conn_result;
 	PErrorIO		sock_err;
 
 	if (P_UNLIKELY (socket == NULL || address == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -926,7 +873,8 @@ p_socket_connect (PSocket		*socket,
 
 #if !defined (P_OS_WIN) && defined (EINTR)
 	for (;;) {
-		conn_result = connect (socket->fd, (struct sockaddr *) &buffer,
+		conn_result = connect (socket->fd,
+				       (struct sockaddr *) &buffer,
 				       (socklen_t) p_socket_address_get_native_size (address));
 
 		if (P_LIKELY (conn_result == 0))
@@ -940,8 +888,8 @@ p_socket_connect (PSocket		*socket,
 			break;
 	}
 #else
-	conn_result = connect (socket->fd, (struct sockaddr *) &buffer,
-			       (pint) p_socket_address_get_native_size (address));
+	conn_result =
+		connect (socket->fd, (struct sockaddr *) &buffer, (pint) p_socket_address_get_native_size (address));
 
 	if (conn_result != 0)
 		err_code = p_error_get_last_net ();
@@ -956,36 +904,24 @@ p_socket_connect (PSocket		*socket,
 
 	if (P_LIKELY (sock_err == P_ERROR_IO_WOULD_BLOCK || sock_err == P_ERROR_IO_IN_PROGRESS)) {
 		if (socket->blocking) {
-			if (p_socket_io_condition_wait (socket,
-							P_SOCKET_IO_CONDITION_POLLOUT,
-							error) == TRUE &&
+			if (p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLOUT, error) == TRUE &&
 			    p_socket_check_connect_result (socket, error) == TRUE) {
 				socket->connected = TRUE;
 				return TRUE;
 			}
 		} else
-			p_error_set_error_p (error,
-					     (pint) sock_err,
-					     err_code,
-					     "Couldn't block non-blocking socket");
+			p_error_set_error_p (error, (pint) sock_err, err_code, "Couldn't block non-blocking socket");
 	} else
-		p_error_set_error_p (error,
-				     (pint) sock_err,
-				     err_code,
-				     "Failed to call connect() on socket");
+		p_error_set_error_p (error, (pint) sock_err, err_code, "Failed to call connect() on socket");
 
 	return FALSE;
 }
 
 P_LIB_API pboolean
-p_socket_listen (PSocket	*socket,
-		 PError		**error)
+p_socket_listen (PSocket *socket, PError **error)
 {
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -1005,22 +941,18 @@ p_socket_listen (PSocket	*socket,
 }
 
 P_LIB_API PSocket *
-p_socket_accept (const PSocket	*socket,
-		 PError		**error)
+p_socket_accept (const PSocket *socket, PError **error)
 {
-	PSocket		*ret;
-	PErrorIO	sock_err;
-	pint		res;
-	pint		err_code;
+	PSocket *ret;
+	PErrorIO sock_err;
+	pint	 res;
+	pint	 err_code;
 #ifndef P_OS_WIN
-	pint		flags;
+	pint flags;
 #endif
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -1029,9 +961,7 @@ p_socket_accept (const PSocket	*socket,
 
 	for (;;) {
 		if (socket->blocking &&
-		    p_socket_io_condition_wait (socket,
-						P_SOCKET_IO_CONDITION_POLLIN,
-						error) == FALSE)
+		    p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLIN, error) == FALSE)
 			return NULL;
 
 		if ((res = (pint) accept (socket->fd, NULL, 0)) < 0) {
@@ -1045,10 +975,7 @@ p_socket_accept (const PSocket	*socket,
 			if (socket->blocking && sock_err == P_ERROR_IO_WOULD_BLOCK)
 				continue;
 
-			p_error_set_error_p (error,
-					     (pint) sock_err,
-					     err_code,
-					     "Failed to call accept() on socket");
+			p_error_set_error_p (error, (pint) sock_err, err_code, "Failed to call accept() on socket");
 
 			return NULL;
 		}
@@ -1081,20 +1008,14 @@ p_socket_accept (const PSocket	*socket,
 }
 
 P_LIB_API pssize
-p_socket_receive (const PSocket	*socket,
-		  pchar		*buffer,
-		  psize		buflen,
-		  PError	**error)
+p_socket_receive (const PSocket *socket, pchar *buffer, psize buflen, PError **error)
 {
-	PErrorIO	sock_err;
-	pssize		ret;
-	pint		err_code;
+	PErrorIO sock_err;
+	pssize	 ret;
+	pint	 err_code;
 
 	if (P_UNLIKELY (socket == NULL || buffer == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return -1;
 	}
 
@@ -1103,9 +1024,7 @@ p_socket_receive (const PSocket	*socket,
 
 	for (;;) {
 		if (socket->blocking &&
-		    p_socket_io_condition_wait (socket,
-						P_SOCKET_IO_CONDITION_POLLIN,
-						error) == FALSE)
+		    p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLIN, error) == FALSE)
 			return -1;
 
 		if ((ret = recv (socket->fd, buffer, (socklen_t) buflen, 0)) < 0) {
@@ -1120,10 +1039,7 @@ p_socket_receive (const PSocket	*socket,
 			if (socket->blocking && sock_err == P_ERROR_IO_WOULD_BLOCK)
 				continue;
 
-			p_error_set_error_p (error,
-					     (pint) sock_err,
-					     err_code,
-					     "Failed to call recv() on socket");
+			p_error_set_error_p (error, (pint) sock_err, err_code, "Failed to call recv() on socket");
 
 			return -1;
 		}
@@ -1135,11 +1051,7 @@ p_socket_receive (const PSocket	*socket,
 }
 
 P_LIB_API pssize
-p_socket_receive_from (const PSocket	*socket,
-		       PSocketAddress	**address,
-		       pchar		*buffer,
-		       psize		buflen,
-		       PError		**error)
+p_socket_receive_from (const PSocket *socket, PSocketAddress **address, pchar *buffer, psize buflen, PError **error)
 {
 	PErrorIO		sock_err;
 	struct sockaddr_storage sa;
@@ -1148,10 +1060,7 @@ p_socket_receive_from (const PSocket	*socket,
 	pint			err_code;
 
 	if (P_UNLIKELY (socket == NULL || buffer == NULL || buflen == 0)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return -1;
 	}
 
@@ -1162,17 +1071,11 @@ p_socket_receive_from (const PSocket	*socket,
 
 	for (;;) {
 		if (socket->blocking &&
-		    p_socket_io_condition_wait (socket,
-						P_SOCKET_IO_CONDITION_POLLIN,
-						error) == FALSE)
+		    p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLIN, error) == FALSE)
 			return -1;
 
-		if ((ret = recvfrom (socket->fd,
-				     buffer,
-				     (socklen_t) buflen,
-				     0,
-				     (struct sockaddr *) &sa,
-				     &optlen)) < 0) {
+		if ((ret = recvfrom (socket->fd, buffer, (socklen_t) buflen, 0, (struct sockaddr *) &sa, &optlen)) <
+		    0) {
 			err_code = p_error_get_last_net ();
 
 #if !defined (P_OS_WIN) && defined (EINTR)
@@ -1184,10 +1087,7 @@ p_socket_receive_from (const PSocket	*socket,
 			if (socket->blocking && sock_err == P_ERROR_IO_WOULD_BLOCK)
 				continue;
 
-			p_error_set_error_p (error,
-					     (pint) sock_err,
-					     err_code,
-					     "Failed to call recvfrom() on socket");
+			p_error_set_error_p (error, (pint) sock_err, err_code, "Failed to call recvfrom() on socket");
 
 			return -1;
 		}
@@ -1202,20 +1102,14 @@ p_socket_receive_from (const PSocket	*socket,
 }
 
 P_LIB_API pssize
-p_socket_send (const PSocket	*socket,
-	       const pchar	*buffer,
-	       psize		buflen,
-	       PError		**error)
+p_socket_send (const PSocket *socket, const pchar *buffer, psize buflen, PError **error)
 {
-	PErrorIO	sock_err;
-	pssize		ret;
-	pint		err_code;
+	PErrorIO sock_err;
+	pssize	 ret;
+	pint	 err_code;
 
 	if (P_UNLIKELY (socket == NULL || buffer == NULL || buflen == 0)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return -1;
 	}
 
@@ -1224,15 +1118,10 @@ p_socket_send (const PSocket	*socket,
 
 	for (;;) {
 		if (socket->blocking &&
-		    p_socket_io_condition_wait (socket,
-						P_SOCKET_IO_CONDITION_POLLOUT,
-						error) == FALSE)
+		    p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLOUT, error) == FALSE)
 			return -1;
 
-		if ((ret = send (socket->fd,
-				 buffer,
-				 (socklen_t) buflen,
-				 P_SOCKET_DEFAULT_SEND_FLAGS)) < 0) {
+		if ((ret = send (socket->fd, buffer, (socklen_t) buflen, P_SOCKET_DEFAULT_SEND_FLAGS)) < 0) {
 			err_code = p_error_get_last_net ();
 
 #if !defined (P_OS_WIN) && defined (EINTR)
@@ -1244,10 +1133,7 @@ p_socket_send (const PSocket	*socket,
 			if (socket->blocking && sock_err == P_ERROR_IO_WOULD_BLOCK)
 				continue;
 
-			p_error_set_error_p (error,
-					     (pint) sock_err,
-					     err_code,
-					     "Failed to call send() on socket");
+			p_error_set_error_p (error, (pint) sock_err, err_code, "Failed to call send() on socket");
 
 			return -1;
 		}
@@ -1259,11 +1145,7 @@ p_socket_send (const PSocket	*socket,
 }
 
 P_LIB_API pssize
-p_socket_send_to (const PSocket		*socket,
-		  PSocketAddress	*address,
-		  const pchar		*buffer,
-		  psize			buflen,
-		  PError		**error)
+p_socket_send_to (const PSocket *socket, PSocketAddress *address, const pchar *buffer, psize buflen, PError **error)
 {
 	PErrorIO		sock_err;
 	struct sockaddr_storage sa;
@@ -1272,10 +1154,7 @@ p_socket_send_to (const PSocket		*socket,
 	pint			err_code;
 
 	if (!socket || !address || !buffer) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return -1;
 	}
 
@@ -1297,12 +1176,7 @@ p_socket_send_to (const PSocket		*socket,
 		    p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLOUT, error) == FALSE)
 			return -1;
 
-		if ((ret = sendto (socket->fd,
-				   buffer,
-				   (socklen_t) buflen,
-				   0,
-				   (struct sockaddr *) &sa,
-				   optlen)) < 0) {
+		if ((ret = sendto (socket->fd, buffer, (socklen_t) buflen, 0, (struct sockaddr *) &sa, optlen)) < 0) {
 			err_code = p_error_get_last_net ();
 
 #if !defined (P_OS_WIN) && defined (EINTR)
@@ -1314,10 +1188,7 @@ p_socket_send_to (const PSocket		*socket,
 			if (socket->blocking && sock_err == P_ERROR_IO_WOULD_BLOCK)
 				continue;
 
-			p_error_set_error_p (error,
-					     (pint) sock_err,
-					     err_code,
-					     "Failed to call sendto() on socket");
+			p_error_set_error_p (error, (pint) sock_err, err_code, "Failed to call sendto() on socket");
 
 			return -1;
 		}
@@ -1329,16 +1200,12 @@ p_socket_send_to (const PSocket		*socket,
 }
 
 P_LIB_API pboolean
-p_socket_close (PSocket	*socket,
-		PError	**error)
+p_socket_close (PSocket *socket, PError **error)
 {
 	pint err_code;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -1347,9 +1214,9 @@ p_socket_close (PSocket	*socket,
 
 	if (P_LIKELY (p_sys_close (socket->fd) == 0)) {
 		socket->connected = FALSE;
-		socket->closed    = TRUE;
+		socket->closed	  = TRUE;
 		socket->listening = FALSE;
-		socket->fd        = -1;
+		socket->fd	  = -1;
 
 		return TRUE;
 	} else {
@@ -1365,18 +1232,12 @@ p_socket_close (PSocket	*socket,
 }
 
 P_LIB_API pboolean
-p_socket_shutdown (PSocket	*socket,
-		   pboolean	shutdown_read,
-		   pboolean	shutdown_write,
-		   PError	**error)
+p_socket_shutdown (PSocket *socket, pboolean shutdown_read, pboolean shutdown_write, PError **error)
 {
 	pint how;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -1438,19 +1299,13 @@ p_socket_free (PSocket *socket)
 }
 
 P_LIB_API pboolean
-p_socket_set_buffer_size (const PSocket		*socket,
-			  PSocketDirection	dir,
-			  psize			size,
-			  PError		**error)
+p_socket_set_buffer_size (const PSocket *socket, PSocketDirection dir, psize size, PError **error)
 {
-	pint	optname;
-	pint	optval;
+	pint optname;
+	pint optval;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -1458,13 +1313,9 @@ p_socket_set_buffer_size (const PSocket		*socket,
 		return FALSE;
 
 	optname = (dir == P_SOCKET_DIRECTION_RCV) ? SO_RCVBUF : SO_SNDBUF;
-	optval  = (pint) size;
+	optval	= (pint) size;
 
-	if (P_UNLIKELY (setsockopt (socket->fd,
-				    SOL_SOCKET,
-				    optname,
-				    (pconstpointer) &optval,
-				    sizeof (optval)) != 0)) {
+	if (P_UNLIKELY (setsockopt (socket->fd, SOL_SOCKET, optname, (pconstpointer) &optval, sizeof (optval)) != 0)) {
 		p_error_set_error_p (error,
 				     (pint) p_error_get_io_from_system (p_error_get_last_net ()),
 				     (pint) p_error_get_last_net (),
@@ -1476,20 +1327,15 @@ p_socket_set_buffer_size (const PSocket		*socket,
 }
 
 P_LIB_API pboolean
-p_socket_io_condition_wait (const PSocket	*socket,
-			    PSocketIOCondition	condition,
-			    PError		**error)
+p_socket_io_condition_wait (const PSocket *socket, PSocketIOCondition condition, PError **error)
 {
 #if defined (P_OS_WIN)
-	long	network_events;
-	pint	evret;
-	pint	timeout;
+	long network_events;
+	pint evret;
+	pint timeout;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -1524,15 +1370,12 @@ p_socket_io_condition_wait (const PSocket	*socket,
 		return FALSE;
 	}
 #elif defined (P_SOCKET_USE_POLL)
-	struct pollfd	pfd;
-	pint		evret;
-	pint		timeout;
+	struct pollfd pfd;
+	pint	      evret;
+	pint	      timeout;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -1541,7 +1384,7 @@ p_socket_io_condition_wait (const PSocket	*socket,
 
 	timeout = socket->timeout > 0 ? socket->timeout : -1;
 
-	pfd.fd = socket->fd;
+	pfd.fd	    = socket->fd;
 	pfd.revents = 0;
 
 	if (condition == P_SOCKET_IO_CONDITION_POLLIN)
@@ -1559,8 +1402,7 @@ p_socket_io_condition_wait (const PSocket	*socket,
 #  ifdef EINTR
 		if (evret == -1 && p_error_get_last_net () == EINTR) {
 #    ifdef P_OS_SCO
-			if (timeout < 0 ||
-			    (p_time_profiler_elapsed_usecs (socket->timer) / 1000) < (puint64) timeout)
+			if (timeout < 0 || (p_time_profiler_elapsed_usecs (socket->timer) / 1000) < (puint64) timeout)
 				continue;
 			else
 				evret = 0;
@@ -1587,16 +1429,13 @@ p_socket_io_condition_wait (const PSocket	*socket,
 		}
 	}
 #else
-	fd_set			fds;
-	struct timeval		tv;
-	struct timeval *	ptv;
-	pint			evret;
+	fd_set		fds;
+	struct timeval	tv;
+	struct timeval *ptv;
+	pint		evret;
 
 	if (P_UNLIKELY (socket == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -1622,10 +1461,10 @@ p_socket_io_condition_wait (const PSocket	*socket,
 		else
 			evret = select (socket->fd + 1, NULL, &fds, NULL, ptv);
 
-#ifdef EINTR
+#  ifdef EINTR
 		if (evret == -1 && p_error_get_last_net () == EINTR)
 			continue;
-#endif
+#  endif
 
 		if (evret == 1)
 			return TRUE;

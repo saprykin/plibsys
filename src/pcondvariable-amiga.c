@@ -33,15 +33,15 @@
 #include <proto/exec.h>
 
 typedef struct _PCondThread {
-	struct Task		*thread;
-	struct _PCondThread	*next;
-	ULONG			sigmask;
+	struct Task	    *thread;
+	struct _PCondThread *next;
+	ULONG		     sigmask;
 } PCondThread;
 
 struct PCondVariable_ {
-	PSpinLock 	*lock;
-	PCondThread	*wait_head;
-	pint		wait_count;
+	PSpinLock   *lock;
+	PCondThread *wait_head;
+	pint	     wait_count;
 };
 
 P_LIB_API PCondVariable *
@@ -77,12 +77,11 @@ p_cond_variable_free (PCondVariable *cond)
 }
 
 P_LIB_API pboolean
-p_cond_variable_wait (PCondVariable	*cond,
-		      PMutex		*mutex)
+p_cond_variable_wait (PCondVariable *cond, PMutex *mutex)
 {
-	PCondThread	*wait_thread;
-	BYTE		signal;
-	ULONG		wait_singnals;
+	PCondThread *wait_thread;
+	BYTE	     signal;
+	ULONG	     wait_singnals;
 
 	if (P_UNLIKELY (cond == NULL || mutex == NULL))
 		return FALSE;
@@ -94,9 +93,9 @@ p_cond_variable_wait (PCondVariable	*cond,
 
 	wait_thread->thread = IExec->FindTask (NULL);
 	wait_thread->next   = NULL;
-	
+
 	signal = IExec->AllocSignal (-1);
-	
+
 	if (signal == -1) {
 		P_WARNING ("PCondVariable::p_cond_variable_wait: no free signal slot left");
 		return FALSE;
@@ -115,7 +114,7 @@ p_cond_variable_wait (PCondVariable	*cond,
 		cond->wait_head = wait_thread;
 
 	p_atomic_int_inc ((volatile pint *) &cond->wait_count);
-	
+
 	if (p_spinlock_unlock (cond->lock) != TRUE) {
 		P_ERROR ("PCondVariable::p_cond_variable_wait: failed to unlock internal spinlock");
 		return FALSE;
@@ -141,7 +140,7 @@ p_cond_variable_wait (PCondVariable	*cond,
 P_LIB_API pboolean
 p_cond_variable_signal (PCondVariable *cond)
 {
-	PCondThread	*wait_thread;
+	PCondThread *wait_thread;
 
 	if (P_UNLIKELY (cond == NULL))
 		return FALSE;
@@ -159,7 +158,7 @@ p_cond_variable_signal (PCondVariable *cond)
 			return TRUE;
 	}
 
-	wait_thread = cond->wait_head;
+	wait_thread	= cond->wait_head;
 	cond->wait_head = wait_thread->next;
 
 	p_atomic_int_add ((volatile pint *) &cond->wait_count, -1);
@@ -181,8 +180,8 @@ p_cond_variable_broadcast (PCondVariable *cond)
 	if (P_UNLIKELY (cond == NULL))
 		return FALSE;
 
-	PCondThread	*cur_thread;
-	PCondThread	*next_thread;
+	PCondThread *cur_thread;
+	PCondThread *next_thread;
 
 	if (p_spinlock_lock (cond->lock) != TRUE) {
 		P_ERROR ("PCondVariable::p_cond_variable_broadcast: failed to lock internal spinlock");
@@ -208,7 +207,7 @@ p_cond_variable_broadcast (PCondVariable *cond)
 		cur_thread = next_thread;
 	} while (cur_thread != NULL);
 
-	cond->wait_head  = NULL;
+	cond->wait_head	 = NULL;
 	cond->wait_count = 0;
 
 	if (p_spinlock_unlock (cond->lock) != TRUE) {

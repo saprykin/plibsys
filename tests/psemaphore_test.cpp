@@ -42,7 +42,7 @@ static void clean_error (PError **error)
 	*error = NULL;
 }
 
-static void * semaphore_test_thread (void *)
+static void *semaphore_test_thread (void *)
 {
 	PSemaphore *sem;
 
@@ -110,8 +110,8 @@ P_TEST_CASE_BEGIN (psemaphore_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -126,9 +126,9 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (psemaphore_general_test)
 {
-	PSemaphore	*sem = NULL;
-	PError		*error = NULL;
-	pint		i;
+	PSemaphore *sem	  = NULL;
+	PError	   *error = NULL;
+	pint	    i;
 
 	p_libsys_init ();
 
@@ -174,9 +174,9 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (psemaphore_thread_test)
 {
-	PUThread	*thr1;
-	PUThread	*thr2;
-	PSemaphore	*sem = NULL;
+	PUThread   *thr1;
+	PUThread   *thr2;
+	PSemaphore *sem = NULL;
 
 	p_libsys_init ();
 
@@ -185,8 +185,8 @@ P_TEST_CASE_BEGIN (psemaphore_thread_test)
 	p_semaphore_take_ownership (sem);
 	p_semaphore_free (sem);
 
-	sem                = NULL;
-	is_thread_exit     = 0;
+	sem		   = NULL;
+	is_thread_exit	   = 0;
 	semaphore_test_val = PSEMAPHORE_MAX_VAL;
 
 	thr1 = p_uthread_create ((PUThreadFunc) semaphore_test_thread, NULL, TRUE, NULL);

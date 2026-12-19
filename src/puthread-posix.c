@@ -61,7 +61,7 @@
 
 #ifdef P_OS_HAIKU
 #  include <kernel/OS.h>
-int pthread_setname_np (pthread_t thread, const char * name);
+int pthread_setname_np (pthread_t thread, const char *name);
 #endif
 
 /* Some systems without native pthreads may lack some of the constants,
@@ -112,13 +112,13 @@ int pthread_setname_np (pthread_t thread, const char * name);
 typedef pthread_t puthread_hdl;
 
 struct PUThread_ {
-	PUThreadBase	base;
-	puthread_hdl	hdl;
+	PUThreadBase base;
+	puthread_hdl hdl;
 };
 
 struct PUThreadKey_ {
-	pthread_key_t	*key;
-	PDestroyFunc	free_func;
+	pthread_key_t *key;
+	PDestroyFunc   free_func;
 };
 
 #ifdef P_OS_SCO
@@ -129,13 +129,11 @@ static PMutex *pp_uthread_tls_mutex = NULL;
 static pboolean pp_uthread_get_unix_priority (PUThreadPriority prio, int *sched_policy, int *sched_priority);
 #endif
 
-static pthread_key_t * pp_uthread_get_tls_key (PUThreadKey *key);
+static pthread_key_t *pp_uthread_get_tls_key (PUThreadKey *key);
 
 #ifdef PLIBSYS_HAS_POSIX_SCHEDULING
 static pboolean
-pp_uthread_get_unix_priority (PUThreadPriority	prio,
-				  int		*sched_policy,
-				  int		*sched_priority)
+pp_uthread_get_unix_priority (PUThreadPriority prio, int *sched_policy, int *sched_priority)
 {
 	pint lowBound;
 	pint upperBound;
@@ -143,17 +141,17 @@ pp_uthread_get_unix_priority (PUThreadPriority	prio,
 	pint prio_max;
 	pint native_prio;
 
-#ifdef SCHED_IDLE
+#  ifdef SCHED_IDLE
 	if (prio == P_UTHREAD_PRIORITY_IDLE) {
-		*sched_policy = SCHED_IDLE;
+		*sched_policy	= SCHED_IDLE;
 		*sched_priority = 0;
 		return TRUE;
 	}
 
 	lowBound = (pint) P_UTHREAD_PRIORITY_LOWEST;
-#else
+#  else
 	lowBound = (pint) P_UTHREAD_PRIORITY_IDLE;
-#endif
+#  endif
 	upperBound = (pint) P_UTHREAD_PRIORITY_TIMECRITICAL;
 
 	prio_min = sched_get_priority_min (*sched_policy);
@@ -192,6 +190,8 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 	thread_key = key->key;
 
 	if (P_LIKELY (thread_key == NULL)) {
+#else
+	{
 #endif
 		if (P_UNLIKELY ((thread_key = p_malloc0 (sizeof (pthread_key_t))) == NULL)) {
 			P_ERROR ("PUThread::pp_uthread_get_tls_key: failed to allocate memory");
@@ -226,8 +226,10 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 		}
 #else
 		key->key = thread_key;
+#endif
 	}
 
+#ifdef P_OS_SCO
 	p_mutex_unlock (pp_uthread_tls_mutex);
 #endif
 
@@ -261,22 +263,19 @@ p_uthread_win32_thread_detach (void)
 }
 
 PUThread *
-p_uthread_create_internal (PUThreadFunc		func,
-			   pboolean		joinable,
-			   PUThreadPriority	prio,
-			   psize		stack_size)
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size)
 {
-	PUThread		*ret;
-	pthread_attr_t		attr;
-	pint			create_code;
+	PUThread      *ret;
+	pthread_attr_t attr;
+	pint	       create_code;
 #ifdef PLIBSYS_HAS_POSIX_SCHEDULING
-	struct sched_param	sched;
-	pint			native_prio;
-	pint			sched_policy;
+	struct sched_param sched;
+	pint		   native_prio;
+	pint		   sched_policy;
 #endif
 
 #if defined (PLIBSYS_HAS_POSIX_STACKSIZE) && defined (_SC_THREAD_STACK_MIN)
-	plong			min_stack;
+	plong min_stack;
 #endif
 
 	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThread))) == NULL)) {
@@ -292,9 +291,9 @@ p_uthread_create_internal (PUThreadFunc		func,
 		return NULL;
 	}
 
-	if (P_UNLIKELY (pthread_attr_setdetachstate (&attr,
-						     joinable ? PTHREAD_CREATE_JOINABLE
-							      : PTHREAD_CREATE_DETACHED) != 0)) {
+	if (P_UNLIKELY (
+		    pthread_attr_setdetachstate (&attr, joinable ? PTHREAD_CREATE_JOINABLE : PTHREAD_CREATE_DETACHED) !=
+		    0)) {
 		P_ERROR ("PUThread::p_uthread_create_internal: pthread_attr_setdetachstate() failed");
 		pthread_attr_destroy (&attr);
 		p_free (ret);
@@ -307,9 +306,7 @@ p_uthread_create_internal (PUThreadFunc		func,
 			P_WARNING ("PUThread::p_uthread_create_internal: pthread_attr_setinheritsched() failed");
 	} else {
 		if (P_LIKELY (pthread_attr_getschedpolicy (&attr, &sched_policy) == 0)) {
-			if (P_LIKELY (pp_uthread_get_unix_priority (prio,
-								     &sched_policy,
-								     &native_prio) == TRUE)) {
+			if (P_LIKELY (pp_uthread_get_unix_priority (prio, &sched_policy, &native_prio) == TRUE)) {
 				memset (&sched, 0, sizeof (sched));
 				sched.sched_priority = native_prio;
 
@@ -318,7 +315,8 @@ p_uthread_create_internal (PUThreadFunc		func,
 					      pthread_attr_setschedparam (&attr, &sched) != 0))
 					P_WARNING ("PUThread::p_uthread_create_internal: failed to set priority");
 			} else
-				P_WARNING ("PUThread::p_uthread_create_internal: pp_uthread_get_unix_priority() failed");
+				P_WARNING (
+					"PUThread::p_uthread_create_internal: pp_uthread_get_unix_priority() failed");
 		} else
 			P_WARNING ("PUThread::p_uthread_create_internal: pthread_attr_getschedpolicy() failed");
 	}
@@ -381,17 +379,17 @@ p_uthread_wait_internal (PUThread *thread)
 void
 p_uthread_set_name_internal (PUThread *thread)
 {
-	pchar    *thr_name = NULL;
-	pint     res       = 0;
-	pboolean is_alloc  = FALSE;
+	pchar	*thr_name = NULL;
+	pint	 res	  = 0;
+	pboolean is_alloc = FALSE;
 #ifdef PUTHREAD_MAX_NAME
-	psize    namelen   = 0;
+	psize namelen = 0;
 #endif
 
 	thr_name = thread->base.name;
 
 #ifdef PUTHREAD_MAX_NAME
-	namelen  = strlen (thr_name);
+	namelen = strlen (thr_name);
 
 	if (namelen > PUTHREAD_MAX_NAME - 1) {
 		if (P_UNLIKELY ((thr_name = p_malloc0 (namelen + 1)) == NULL)) {
@@ -449,13 +447,12 @@ p_uthread_yield (void)
 }
 
 P_LIB_API pboolean
-p_uthread_set_priority (PUThread		*thread,
-			PUThreadPriority	prio)
+p_uthread_set_priority (PUThread *thread, PUThreadPriority prio)
 {
 #ifdef PLIBSYS_HAS_POSIX_SCHEDULING
-	struct sched_param	sched;
-	pint			policy;
-	pint			native_prio;
+	struct sched_param sched;
+	pint		   policy;
+	pint		   native_prio;
 #endif
 
 	if (P_UNLIKELY (thread == NULL))
@@ -518,9 +515,9 @@ p_uthread_local_free (PUThreadKey *key)
 P_LIB_API ppointer
 p_uthread_get_local (PUThreadKey *key)
 {
-	pthread_key_t	*tls_key;
+	pthread_key_t *tls_key;
 #ifdef P_OS_SCO
-	ppointer	value;
+	ppointer value;
 #endif
 
 	if (P_UNLIKELY (key == NULL))
@@ -540,8 +537,7 @@ p_uthread_get_local (PUThreadKey *key)
 }
 
 P_LIB_API void
-p_uthread_set_local (PUThreadKey	*key,
-		     ppointer		value)
+p_uthread_set_local (PUThreadKey *key, ppointer value)
 {
 	pthread_key_t *tls_key;
 
@@ -557,11 +553,10 @@ p_uthread_set_local (PUThreadKey	*key,
 }
 
 P_LIB_API void
-p_uthread_replace_local	(PUThreadKey	*key,
-			 ppointer	value)
+p_uthread_replace_local (PUThreadKey *key, ppointer value)
 {
-	pthread_key_t	*tls_key;
-	ppointer	old_value;
+	pthread_key_t *tls_key;
+	ppointer       old_value;
 
 	if (P_UNLIKELY (key == NULL))
 		return;

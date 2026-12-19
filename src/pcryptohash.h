@@ -86,17 +86,17 @@ typedef struct PCryptoHash_ PCryptoHash;
 
 /** Cryptographic hash function types for #PCryptoHash. */
 typedef enum PCryptoHashType_ {
-	P_CRYPTO_HASH_TYPE_MD5		= 0, /**< MD5 hash function.			@since 0.0.1	*/
-	P_CRYPTO_HASH_TYPE_SHA1		= 1, /**< SHA-1 hash function.			@since 0.0.1	*/
-	P_CRYPTO_HASH_TYPE_SHA2_224	= 2, /**< SHA-2/224 hash function.		@since 0.0.2	*/
-	P_CRYPTO_HASH_TYPE_SHA2_256	= 3, /**< SHA-2/256 hash function.		@since 0.0.2	*/
-	P_CRYPTO_HASH_TYPE_SHA2_384	= 4, /**< SHA-2/384 hash function.		@since 0.0.2	*/
-	P_CRYPTO_HASH_TYPE_SHA2_512	= 5, /**< SHA-2/512 hash function.		@since 0.0.2	*/
-	P_CRYPTO_HASH_TYPE_SHA3_224	= 6, /**< SHA-2/224 hash function.		@since 0.0.2	*/
-	P_CRYPTO_HASH_TYPE_SHA3_256	= 7, /**< SHA-2/256 hash function.		@since 0.0.2	*/
-	P_CRYPTO_HASH_TYPE_SHA3_384	= 8, /**< SHA-2/384 hash function.		@since 0.0.2	*/
-	P_CRYPTO_HASH_TYPE_SHA3_512	= 9, /**< SHA-3/512 hash function.		@since 0.0.2	*/
-	P_CRYPTO_HASH_TYPE_GOST		= 10 /**< GOST (R 34.11-94) hash function.	@since 0.0.1	*/
+	P_CRYPTO_HASH_TYPE_MD5	    = 0, /**< MD5 hash function.		@since 0.0.1	*/
+	P_CRYPTO_HASH_TYPE_SHA1	    = 1, /**< SHA-1 hash function.		@since 0.0.1	*/
+	P_CRYPTO_HASH_TYPE_SHA2_224 = 2, /**< SHA-2/224 hash function.		@since 0.0.2	*/
+	P_CRYPTO_HASH_TYPE_SHA2_256 = 3, /**< SHA-2/256 hash function.		@since 0.0.2	*/
+	P_CRYPTO_HASH_TYPE_SHA2_384 = 4, /**< SHA-2/384 hash function.		@since 0.0.2	*/
+	P_CRYPTO_HASH_TYPE_SHA2_512 = 5, /**< SHA-2/512 hash function.		@since 0.0.2	*/
+	P_CRYPTO_HASH_TYPE_SHA3_224 = 6, /**< SHA-2/224 hash function.		@since 0.0.2	*/
+	P_CRYPTO_HASH_TYPE_SHA3_256 = 7, /**< SHA-2/256 hash function.		@since 0.0.2	*/
+	P_CRYPTO_HASH_TYPE_SHA3_384 = 8, /**< SHA-2/384 hash function.		@since 0.0.2	*/
+	P_CRYPTO_HASH_TYPE_SHA3_512 = 9, /**< SHA-3/512 hash function.		@since 0.0.2	*/
+	P_CRYPTO_HASH_TYPE_GOST	    = 10 /**< GOST (R 34.11-94) hash function.	@since 0.0.1	*/
 } PCryptoHashType;
 
 /**
@@ -106,7 +106,7 @@ typedef enum PCryptoHashType_ {
  * otherwise.
  * @since 0.0.1
  */
-P_LIB_API PCryptoHash *		p_crypto_hash_new		(PCryptoHashType	type);
+P_LIB_API PCryptoHash	 *p_crypto_hash_new (PCryptoHashType type);
 
 /**
  * @brief Adds a new chunk of data for hashing.
@@ -117,9 +117,7 @@ P_LIB_API PCryptoHash *		p_crypto_hash_new		(PCryptoHashType	type);
  * the hash couldn't be updated anymore as it becomes close.
  * @since 0.0.1
  */
-P_LIB_API void			p_crypto_hash_update		(PCryptoHash		*hash,
-								 const puchar		*data,
-								 psize			len);
+P_LIB_API void		  p_crypto_hash_update (PCryptoHash *hash, const puchar *data, psize len);
 
 /**
  * @brief Resets a hash state.
@@ -130,7 +128,7 @@ P_LIB_API void			p_crypto_hash_update		(PCryptoHash		*hash,
  * added data will be lost. A hash function type couldn't be changed during or
  * after the resets.
  */
-P_LIB_API void			p_crypto_hash_reset		(PCryptoHash		*hash);
+P_LIB_API void		  p_crypto_hash_reset (PCryptoHash *hash);
 
 /**
  * @brief Gets a hash in a hexidemical representation.
@@ -142,7 +140,7 @@ P_LIB_API void			p_crypto_hash_reset		(PCryptoHash		*hash);
  * updates.
  * @since 0.0.1
  */
-P_LIB_API pchar *		p_crypto_hash_get_string	(PCryptoHash		*hash);
+P_LIB_API pchar		 *p_crypto_hash_get_string (PCryptoHash *hash);
 
 /**
  * @brief Gets a hash in a raw representation.
@@ -154,9 +152,7 @@ P_LIB_API pchar *		p_crypto_hash_get_string	(PCryptoHash		*hash);
  * further updates.
  * @since 0.0.1
  */
-P_LIB_API void			p_crypto_hash_get_digest	(PCryptoHash		*hash,
-								 puchar			*buf,
-								 psize			*len);
+P_LIB_API void		  p_crypto_hash_get_digest (PCryptoHash *hash, puchar *buf, psize *len);
 
 /**
  * @brief Gets a hash digest length depending on its type.
@@ -166,7 +162,7 @@ P_LIB_API void			p_crypto_hash_get_digest	(PCryptoHash		*hash,
  * @note This length doesn't match a string hash representation.
  * @since 0.0.1
  */
-P_LIB_API pssize		p_crypto_hash_get_length	(const PCryptoHash	*hash);
+P_LIB_API pssize	  p_crypto_hash_get_length (const PCryptoHash *hash);
 
 /**
  * @brief Gets a hash function type.
@@ -174,14 +170,14 @@ P_LIB_API pssize		p_crypto_hash_get_length	(const PCryptoHash	*hash);
  * @return Hash function type used in the given context.
  * @since 0.0.1
  */
-P_LIB_API PCryptoHashType	p_crypto_hash_get_type		(const PCryptoHash	*hash);
+P_LIB_API PCryptoHashType p_crypto_hash_get_type (const PCryptoHash *hash);
 
 /**
  * @brief Frees a previously initialized hash context.
  * @param hash #PCryptoHash context to free.
  * @since 0.0.1
  */
-P_LIB_API void			p_crypto_hash_free		(PCryptoHash		*hash);
+P_LIB_API void		  p_crypto_hash_free (PCryptoHash *hash);
 
 P_END_DECLS
 

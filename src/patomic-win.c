@@ -37,7 +37,8 @@ inline
 #    else
 FORCEINLINE
 #    endif /* P_CC_WATCOM */
-VOID MemoryBarrier (VOID)
+	VOID
+	MemoryBarrier (VOID)
 {
 	LONG Barrier = 0;
 	(void) (Barrier);
@@ -45,11 +46,11 @@ VOID MemoryBarrier (VOID)
 		xchg Barrier, eax
 	}
 }
-#  endif /* _M_X64 || _M_AMD64 */
-#endif /* P_CC_WATCOM || P_CC_BORLAND */
+#  endif   /* _M_X64 || _M_AMD64 */
+#endif	   /* P_CC_WATCOM || P_CC_BORLAND */
 
 #if !defined (P_OS_WIN64) && (defined (P_CC_MSVC) && _MSC_VER > 1200)
-   /* Tell compiler about intrinsics to suppress warnings,
+	   /* Tell compiler about intrinsics to suppress warnings,
     * see: https://msdn.microsoft.com/en-us/library/hh977023.aspx */
 #  include <intrin.h>
 #  define InterlockedAnd _InterlockedAnd
@@ -64,8 +65,7 @@ VOID MemoryBarrier (VOID)
 					      || defined (P_CC_BORLAND)
 /* Inlined versions for older compilers */
 static LONG
-ppInterlockedAnd (LONG volatile	*atomic,
-		  LONG		val)
+ppInterlockedAnd (LONG volatile *atomic, LONG val)
 {
 	LONG i;
 	LONG j;
@@ -79,11 +79,10 @@ ppInterlockedAnd (LONG volatile	*atomic,
 	return j;
 }
 
-#  define InterlockedAnd(a,b) ppInterlockedAnd(a,b)
+#  define InterlockedAnd(a, b) ppInterlockedAnd(a,b)
 
 static LONG
-ppInterlockedOr (LONG volatile	*atomic,
-		 LONG		val)
+ppInterlockedOr (LONG volatile *atomic, LONG val)
 {
 	LONG i;
 	LONG j;
@@ -97,11 +96,10 @@ ppInterlockedOr (LONG volatile	*atomic,
 	return j;
 }
 
-#  define InterlockedOr(a,b) ppInterlockedOr(a,b)
+#  define InterlockedOr(a, b) ppInterlockedOr(a,b)
 
 static LONG
-ppInterlockedXor (LONG volatile	*atomic,
-		  LONG		val)
+ppInterlockedXor (LONG volatile *atomic, LONG val)
 {
 	LONG i;
 	LONG j;
@@ -115,7 +113,7 @@ ppInterlockedXor (LONG volatile	*atomic,
 	return j;
 }
 
-#  define InterlockedXor(a,b) ppInterlockedXor(a,b)
+#  define InterlockedXor(a, b) ppInterlockedXor(a,b)
 #endif
 
 /* http://msdn.microsoft.com/en-us/library/ms684122(v=vs.85).aspx */
@@ -128,8 +126,7 @@ p_atomic_int_get (const volatile pint *atomic)
 }
 
 P_LIB_API void
-p_atomic_int_set (volatile pint	*atomic,
-		  pint		val)
+p_atomic_int_set (volatile pint *atomic, pint val)
 {
 	*atomic = val;
 	MemoryBarrier ();
@@ -148,39 +145,31 @@ p_atomic_int_dec_and_test (volatile pint *atomic)
 }
 
 P_LIB_API pboolean
-p_atomic_int_compare_and_exchange (volatile pint	*atomic,
-				   pint			oldval,
-				   pint			newval)
+p_atomic_int_compare_and_exchange (volatile pint *atomic, pint oldval, pint newval)
 {
-	return InterlockedCompareExchange ((LONG volatile *) atomic,
-					   (LONG) newval,
-					   (LONG) oldval) == oldval;
+	return InterlockedCompareExchange ((LONG volatile *) atomic, (LONG) newval, (LONG) oldval) == oldval;
 }
 
 P_LIB_API pint
-p_atomic_int_add (volatile pint	*atomic,
-		  pint		val)
+p_atomic_int_add (volatile pint *atomic, pint val)
 {
 	return (pint) InterlockedExchangeAdd ((LONG volatile *) atomic, (LONG) val);
 }
 
 P_LIB_API puint
-p_atomic_int_and (volatile puint	*atomic,
-		  puint			val)
+p_atomic_int_and (volatile puint *atomic, puint val)
 {
 	return (puint) InterlockedAnd ((LONG volatile *) atomic, (LONG) val);
 }
 
 P_LIB_API puint
-p_atomic_int_or (volatile puint	*atomic,
-		 puint		val)
+p_atomic_int_or (volatile puint *atomic, puint val)
 {
 	return (puint) InterlockedOr ((LONG volatile *) atomic, (LONG) val);
 }
 
 P_LIB_API puint
-p_atomic_int_xor (volatile puint	*atomic,
-		  puint			val)
+p_atomic_int_xor (volatile puint *atomic, puint val)
 {
 	return (puint) InterlockedXor ((LONG volatile *) atomic, (LONG) val);
 }
@@ -195,8 +184,7 @@ p_atomic_pointer_get (const volatile void *atomic)
 }
 
 P_LIB_API void
-p_atomic_pointer_set (volatile void	*atomic,
-		      ppointer		val)
+p_atomic_pointer_set (volatile void *atomic, ppointer val)
 {
 	volatile ppointer *ptr = (volatile ppointer *) atomic;
 
@@ -205,18 +193,15 @@ p_atomic_pointer_set (volatile void	*atomic,
 }
 
 P_LIB_API pboolean
-p_atomic_pointer_compare_and_exchange (volatile void	*atomic,
-				       ppointer		oldval,
-				       ppointer		newval)
+p_atomic_pointer_compare_and_exchange (volatile void *atomic, ppointer oldval, ppointer newval)
 {
-	return InterlockedCompareExchangePointer ((volatile PVOID *) atomic,
-						  (PVOID) newval,
-						  (PVOID) oldval) == oldval ? TRUE : FALSE;
+	return InterlockedCompareExchangePointer ((volatile PVOID *) atomic, (PVOID) newval, (PVOID) oldval) == oldval ?
+		       TRUE :
+		       FALSE;
 }
 
 P_LIB_API pssize
-p_atomic_pointer_add (volatile void	*atomic,
-		      pssize		val)
+p_atomic_pointer_add (volatile void *atomic, pssize val)
 {
 #if PLIBSYS_SIZEOF_VOID_P == 8
 	return (pssize) InterlockedExchangeAdd64 ((LONGLONG volatile *) atomic, (LONGLONG) val);
@@ -226,8 +211,7 @@ p_atomic_pointer_add (volatile void	*atomic,
 }
 
 P_LIB_API psize
-p_atomic_pointer_and (volatile void	*atomic,
-		      psize		val)
+p_atomic_pointer_and (volatile void *atomic, psize val)
 {
 #if PLIBSYS_SIZEOF_VOID_P == 8
 	return (psize) InterlockedAnd64 ((LONGLONG volatile *) atomic, (LONGLONG) val);
@@ -237,8 +221,7 @@ p_atomic_pointer_and (volatile void	*atomic,
 }
 
 P_LIB_API psize
-p_atomic_pointer_or (volatile void	*atomic,
-		     psize		val)
+p_atomic_pointer_or (volatile void *atomic, psize val)
 {
 #if PLIBSYS_SIZEOF_VOID_P == 8
 	return (psize) InterlockedOr64 ((LONGLONG volatile *) atomic, (LONGLONG) val);
@@ -248,8 +231,7 @@ p_atomic_pointer_or (volatile void	*atomic,
 }
 
 P_LIB_API psize
-p_atomic_pointer_xor (volatile void	*atomic,
-		      psize		val)
+p_atomic_pointer_xor (volatile void *atomic, psize val)
 {
 #if PLIBSYS_SIZEOF_VOID_P == 8
 	return (psize) InterlockedXor64 ((LONGLONG volatile *) atomic, (LONGLONG) val);

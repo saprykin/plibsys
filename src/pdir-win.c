@@ -33,25 +33,21 @@
 #include <string.h>
 
 struct PDir_ {
-	WIN32_FIND_DATAA	find_data;
-	HANDLE			search_handle;
-	pboolean		cached;
-	pchar			path[MAX_PATH + 3];
-	pchar			*orig_path;
+	WIN32_FIND_DATAA find_data;
+	HANDLE		 search_handle;
+	pboolean	 cached;
+	pchar		 path[MAX_PATH + 3];
+	pchar		*orig_path;
 };
 
 P_LIB_API PDir *
-p_dir_new (const pchar	*path,
-	   PError	**error)
+p_dir_new (const pchar *path, PError **error)
 {
-	PDir	*ret;
-	pchar	*pathp;
+	PDir  *ret;
+	pchar *pathp;
 
 	if (P_UNLIKELY (path == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -75,11 +71,11 @@ p_dir_new (const pchar	*path,
 	/* Append the search pattern "\\*\0" to the directory name */
 	pathp = strchr (ret->path, '\0');
 
-	if (ret->path < pathp  &&  *(pathp - 1) != '\\'  &&  *(pathp - 1) != ':')
+	if (ret->path < pathp && *(pathp - 1) != '\\' && *(pathp - 1) != ':')
 		*pathp++ = '\\';
 
 	*pathp++ = '*';
-	*pathp = '\0';
+	*pathp	 = '\0';
 
 	/* Open directory stream and retrieve the first entry */
 	ret->search_handle = FindFirstFileA (ret->path, &ret->find_data);
@@ -100,17 +96,12 @@ p_dir_new (const pchar	*path,
 }
 
 P_LIB_API pboolean
-p_dir_create (const pchar	*path,
-	      pint		mode,
-	      PError		**error)
+p_dir_create (const pchar *path, pint mode, PError **error)
 {
 	P_UNUSED (mode);
 
 	if (P_UNLIKELY (path == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -128,22 +119,15 @@ p_dir_create (const pchar	*path,
 }
 
 P_LIB_API pboolean
-p_dir_remove (const pchar	*path,
-	      PError		**error)
+p_dir_remove (const pchar *path, PError **error)
 {
 	if (P_UNLIKELY (path == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
 	if (!p_dir_is_exists (path)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_NOT_EXISTS,
-				     0,
-				     "Specified directory doesn't exist");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_NOT_EXISTS, 0, "Specified directory doesn't exist");
 		return FALSE;
 	}
 
@@ -160,7 +144,7 @@ p_dir_remove (const pchar	*path,
 P_LIB_API pboolean
 p_dir_is_exists (const pchar *path)
 {
-	DWORD	dwAttrs;
+	DWORD dwAttrs;
 
 	if (P_UNLIKELY (path == NULL))
 		return FALSE;
@@ -180,17 +164,13 @@ p_dir_get_path (const PDir *dir)
 }
 
 P_LIB_API PDirEntry *
-p_dir_get_next_entry (PDir	*dir,
-		      PError	**error)
+p_dir_get_next_entry (PDir *dir, PError **error)
 {
-	PDirEntry	*ret;
-	DWORD		dwAttrs;
+	PDirEntry *ret;
+	DWORD	   dwAttrs;
 
 	if (P_UNLIKELY (dir == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -239,14 +219,10 @@ p_dir_get_next_entry (PDir	*dir,
 }
 
 P_LIB_API pboolean
-p_dir_rewind (PDir	*dir,
-	      PError	**error)
+p_dir_rewind (PDir *dir, PError **error)
 {
 	if (P_UNLIKELY (dir == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 

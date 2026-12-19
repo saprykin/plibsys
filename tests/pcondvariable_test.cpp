@@ -30,14 +30,14 @@ P_TEST_MODULE_INIT ();
 
 #define PCONDTEST_MAX_QUEUE 10
 
-static pint              thread_wakeups   = 0;
-static pint              thread_queue     = 0;
-static PCondVariable *   queue_empty_cond = NULL;
-static PCondVariable *   queue_full_cond  = NULL;
-static PMutex *          cond_mutex       = NULL;
-volatile static pboolean is_working       = TRUE;
+static pint		 thread_wakeups	  = 0;
+static pint		 thread_queue	  = 0;
+static PCondVariable	*queue_empty_cond = NULL;
+static PCondVariable	*queue_full_cond  = NULL;
+static PMutex		*cond_mutex	  = NULL;
+volatile static pboolean is_working	  = TRUE;
 
-extern "C" ppointer pmem_alloc (psize nbytes)
+extern "C" ppointer	 pmem_alloc (psize nbytes)
 {
 	P_UNUSED (nbytes);
 	return (ppointer) NULL;
@@ -55,7 +55,7 @@ extern "C" void pmem_free (ppointer block)
 	P_UNUSED (block);
 }
 
-static void * producer_test_thread (void *)
+static void *producer_test_thread (void *)
 {
 	while (is_working == TRUE) {
 		if (!p_mutex_lock (cond_mutex)) {
@@ -97,7 +97,7 @@ static void * producer_test_thread (void *)
 	return NULL;
 }
 
-static void * consumer_test_thread (void *)
+static void *consumer_test_thread (void *)
 {
 	while (is_working == TRUE) {
 		if (!p_mutex_lock (cond_mutex)) {
@@ -145,8 +145,8 @@ P_TEST_CASE_BEGIN (pcondvariable_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);

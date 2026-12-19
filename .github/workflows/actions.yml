@@ -19,8 +19,8 @@ jobs:
             CXX: clang++
             USE_COV: '1'
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: config
@@ -56,7 +56,7 @@ jobs:
               echo "Unknown operating system of runner"
               exit 1
           fi
-          pip install codecov-cli
+          pip install --only-binary :all: codecov-cli
       - name: coverage-run
         if: ${{ success() && matrix.USE_COV == '1' && github.ref == 'refs/heads/coverage' }}
         run: |
@@ -72,3 +72,24 @@ jobs:
           fi
           codecovcli -v create-report -t ${{ secrets.CODECOV_TOKEN }}
           codecovcli -v do-upload --dir ../plibsys-build --name github-${{ env.CODECOV_OS }} -t ${{ secrets.CODECOV_TOKEN }}
+
+  format-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: install-clang-format
+        run: "pip install --only-binary :all: clang-format==22.1.8"
+      - name: config
+        run: |
+          pwd
+          cd ..
+          mkdir ./plibsys-format-build
+          cd ./plibsys-format-build
+          cmake -DPLIBSYS_TESTS=OFF ../plibsys
+      - name: format-check
+        run: |
+          pwd
+          cmake --build ../plibsys-format-build --target format-check

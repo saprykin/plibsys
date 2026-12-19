@@ -120,13 +120,13 @@ P_TEST_CASE_BEGIN (pinifile_nomem_test)
 
 	P_TEST_REQUIRE (create_test_ini_file (false));
 
-	PIniFile *ini = p_ini_file_new  ("." P_DIR_SEPARATOR "p_ini_test_file.ini");
+	PIniFile *ini = p_ini_file_new ("." P_DIR_SEPARATOR "p_ini_test_file.ini");
 	P_TEST_CHECK (ini != NULL);
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -171,7 +171,9 @@ P_TEST_CASE_BEGIN (pinifile_bad_input_test)
 	P_TEST_CHECK (p_ini_file_sections (ini) == NULL);
 	P_TEST_CHECK (p_ini_file_keys (ini, "string_section") == NULL);
 	P_TEST_CHECK (p_ini_file_parameter_boolean (ini, "boolean_section", "boolean_parameter_1", FALSE) == FALSE);
-	P_TEST_CHECK_CLOSE (p_ini_file_parameter_double (ini, "numeric_section", "float_parameter_1", 1.0), 1.0, 0.0001);
+	P_TEST_CHECK_CLOSE (p_ini_file_parameter_double (ini, "numeric_section", "float_parameter_1", 1.0),
+			    1.0,
+			    0.0001);
 	P_TEST_CHECK (p_ini_file_parameter_int (ini, "numeric_section", "int_parameter_1", 0) == 0);
 	P_TEST_CHECK (p_ini_file_parameter_list (ini, "list_section", "list_parameter_1") == NULL);
 	P_TEST_CHECK (p_ini_file_parameter_string (ini, "string_section", "string_parameter_1", NULL) == NULL);
@@ -223,9 +225,15 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 	P_TEST_CHECK (p_ini_file_parameter_int (ini, "numeric_section", "int_parameter_2", -1) == 5);
 	P_TEST_CHECK (p_ini_file_parameter_int (ini, "numeric_section", "int_parameter_3", -1) == 6);
 	P_TEST_CHECK (p_ini_file_parameter_int (ini, "numeric_section", "int_parameter_def", 10) == 10);
-	P_TEST_CHECK_CLOSE (p_ini_file_parameter_double (ini, "numeric_section", "float_parameter_1", -1.0), 3.24, 0.0001);
-	P_TEST_CHECK_CLOSE (p_ini_file_parameter_double (ini, "numeric_section", "float_parameter_2", -1.0), 0.15, 0.0001);
-	P_TEST_CHECK_CLOSE (p_ini_file_parameter_double (ini, "numeric_section_no", "float_parameter_def", 10.0), 10.0, 0.0001);
+	P_TEST_CHECK_CLOSE (p_ini_file_parameter_double (ini, "numeric_section", "float_parameter_1", -1.0),
+			    3.24,
+			    0.0001);
+	P_TEST_CHECK_CLOSE (p_ini_file_parameter_double (ini, "numeric_section", "float_parameter_2", -1.0),
+			    0.15,
+			    0.0001);
+	P_TEST_CHECK_CLOSE (p_ini_file_parameter_double (ini, "numeric_section_no", "float_parameter_def", 10.0),
+			    10.0,
+			    0.0001);
 	P_TEST_CHECK (p_ini_file_is_key_exists (ini, "numeric_section", "int_parameter_1") == TRUE);
 	P_TEST_CHECK (p_ini_file_is_key_exists (ini, "numeric_section", "float_parameter_1") == TRUE);
 	P_TEST_CHECK (p_ini_file_is_key_exists (ini, "numeric_section_false", "float_parameter_1") == FALSE);
@@ -305,7 +313,7 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 
 	pint int_sum = 0;
 	for (PList *iter = list_val; iter != NULL; iter = iter->next)
-		int_sum +=  atoi ((const pchar *) (iter->data));
+		int_sum += atoi ((const pchar *) (iter->data));
 
 	P_TEST_CHECK (int_sum == 18);
 	p_list_foreach (list_val, (PFunc) p_free, NULL);
@@ -318,7 +326,7 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 
 	double flt_sum = 0;
 	for (PList *iter = list_val; iter != NULL; iter = iter->next)
-		flt_sum +=  atof ((const pchar *) (iter->data));
+		flt_sum += atof ((const pchar *) (iter->data));
 
 	P_TEST_CHECK_CLOSE (flt_sum, 10.0, 0.0001);
 	p_list_foreach (list_val, (PFunc) p_free, NULL);
