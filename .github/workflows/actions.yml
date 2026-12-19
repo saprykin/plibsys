@@ -81,7 +81,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: install-clang-format
-        run: pip install --only-binary :all: clang-format==22.1.8
+        run: "pip install --only-binary :all: clang-format==22.1.8"
       - name: config
         run: |
           pwd
