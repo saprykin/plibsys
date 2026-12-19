@@ -52,6 +52,9 @@ if (NOT CMAKE_BUILD_TYPE)
         set (CMAKE_BUILD_TYPE "Debug")
 endif()
 
+include (cmake/ClangFormat.cmake)
+plibsys_add_format_targets ()
+
 add_subdirectory (src)
 
 if (PLIBSYS_TESTS)
