@@ -30,15 +30,15 @@ P_TEST_MODULE_INIT ();
 
 #define PATOMIC_ORDER_ROUNDS 20000
 
-PMutex *        fence_mutex;
-PCondVariable * fence_cond;
-pint            fence_arrived;
-pint            fence_generation;
-pint            buf_values[2];
-pint            buf_results[2];
-ppointer        buf_pvalues[2];
-ppointer        buf_presults[2];
-pint            violations[4];
+PMutex *        fence_mutex      = NULL;
+PCondVariable * fence_cond       = NULL;
+pint            fence_arrived    = 0;
+pint            fence_generation = 0;
+pint            buf_values[2]    = {0};
+pint            buf_results[2]   = {0};
+ppointer        buf_pvalues[2]   = {0};
+ppointer        buf_presults[2]  = {0};
+pint            violations[4]    = {0};
 
 static void
 test_order_barrier (void)
@@ -199,13 +199,8 @@ P_TEST_CASE_BEGIN (patomic_order_test)
 
 	p_libsys_init ();
 
-	fence_mutex      = p_mutex_new ();
-	fence_cond       = p_cond_variable_new ();
-	fence_arrived    = 0;
-	fence_generation = 0;
-
-	for (pint i = 0; i < 4; ++i)
-		violations[i] = 0;
+	fence_mutex = p_mutex_new ();
+	fence_cond  = p_cond_variable_new ();
 
 	P_TEST_REQUIRE (fence_mutex != NULL);
 	P_TEST_REQUIRE (fence_cond != NULL);
