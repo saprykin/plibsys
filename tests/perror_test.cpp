@@ -60,8 +60,8 @@ P_TEST_CASE_BEGIN (perror_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);

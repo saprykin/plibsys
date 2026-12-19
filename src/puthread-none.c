@@ -30,7 +30,7 @@
 #include <stdlib.h>
 
 struct PUThread_ {
-	pint	hdl;
+	pint hdl;
 };
 
 void
@@ -52,10 +52,7 @@ p_uthread_win32_thread_detach (void)
 }
 
 PUThread *
-p_uthread_create_internal (PUThreadFunc		func,
-			   pboolean		joinable,
-			   PUThreadPriority	prio,
-			   psize		stack_size)
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size)
 {
 	P_UNUSED (func);
 	P_UNUSED (joinable);
@@ -96,8 +93,7 @@ p_uthread_yield (void)
 }
 
 P_LIB_API pboolean
-p_uthread_set_priority (PUThread		*thread,
-			PUThreadPriority	prio)
+p_uthread_set_priority (PUThread *thread, PUThreadPriority prio)
 {
 	P_UNUSED (thread);
 	P_UNUSED (prio);
@@ -132,16 +128,14 @@ p_uthread_get_local (PUThreadKey *key)
 }
 
 P_LIB_API void
-p_uthread_set_local (PUThreadKey	*key,
-		     ppointer		value)
+p_uthread_set_local (PUThreadKey *key, ppointer value)
 {
 	P_UNUSED (key);
 	P_UNUSED (value);
 }
 
 P_LIB_API void
-p_uthread_replace_local	(PUThreadKey	*key,
-			 ppointer	value)
+p_uthread_replace_local (PUThreadKey *key, ppointer value)
 {
 	P_UNUSED (key);
 	P_UNUSED (value);

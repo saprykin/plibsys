@@ -43,7 +43,7 @@ puint64
 p_time_profiler_get_ticks_internal ()
 {
 	union {
-		puint64	ticks;
+		puint64 ticks;
 		QWORD	tcounter;
 	} tick_time;
 
@@ -58,12 +58,12 @@ p_time_profiler_get_ticks_internal ()
 puint64
 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
 {
-	puint64	ticks;
+	puint64 ticks;
 #if PLIBSYS_HAS_LLDIV
-	lldiv_t	ldres;
+	lldiv_t ldres;
 #endif
-	puint64	quot;
-	puint64	rem;
+	puint64 quot;
+	puint64 rem;
 
 	ticks = p_time_profiler_get_ticks_internal ();
 

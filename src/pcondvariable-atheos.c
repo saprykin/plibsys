@@ -35,14 +35,14 @@
 #include <atheos/threads.h>
 
 typedef struct _PCondThread {
-	thread_id		thread;
-	struct _PCondThread	*next;
+	thread_id	     thread;
+	struct _PCondThread *next;
 } PCondThread;
 
 struct PCondVariable_ {
-	PSpinLock 	*lock;
-	PCondThread	*wait_head;
-	pint		wait_count;
+	PSpinLock   *lock;
+	PCondThread *wait_head;
+	pint	     wait_count;
 };
 
 P_LIB_API PCondVariable *
@@ -78,8 +78,7 @@ p_cond_variable_free (PCondVariable *cond)
 }
 
 P_LIB_API pboolean
-p_cond_variable_wait (PCondVariable	*cond,
-		      PMutex		*mutex)
+p_cond_variable_wait (PCondVariable *cond, PMutex *mutex)
 {
 	PCondThread *wait_thread;
 
@@ -93,7 +92,7 @@ p_cond_variable_wait (PCondVariable	*cond,
 
 	wait_thread->thread = get_thread_id (NULL);
 	wait_thread->next   = NULL;
-	
+
 	if (p_spinlock_lock (cond->lock) != TRUE) {
 		P_ERROR ("PCondVariable::p_cond_variable_wait: failed to lock internal spinlock");
 		return FALSE;
@@ -105,7 +104,7 @@ p_cond_variable_wait (PCondVariable	*cond,
 		cond->wait_head = wait_thread;
 
 	p_atomic_int_inc ((volatile pint *) &cond->wait_count);
-	
+
 	if (p_spinlock_unlock (cond->lock) != TRUE) {
 		P_ERROR ("PCondVariable::p_cond_variable_wait: failed to unlock internal spinlock");
 		return FALSE;
@@ -129,8 +128,8 @@ p_cond_variable_wait (PCondVariable	*cond,
 P_LIB_API pboolean
 p_cond_variable_signal (PCondVariable *cond)
 {
-	PCondThread	*wait_thread;
-	thread_info	thr_info;
+	PCondThread *wait_thread;
+	thread_info  thr_info;
 
 	if (P_UNLIKELY (cond == NULL))
 		return FALSE;
@@ -148,7 +147,7 @@ p_cond_variable_signal (PCondVariable *cond)
 			return TRUE;
 	}
 
-	wait_thread = cond->wait_head;
+	wait_thread	= cond->wait_head;
 	cond->wait_head = wait_thread->next;
 
 	p_atomic_int_add ((volatile pint *) &cond->wait_count, -1);
@@ -177,9 +176,9 @@ p_cond_variable_broadcast (PCondVariable *cond)
 	if (P_UNLIKELY (cond == NULL))
 		return FALSE;
 
-	PCondThread	*cur_thread;
-	PCondThread	*next_thread;
-	thread_info	thr_info;
+	PCondThread *cur_thread;
+	PCondThread *next_thread;
+	thread_info  thr_info;
 
 	if (p_spinlock_lock (cond->lock) != TRUE) {
 		P_ERROR ("PCondVariable::p_cond_variable_broadcast: failed to lock internal spinlock");
@@ -197,7 +196,7 @@ p_cond_variable_broadcast (PCondVariable *cond)
 	cur_thread = cond->wait_head;
 
 	do {
-		memset (&thr_info, 0, sizeof (thr_info)); 
+		memset (&thr_info, 0, sizeof (thr_info));
 
 		while (get_thread_info (cur_thread->thread, &thr_info) == 0) {
 			if (thr_info.ti_state != TS_READY)
@@ -212,7 +211,7 @@ p_cond_variable_broadcast (PCondVariable *cond)
 		cur_thread = next_thread;
 	} while (cur_thread != NULL);
 
-	cond->wait_head  = NULL;
+	cond->wait_head	 = NULL;
 	cond->wait_count = 0;
 
 	if (p_spinlock_unlock (cond->lock) != TRUE) {

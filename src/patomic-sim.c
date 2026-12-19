@@ -42,8 +42,7 @@ p_atomic_int_get (const volatile pint *atomic)
 }
 
 P_LIB_API void
-p_atomic_int_set (volatile pint	*atomic,
-		  pint		val)
+p_atomic_int_set (volatile pint *atomic, pint val)
 {
 	p_mutex_lock (pp_atomic_mutex);
 	*atomic = val;
@@ -71,9 +70,7 @@ p_atomic_int_dec_and_test (volatile pint *atomic)
 }
 
 P_LIB_API pboolean
-p_atomic_int_compare_and_exchange (volatile pint	*atomic,
-				   pint			oldval,
-				   pint			newval)
+p_atomic_int_compare_and_exchange (volatile pint *atomic, pint oldval, pint newval)
 {
 	pboolean success;
 
@@ -88,13 +85,12 @@ p_atomic_int_compare_and_exchange (volatile pint	*atomic,
 }
 
 P_LIB_API pint
-p_atomic_int_add (volatile pint	*atomic,
-		  pint		val)
+p_atomic_int_add (volatile pint *atomic, pint val)
 {
 	pint oldval;
 
 	p_mutex_lock (pp_atomic_mutex);
-	oldval = *atomic;
+	oldval	= *atomic;
 	*atomic = oldval + val;
 	p_mutex_unlock (pp_atomic_mutex);
 
@@ -102,13 +98,12 @@ p_atomic_int_add (volatile pint	*atomic,
 }
 
 P_LIB_API puint
-p_atomic_int_and (volatile puint	*atomic,
-		  puint			val)
+p_atomic_int_and (volatile puint *atomic, puint val)
 {
 	puint oldval;
 
 	p_mutex_lock (pp_atomic_mutex);
-	oldval = *atomic;
+	oldval	= *atomic;
 	*atomic = oldval & val;
 	p_mutex_unlock (pp_atomic_mutex);
 
@@ -116,13 +111,12 @@ p_atomic_int_and (volatile puint	*atomic,
 }
 
 P_LIB_API puint
-p_atomic_int_or (volatile puint	*atomic,
-		 puint		val)
+p_atomic_int_or (volatile puint *atomic, puint val)
 {
 	puint oldval;
 
 	p_mutex_lock (pp_atomic_mutex);
-	oldval = *atomic;
+	oldval	= *atomic;
 	*atomic = oldval | val;
 	p_mutex_unlock (pp_atomic_mutex);
 
@@ -130,13 +124,12 @@ p_atomic_int_or (volatile puint	*atomic,
 }
 
 P_LIB_API puint
-p_atomic_int_xor (volatile puint	*atomic,
-		  puint			val)
+p_atomic_int_xor (volatile puint *atomic, puint val)
 {
 	puint oldval;
 
 	p_mutex_lock (pp_atomic_mutex);
-	oldval = *atomic;
+	oldval	= *atomic;
 	*atomic = oldval ^ val;
 	p_mutex_unlock (pp_atomic_mutex);
 
@@ -147,7 +140,7 @@ P_LIB_API ppointer
 p_atomic_pointer_get (const volatile void *atomic)
 {
 	const volatile ppointer *ptr = atomic;
-	ppointer value;
+	ppointer		 value;
 
 	p_mutex_lock (pp_atomic_mutex);
 	value = *ptr;
@@ -157,8 +150,7 @@ p_atomic_pointer_get (const volatile void *atomic)
 }
 
 P_LIB_API void
-p_atomic_pointer_set (volatile void	*atomic,
-		      ppointer		val)
+p_atomic_pointer_set (volatile void *atomic, ppointer val)
 {
 	volatile ppointer *ptr = atomic;
 
@@ -168,12 +160,10 @@ p_atomic_pointer_set (volatile void	*atomic,
 }
 
 P_LIB_API pboolean
-p_atomic_pointer_compare_and_exchange (volatile void	*atomic,
-				       ppointer		oldval,
-				       ppointer		newval)
+p_atomic_pointer_compare_and_exchange (volatile void *atomic, ppointer oldval, ppointer newval)
 {
 	volatile ppointer *ptr = atomic;
-	pboolean success;
+	pboolean	   success;
 
 	p_mutex_lock (pp_atomic_mutex);
 
@@ -186,60 +176,56 @@ p_atomic_pointer_compare_and_exchange (volatile void	*atomic,
 }
 
 P_LIB_API pssize
-p_atomic_pointer_add (volatile void	*atomic,
-		      pssize		val)
+p_atomic_pointer_add (volatile void *atomic, pssize val)
 {
 	volatile pssize *ptr = atomic;
-	pssize oldval;
+	pssize		 oldval;
 
 	p_mutex_lock (pp_atomic_mutex);
 	oldval = *ptr;
-	*ptr = oldval + val;
+	*ptr   = oldval + val;
 	p_mutex_unlock (pp_atomic_mutex);
 
 	return oldval;
 }
 
 P_LIB_API psize
-p_atomic_pointer_and (volatile void	*atomic,
-		      psize		val)
+p_atomic_pointer_and (volatile void *atomic, psize val)
 {
 	volatile psize *ptr = atomic;
-	psize oldval;
+	psize		oldval;
 
 	p_mutex_lock (pp_atomic_mutex);
 	oldval = *ptr;
-	*ptr = oldval & val;
+	*ptr   = oldval & val;
 	p_mutex_unlock (pp_atomic_mutex);
 
 	return oldval;
 }
 
 P_LIB_API psize
-p_atomic_pointer_or (volatile void	*atomic,
-		     psize		val)
+p_atomic_pointer_or (volatile void *atomic, psize val)
 {
 	volatile psize *ptr = atomic;
-	psize oldval;
+	psize		oldval;
 
 	p_mutex_lock (pp_atomic_mutex);
 	oldval = *ptr;
-	*ptr = oldval | val;
+	*ptr   = oldval | val;
 	p_mutex_unlock (pp_atomic_mutex);
 
 	return oldval;
 }
 
 P_LIB_API psize
-p_atomic_pointer_xor (volatile void	*atomic,
-		      psize		val)
+p_atomic_pointer_xor (volatile void *atomic, psize val)
 {
 	volatile psize *ptr = atomic;
-	psize oldval;
+	psize		oldval;
 
 	p_mutex_lock (pp_atomic_mutex);
 	oldval = *ptr;
-	*ptr = oldval ^ val;
+	*ptr   = oldval ^ val;
 	p_mutex_unlock (pp_atomic_mutex);
 
 	return oldval;

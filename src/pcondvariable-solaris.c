@@ -68,8 +68,7 @@ p_cond_variable_free (PCondVariable *cond)
 }
 
 P_LIB_API pboolean
-p_cond_variable_wait (PCondVariable	*cond,
-		      PMutex		*mutex)
+p_cond_variable_wait (PCondVariable *cond, PMutex *mutex)
 {
 	if (P_UNLIKELY (cond == NULL || mutex == NULL))
 		return FALSE;

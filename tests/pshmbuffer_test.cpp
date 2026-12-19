@@ -30,16 +30,18 @@
 
 P_TEST_MODULE_INIT ();
 
-static pchar test_str[]    = "This is a test string!";
-static pchar test_str_sm[] = "Small";
-static pint is_thread_exit = 0;
-static pint read_count     = 0;
-static pint write_count    = 0;
+static pchar test_str[]	    = "This is a test string!";
+static pchar test_str_sm[]  = "Small";
+static pint  is_thread_exit = 0;
+static pint  read_count	    = 0;
+static pint  write_count    = 0;
 
 #ifndef P_OS_HPUX
+/* clang-format off */
 volatile static pboolean is_working = FALSE;
+/* clang-format on */
 
-static void * shm_buffer_test_write_thread (void *)
+static void *shm_buffer_test_write_thread (void *)
 {
 	PShmBuffer *buffer = p_shm_buffer_new ("pshm_test_buffer", 1024, NULL);
 
@@ -93,10 +95,10 @@ static void * shm_buffer_test_write_thread (void *)
 	return NULL;
 }
 
-static void * shm_buffer_test_read_thread (void *)
+static void *shm_buffer_test_read_thread (void *)
 {
-	PShmBuffer	*buffer = p_shm_buffer_new ("pshm_test_buffer", 1024, NULL);
-	pchar		test_buf[sizeof (test_str)];
+	PShmBuffer *buffer = p_shm_buffer_new ("pshm_test_buffer", 1024, NULL);
+	pchar	    test_buf[sizeof (test_str)];
 
 	if (buffer == NULL)
 		p_uthread_exit (1);
@@ -179,8 +181,8 @@ P_TEST_CASE_BEGIN (pshmbuffer_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -218,9 +220,9 @@ P_TEST_CASE_BEGIN (pshmbuffer_general_test)
 {
 	p_libsys_init ();
 
-	pchar		test_buf[sizeof (test_str)];
-	pchar		*large_buf;
-	PShmBuffer	*buffer = NULL;
+	pchar	    test_buf[sizeof (test_str)];
+	pchar	   *large_buf;
+	PShmBuffer *buffer = NULL;
 
 	/* Buffer may be from the previous test on UNIX systems */
 	buffer = p_shm_buffer_new ("pshm_test_buffer", 1024, NULL);
@@ -270,7 +272,8 @@ P_TEST_CASE_BEGIN (pshmbuffer_general_test)
 	P_TEST_CHECK (p_shm_buffer_get_used_space (buffer, NULL) == 0);
 
 	/* Case 1: write position > read position */
-	P_TEST_CHECK (p_shm_buffer_write (buffer, (ppointer) test_str_sm, sizeof (test_str_sm), NULL) == sizeof (test_str_sm));
+	P_TEST_CHECK (p_shm_buffer_write (buffer, (ppointer) test_str_sm, sizeof (test_str_sm), NULL) ==
+		      sizeof (test_str_sm));
 	P_TEST_CHECK (p_shm_buffer_get_free_space (buffer, NULL) == (10 - sizeof (test_str_sm)));
 	P_TEST_CHECK (p_shm_buffer_get_used_space (buffer, NULL) == sizeof (test_str_sm));
 
@@ -282,7 +285,8 @@ P_TEST_CASE_BEGIN (pshmbuffer_general_test)
 	P_TEST_CHECK (p_shm_buffer_get_used_space (buffer, NULL) == 0);
 
 	/* Case 3: write position < read position */
-	P_TEST_CHECK (p_shm_buffer_write (buffer, (ppointer) test_str_sm, sizeof (test_str_sm), NULL) == sizeof (test_str_sm));
+	P_TEST_CHECK (p_shm_buffer_write (buffer, (ppointer) test_str_sm, sizeof (test_str_sm), NULL) ==
+		      sizeof (test_str_sm));
 	P_TEST_CHECK (p_shm_buffer_get_free_space (buffer, NULL) == (10 - sizeof (test_str_sm)));
 	P_TEST_CHECK (p_shm_buffer_get_used_space (buffer, NULL) == sizeof (test_str_sm));
 
@@ -297,9 +301,9 @@ P_TEST_CASE_BEGIN (pshmbuffer_thread_test)
 {
 	p_libsys_init ();
 
-	PShmBuffer	*buffer = NULL;
-	PUThread	*thr1;
-	PUThread	*thr2;
+	PShmBuffer *buffer = NULL;
+	PUThread   *thr1;
+	PUThread   *thr2;
 
 	/* Buffer may be from the previous test on UNIX systems */
 	buffer = p_shm_buffer_new ("pshm_test_buffer", 1024, NULL);

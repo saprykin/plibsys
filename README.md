@@ -1,14 +1,13 @@
 [![](https://github.com/saprykin/plibsys/actions/workflows/actions.yml/badge.svg)](https://github.com/saprykin/plibsys/actions)
 [![](https://ci.appveyor.com/api/projects/status/yvu21lawtkkfpn4b/branch/master?svg=true)](https://ci.appveyor.com/project/saprykin/plibsys/branch/master)
-[![](https://sonarcloud.io/api/project_badges/measure?project=saprykin_plibsys&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=saprykin_plibsys)
 [![](https://scan.coverity.com/projects/8333/badge.svg)](https://scan.coverity.com/projects/saprykin-plibsys)
 [![](https://codecov.io/gh/saprykin/plibsys/branch/coverage/graph/badge.svg)](https://codecov.io/gh/saprykin/plibsys)
 [![](https://img.shields.io/badge/license-MIT-ff69b4.svg)](https://opensource.org/licenses/MIT)
 
 ## About
 
-plibsys is a cross-platform system C library with some helpful routines.
-It has zero third-party dependencies and uses only native system calls.
+plibsys is a cross-platform system C library with some helpful routines. It has
+zero third-party dependencies and uses only native system calls.
 
 ## Features
 
@@ -34,11 +33,13 @@ plibsys gives you:
 * Macros for CPU architecture, OS and compiler detection
 * Macros for variable arguments
 
-To achieve maximum native performance on each platform several implementation models are used:
+To achieve maximum native performance on each platform several implementation
+models are used:
 
 * Threading models: POSIX, Solaris, OS/2, BeOS, AtheOS, AmigaOS and Win32
 * IPC models: POSIX, System V, OS/2, AmigaOS and Win32
-* Time profiler models: POSIX, Solaris, Mach, OS/2, BeOS, AmigaOS, Win32 and generic
+* Time profiler models: POSIX, Solaris, Mach, OS/2, BeOS, AmigaOS, Win32 and
+  generic
 * Directory iterating models: POSIX, OS/2 and Win32
 * Shared library loading models: POSIX, HP-UX, OS/2, BeOS, AmigaOS and Win32
 * Atomic operations models: sync, C11, DECC, Win32 and simulated
@@ -46,8 +47,8 @@ To achieve maximum native performance on each platform several implementation mo
 
 ## Platforms
 
-plibsys is a cross-platform, highly portable library, it is fully covered
-with unit tests and was tested on the following desktop platforms:
+plibsys is a cross-platform, highly portable library, it is fully covered with
+unit tests and was tested on the following desktop platforms:
 
 * GNU/Linux
 * macOS
@@ -76,7 +77,8 @@ plibsys also supports the following mobile platforms:
 * Android
 * BlackBerry 10
 
-It should also work on other *nix systems with or without minimal efforts.
+It should also work on other Unix(-like) systems with or without minimal
+efforts.
 
 ## Compilers
 
@@ -86,7 +88,8 @@ plibsys was tested with the following compilers:
 * MinGW (x86, x64)
 * Open Watcom (x86)
 * Borland (x86)
-* GCC (x86, x64, PPC32be, PPC64be/le, IA-64/32, Alpha, HPPA2.0-32, MIPS64/32, AArch32/64, SPARCv8/9, S390x, LoongArch64, RISC-V)
+* GCC (x86, x64, PPC32be, PPC64be/le, IA-64/32, Alpha, HPPA2.0-32, MIPS64/32,
+  AArch32/64, SPARCv8/9, S390x, LoongArch64, RISC-V)
 * Clang (x86, x64, PPC32be, PPC64le, AArch32/64, S390x, LoongArch64, RISC-V)
 * Intel (x86, x64)
 * QCC (x86, AArch32)
@@ -100,11 +103,17 @@ plibsys was tested with the following compilers:
 
 ## Building
 
-Use CMake to build plibsys for target platform. For OpenVMS see platforms/vms-general directory.
+Use CMake to build plibsys for target platform. For OpenVMS see the
+`platforms/vms-general` directory.
+
+### Formatting
+
+Code style and formatting are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
-Documentation for the latest stable verison is avaialble through the [GitHub Pages](http://saprykin.github.io/plibsys-docs).
+Documentation for the latest stable verison is avaialble through the
+[GitHub Pages](http://saprykin.github.io/plibsys-docs).
 
 ## License
 
@@ -112,4 +121,5 @@ plibsys is distributed under the terms of MIT license.
 
 ## More
 
-More information about the library is available on the [Wiki](https://github.com/saprykin/plibsys/wiki).
+More information about the library is available on the
+[Wiki](https://github.com/saprykin/plibsys/wiki).

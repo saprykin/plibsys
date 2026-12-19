@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://json.schemastore.org/clang-format.json
+# plibsys | Requires clang-format 22+ (oldest verified: 22.1.0)
+---
+BasedOnStyle: LLVM
+
+# Use real tabs for indentation and alignment.
+UseTab: Always
+TabWidth: 8
+IndentWidth: 8
+ContinuationIndentWidth: 8
+IndentCaseLabels: false
+IndentCaseBlocks: false
+IndentWrappedFunctionNames: false
+IndentExternBlock: NoIndent
+LineEnding: LF
+InsertNewlineAtEOF: true
+MaxEmptyLinesToKeep: 1
+
+# Wrap code at 120 columns, with one argument or parameter per line when wrapping.
+ColumnLimit: 120
+AlignAfterOpenBracket: true
+AlignOperands: Align
+BreakBeforeBinaryOperators: None
+BreakBeforeTernaryOperators: false
+BreakStringLiterals: false
+BreakAdjacentStringLiterals: false
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+BinPackArguments: false
+BinPackParameters: OnePerLine
+
+# C definitions put the return type and opening brace on separate lines.
+BreakAfterReturnType: AllDefinitions
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  AfterControlStatement: Never
+  AfterStruct: false
+  AfterUnion: false
+  AfterEnum: false
+  BeforeElse: false
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: true
+AllowShortFunctionsOnASingleLine: None
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+
+# Match p_free (ptr), sizeof (pint), (pint) value and pchar *name.
+DerivePointerAlignment: false
+PointerAlignment: Right
+SpaceBeforeParens: Always
+SpaceAfterCStyleCast: true
+SpaceAfterLogicalNot: false
+SpacesInParens: Never
+SpaceBeforeAssignmentOperators: true
+AlignConsecutiveDeclarations:
+  Enabled: true
+  AlignFunctionDeclarations: true
+  AlignFunctionPointers: true
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveBitFields: Consecutive
+
+# Keep platform-specific include order, multiline macros and Doxygen text.
+SortIncludes:
+  Enabled: false
+IncludeBlocks: Preserve
+ReflowComments: Never
+SkipMacroDefinitionBody: true
+AlignEscapedNewlines: DontAlign
+IndentPPDirectives: AfterHash
+PPIndentWidth: 2
+OneLineFormatOffRegex: '^(defined|__has_attribute|__has_builtin)$'
+StatementMacros:
+  - P_BEGIN_DECLS
+  - P_END_DECLS
+  - P_TEST_CASE_END
+  - P_TEST_SUITE_END
+
+---
+# clang-format normally treats .h files as C++ along with the .cpp tests.
+Language: Cpp
+# Preserve guard indentation after the public header inclusion check.
+IndentPPDirectives: Leave
+# Keep test helper return types on the signature line.
+BreakAfterReturnType: None
+BinPackParameters: OnePerLine
+# Align API names across intervening Doxygen blocks.
+AlignConsecutiveDeclarations:
+  Enabled: true
+  AcrossEmptyLines: true
+  AcrossComments: true
+  AlignFunctionDeclarations: true
+  AlignFunctionPointers: true
+OneLineFormatOffRegex: '^(defined|__has_attribute|__has_builtin|P_TEST_SUITE_BEGIN|P_TEST_SUITE_ARGS_BEGIN|P_TEST_SUITE_END)$'
+...

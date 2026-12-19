@@ -30,8 +30,10 @@ P_TEST_MODULE_INIT ();
 
 #define PSPINLOCK_MAX_VAL 10
 
-static pint        spinlock_test_val = 0;
-static PSpinLock * global_spinlock   = NULL;
+/* clang-format off */
+static pint	  spinlock_test_val = 0;
+static PSpinLock *global_spinlock   = NULL;
+/* clang-format on */
 
 extern "C" ppointer pmem_alloc (psize nbytes)
 {
@@ -51,7 +53,7 @@ extern "C" void pmem_free (ppointer block)
 	P_UNUSED (block);
 }
 
-static void * spinlock_test_thread (void *)
+static void *spinlock_test_thread (void *)
 {
 	for (pint i = 0; i < 1000; ++i) {
 		if (!p_spinlock_trylock (global_spinlock)) {
@@ -81,8 +83,8 @@ P_TEST_CASE_BEGIN (pspinlock_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -115,7 +117,7 @@ P_TEST_CASE_BEGIN (pspinlock_general_test)
 	p_libsys_init ();
 
 	spinlock_test_val = PSPINLOCK_MAX_VAL;
-	global_spinlock   = p_spinlock_new ();
+	global_spinlock	  = p_spinlock_new ();
 
 	P_TEST_REQUIRE (global_spinlock != NULL);
 

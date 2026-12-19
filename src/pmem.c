@@ -47,8 +47,8 @@
 #  endif
 #endif
 
-static pboolean		p_mem_table_inited = FALSE;
-static PMemVTable	p_mem_table;
+static pboolean	  p_mem_table_inited = FALSE;
+static PMemVTable p_mem_table;
 
 void
 p_mem_init (void)
@@ -136,44 +136,37 @@ p_mem_set_vtable (const PMemVTable *table)
 P_LIB_API void
 p_mem_restore_vtable (void)
 {
-	p_mem_table.f_malloc  = (ppointer (*)(psize)) malloc;
-	p_mem_table.f_realloc = (ppointer (*)(ppointer, psize)) realloc;
-	p_mem_table.f_free    = (void (*)(ppointer)) free;
+	p_mem_table.f_malloc  = (ppointer (*) (psize)) malloc;
+	p_mem_table.f_realloc = (ppointer (*) (ppointer, psize)) realloc;
+	p_mem_table.f_free    = (void (*) (ppointer)) free;
 
 	p_mem_table_inited = TRUE;
 }
 
 P_LIB_API ppointer
-p_mem_mmap (psize	n_bytes,
-	    PError	**error)
+p_mem_mmap (psize n_bytes, PError **error)
 {
-	ppointer	addr;
+	ppointer addr;
 #if defined (P_OS_WIN)
-	HANDLE		hdl;
+	HANDLE	 hdl;
 #elif defined (P_OS_BEOS)
-	area_id		area;
+	area_id area;
 #elif defined (P_OS_OS2)
-	APIRET		ulrc;
+	APIRET ulrc;
 #elif !defined (P_OS_AMIGA)
-	int		fd;
-	int		map_flags = MAP_PRIVATE;
+	int fd;
+	int map_flags = MAP_PRIVATE;
 #endif
 
 	if (P_UNLIKELY (n_bytes == 0)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
 #if defined (P_OS_WIN)
-	if (P_UNLIKELY ((hdl = CreateFileMappingA (INVALID_HANDLE_VALUE,
-						   NULL,
-						   PAGE_READWRITE,
-						   0,
-						   (DWORD) n_bytes,
-						   NULL)) == NULL)) {
+	if (P_UNLIKELY (
+		    (hdl = CreateFileMappingA (INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, (DWORD) n_bytes, NULL)) ==
+		    NULL)) {
 		p_error_set_error_p (error,
 				     (pint) p_error_get_last_io (),
 				     p_error_get_last_system (),
@@ -181,11 +174,7 @@ p_mem_mmap (psize	n_bytes,
 		return NULL;
 	}
 
-	if (P_UNLIKELY ((addr = MapViewOfFile (hdl,
-					       FILE_MAP_READ | FILE_MAP_WRITE,
-					       0,
-					       0,
-					       n_bytes)) == NULL)) {
+	if (P_UNLIKELY ((addr = MapViewOfFile (hdl, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, n_bytes)) == NULL)) {
 		p_error_set_error_p (error,
 				     (pint) p_error_get_last_io (),
 				     p_error_get_last_system (),
@@ -218,12 +207,10 @@ p_mem_mmap (psize	n_bytes,
 #elif defined (P_OS_OS2)
 	if (P_UNLIKELY ((ulrc = DosAllocMem ((PPVOID) &addr,
 					     (ULONG) n_bytes,
-					     PAG_READ | PAG_WRITE | PAG_COMMIT |
-					     OBJ_ANY)) != NO_ERROR)) {
+					     PAG_READ | PAG_WRITE | PAG_COMMIT | OBJ_ANY)) != NO_ERROR)) {
 		/* Try to remove OBJ_ANY */
-		if (P_UNLIKELY ((ulrc = DosAllocMem ((PPVOID) &addr,
-						     (ULONG) n_bytes,
-						     PAG_READ | PAG_WRITE)) != NO_ERROR)) {
+		if (P_UNLIKELY ((ulrc = DosAllocMem ((PPVOID) &addr, (ULONG) n_bytes, PAG_READ | PAG_WRITE)) !=
+				NO_ERROR)) {
 			p_error_set_error_p (error,
 					     (pint) p_error_get_io_from_system ((pint) ulrc),
 					     ulrc,
@@ -260,12 +247,7 @@ p_mem_mmap (psize	n_bytes,
 	map_flags |= MAP_ANON;
 #  endif
 
-	if (P_UNLIKELY ((addr = mmap (NULL,
-				      n_bytes,
-				      PROT_READ | PROT_WRITE,
-				      map_flags,
-				      fd,
-				      0)) == (void *) -1)) {
+	if (P_UNLIKELY ((addr = mmap (NULL, n_bytes, PROT_READ | PROT_WRITE, map_flags, fd, 0)) == (void *) -1)) {
 		p_error_set_error_p (error,
 				     (pint) p_error_get_last_io (),
 				     p_error_get_last_system (),
@@ -293,24 +275,19 @@ p_mem_mmap (psize	n_bytes,
 }
 
 P_LIB_API pboolean
-p_mem_munmap (ppointer	mem,
-	      psize	n_bytes,
-	      PError	**error)
+p_mem_munmap (ppointer mem, psize n_bytes, PError **error)
 {
 #if defined (P_OS_BEOS)
-	area_id	area;
+	area_id area;
 #elif defined (P_OS_OS2)
-	APIRET	ulrc;
+	APIRET ulrc;
 #elif defined (P_OS_AMIGA)
 	P_UNUSED (n_bytes);
 	P_UNUSED (error);
 #endif
 
 	if (P_UNLIKELY (mem == NULL || n_bytes == 0)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 

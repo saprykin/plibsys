@@ -29,10 +29,10 @@
 #include "pmem.h"
 #include "pstring.h"
 
-typedef HINSTANCE	plibrary_handle;
+typedef HINSTANCE plibrary_handle;
 
 struct PLibraryLoader_ {
-	plibrary_handle	handle;
+	plibrary_handle handle;
 };
 
 static void pp_library_loader_clean_handle (plibrary_handle handle);
@@ -47,8 +47,8 @@ pp_library_loader_clean_handle (plibrary_handle handle)
 P_LIB_API PLibraryLoader *
 p_library_loader_new (const pchar *path)
 {
-	PLibraryLoader	*loader = NULL;
-	plibrary_handle	handle;
+	PLibraryLoader *loader = NULL;
+	plibrary_handle handle;
 
 	if (!p_file_is_exists (path))
 		return NULL;
@@ -96,9 +96,9 @@ p_library_loader_free (PLibraryLoader *loader)
 P_LIB_API pchar *
 p_library_loader_get_last_error (PLibraryLoader *loader)
 {
-	pchar	*res = NULL;
-	DWORD	err_code;
-	LPVOID	msg_buf;
+	pchar *res = NULL;
+	DWORD  err_code;
+	LPVOID msg_buf;
 
 	P_UNUSED (loader);
 
@@ -107,9 +107,8 @@ p_library_loader_get_last_error (PLibraryLoader *loader)
 	if (err_code == 0)
 		return NULL;
 
-	if (P_LIKELY (FormatMessageA (FORMAT_MESSAGE_ALLOCATE_BUFFER |
-				      FORMAT_MESSAGE_FROM_SYSTEM |
-				      FORMAT_MESSAGE_IGNORE_INSERTS,
+	if (P_LIKELY (FormatMessageA (FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
+					      FORMAT_MESSAGE_IGNORE_INSERTS,
 				      NULL,
 				      err_code,
 				      MAKELANGID (LANG_NEUTRAL, SUBLANG_DEFAULT),

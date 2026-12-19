@@ -27,15 +27,15 @@
 #include "ptree-bst.h"
 
 pboolean
-p_tree_bst_insert (PTreeBaseNode	**root_node,
-		   PCompareDataFunc	compare_func,
-		   ppointer		data,
-		   PDestroyFunc		key_destroy_func,
-		   PDestroyFunc		value_destroy_func,
-		   ppointer		key,
-		   ppointer		value)
+p_tree_bst_insert (PTreeBaseNode  **root_node,
+		   PCompareDataFunc compare_func,
+		   ppointer	    data,
+		   PDestroyFunc	    key_destroy_func,
+		   PDestroyFunc	    value_destroy_func,
+		   ppointer	    key,
+		   ppointer	    value)
 {
-	PTreeBaseNode	**cur_node;
+	PTreeBaseNode **cur_node;
 	pint		cmp_result;
 
 	cur_node = root_node;
@@ -74,16 +74,16 @@ p_tree_bst_insert (PTreeBaseNode	**root_node,
 }
 
 pboolean
-p_tree_bst_remove (PTreeBaseNode	**root_node,
-		   PCompareDataFunc	compare_func,
-		   ppointer		data,
-		   PDestroyFunc		key_destroy_func,
-		   PDestroyFunc		value_destroy_func,
-		   pconstpointer	key)
+p_tree_bst_remove (PTreeBaseNode  **root_node,
+		   PCompareDataFunc compare_func,
+		   ppointer	    data,
+		   PDestroyFunc	    key_destroy_func,
+		   PDestroyFunc	    value_destroy_func,
+		   pconstpointer    key)
 {
-	PTreeBaseNode	*cur_node;
-	PTreeBaseNode	*prev_node;
-	PTreeBaseNode	**node_pointer;
+	PTreeBaseNode  *cur_node;
+	PTreeBaseNode  *prev_node;
+	PTreeBaseNode **node_pointer;
 	pint		cmp_result;
 
 	cur_node     = *root_node;
@@ -114,7 +114,7 @@ p_tree_bst_remove (PTreeBaseNode	**root_node,
 			prev_node    = prev_node->right;
 		}
 
-		cur_node->key   = prev_node->key;
+		cur_node->key	= prev_node->key;
 		cur_node->value = prev_node->value;
 
 		cur_node = prev_node;

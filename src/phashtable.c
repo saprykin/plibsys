@@ -34,21 +34,21 @@
 typedef struct PHashTableNode_ PHashTableNode;
 
 struct PHashTableNode_ {
-	PHashTableNode	*next;
+	PHashTableNode *next;
 	ppointer	key;
 	ppointer	value;
 };
 
 struct PHashTable_ {
-	PHashTableNode	**table;
-	psize		size;
+	PHashTableNode **table;
+	psize		 size;
 };
 
 /* Size of unique hash keys in hash table */
 #define P_HASH_TABLE_SIZE 101
 
-static puint pp_hash_table_calc_hash (pconstpointer pointer, psize modulo);
-static PHashTableNode * pp_hash_table_find_node (const PHashTable *table, pconstpointer key, puint hash);
+static puint	       pp_hash_table_calc_hash (pconstpointer pointer, psize modulo);
+static PHashTableNode *pp_hash_table_find_node (const PHashTable *table, pconstpointer key, puint hash);
 
 static puint
 pp_hash_table_calc_hash (pconstpointer pointer, psize modulo)
@@ -93,7 +93,7 @@ p_hash_table_new (void)
 P_LIB_API void
 p_hash_table_insert (PHashTable *table, ppointer key, ppointer value)
 {
-	PHashTableNode	*node;
+	PHashTableNode *node;
 	puint		hash;
 
 	if (P_UNLIKELY (table == NULL))
@@ -120,7 +120,7 @@ p_hash_table_insert (PHashTable *table, ppointer key, ppointer value)
 P_LIB_API ppointer
 p_hash_table_lookup (const PHashTable *table, pconstpointer key)
 {
-	PHashTableNode	*node;
+	PHashTableNode *node;
 	puint		hash;
 
 	if (P_UNLIKELY (table == NULL))
@@ -134,8 +134,8 @@ p_hash_table_lookup (const PHashTable *table, pconstpointer key)
 P_LIB_API PList *
 p_hash_table_keys (const PHashTable *table)
 {
-	PList		*ret = NULL;
-	PHashTableNode	*node;
+	PList	       *ret = NULL;
+	PHashTableNode *node;
 	puint		i;
 
 	if (P_UNLIKELY (table == NULL))
@@ -151,8 +151,8 @@ p_hash_table_keys (const PHashTable *table)
 P_LIB_API PList *
 p_hash_table_values (const PHashTable *table)
 {
-	PList		*ret = NULL;
-	PHashTableNode	*node;
+	PList	       *ret = NULL;
+	PHashTableNode *node;
 	puint		i;
 
 	if (P_UNLIKELY (table == NULL))
@@ -168,15 +168,15 @@ p_hash_table_values (const PHashTable *table)
 P_LIB_API void
 p_hash_table_free (PHashTable *table)
 {
-	PHashTableNode	*node;
-	PHashTableNode	*next_node;
+	PHashTableNode *node;
+	PHashTableNode *next_node;
 	puint		i;
 
 	if (P_UNLIKELY (table == NULL))
 		return;
 
 	for (i = 0; i < table->size; ++i)
-		for (node = table->table[i]; node != NULL; ) {
+		for (node = table->table[i]; node != NULL;) {
 			next_node = node->next;
 			p_free (node);
 			node = next_node;
@@ -189,8 +189,8 @@ p_hash_table_free (PHashTable *table)
 P_LIB_API void
 p_hash_table_remove (PHashTable *table, pconstpointer key)
 {
-	PHashTableNode	*node;
-	PHashTableNode	*prev_node;
+	PHashTableNode *node;
+	PHashTableNode *prev_node;
 	puint		hash;
 
 	if (P_UNLIKELY (table == NULL))
@@ -199,7 +199,7 @@ p_hash_table_remove (PHashTable *table, pconstpointer key)
 	hash = pp_hash_table_calc_hash (key, table->size);
 
 	if (pp_hash_table_find_node (table, key, hash) != NULL) {
-		node = table->table[hash];
+		node	  = table->table[hash];
 		prev_node = NULL;
 
 		while (node != NULL) {
@@ -213,7 +213,7 @@ p_hash_table_remove (PHashTable *table, pconstpointer key)
 				break;
 			} else {
 				prev_node = node;
-				node = node->next;
+				node	  = node->next;
 			}
 		}
 	}
@@ -222,8 +222,8 @@ p_hash_table_remove (PHashTable *table, pconstpointer key)
 P_LIB_API PList *
 p_hash_table_lookup_by_value (const PHashTable *table, pconstpointer val, PCompareFunc func)
 {
-	PList		*ret = NULL;
-	PHashTableNode	*node;
+	PList	       *ret = NULL;
+	PHashTableNode *node;
 	puint		i;
 	pboolean	res;
 

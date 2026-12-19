@@ -34,12 +34,12 @@
 #  define _POSIX_MONOTONIC_CLOCK (-1)
 #endif
 
-typedef puint64 (* PPOSIXTicksFunc) (void);
+typedef puint64 (*PPOSIXTicksFunc) (void);
 
 static PPOSIXTicksFunc pp_time_profiler_ticks_func = NULL;
 
 #if (_POSIX_MONOTONIC_CLOCK >= 0) || defined (P_OS_IRIX)
-static puint64 pp_time_profiler_get_ticks_clock ();
+static puint64	       pp_time_profiler_get_ticks_clock ();
 #endif
 
 static puint64 pp_time_profiler_get_ticks_gtod ();
@@ -48,13 +48,13 @@ static puint64 pp_time_profiler_get_ticks_gtod ();
 static puint64
 pp_time_profiler_get_ticks_clock ()
 {
-	struct timespec	ts;
+	struct timespec ts;
 
-#ifdef P_OS_IRIX
+#  ifdef P_OS_IRIX
 	if (P_UNLIKELY (clock_gettime (CLOCK_SGI_CYCLE, &ts) != 0)) {
-#else
+#  else
 	if (P_UNLIKELY (clock_gettime (CLOCK_MONOTONIC, &ts) != 0)) {
-#endif
+#  endif
 		P_ERROR ("PTimeProfiler::pp_time_profiler_get_ticks_clock: clock_gettime() failed");
 		return pp_time_profiler_get_ticks_gtod ();
 	} else

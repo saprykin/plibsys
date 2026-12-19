@@ -43,27 +43,27 @@
 #  define PLIBSYS_THREAD_MAX_PRIO 126
 #else
 #  define PLIBSYS_THREAD_MIN_PRIO 0
-#  define PLIBSYS_THREAD_MAX_PRIO 127 
+#  define PLIBSYS_THREAD_MAX_PRIO 127
 #endif
 
 typedef thread_t puthread_hdl;
 
 struct PUThread_ {
-	PUThreadBase	base;
-	puthread_hdl	hdl;
+	PUThreadBase base;
+	puthread_hdl hdl;
 };
 
 struct PUThreadKey_ {
-	thread_key_t	*key;
-	PDestroyFunc	free_func;
+	thread_key_t *key;
+	PDestroyFunc  free_func;
 };
 
 #ifndef P_OS_UNIXWARE
 static PMutex *pp_uthread_tls_mutex = NULL;
 #endif
 
-static pint pp_uthread_get_unix_priority (PUThreadPriority prio);
-static thread_key_t * pp_uthread_get_tls_key (PUThreadKey *key);
+static pint	     pp_uthread_get_unix_priority (PUThreadPriority prio);
+static thread_key_t *pp_uthread_get_tls_key (PUThreadKey *key);
 
 static pint
 pp_uthread_get_unix_priority (PUThreadPriority prio)
@@ -74,8 +74,7 @@ pp_uthread_get_unix_priority (PUThreadPriority prio)
 	lowBound   = (pint) P_UTHREAD_PRIORITY_IDLE;
 	upperBound = (pint) P_UTHREAD_PRIORITY_TIMECRITICAL;
 
-	return ((pint) prio - lowBound) *
-	       (PLIBSYS_THREAD_MAX_PRIO - PLIBSYS_THREAD_MIN_PRIO) / upperBound +
+	return ((pint) prio - lowBound) * (PLIBSYS_THREAD_MAX_PRIO - PLIBSYS_THREAD_MIN_PRIO) / upperBound +
 	       PLIBSYS_THREAD_MIN_PRIO;
 }
 
@@ -95,6 +94,8 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 	thread_key = key->key;
 
 	if (P_LIKELY (thread_key == NULL)) {
+#else
+	{
 #endif
 		if (P_UNLIKELY ((thread_key = p_malloc0 (sizeof (thread_key_t))) == NULL)) {
 			P_ERROR ("PUThread::pp_uthread_get_tls_key: failed to allocate memory");
@@ -128,8 +129,10 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 		}
 #else
 		key->key = thread_key;
+#endif
 	}
 
+#ifndef P_OS_UNIXWARE
 	p_mutex_unlock (pp_uthread_tls_mutex);
 #endif
 
@@ -163,14 +166,11 @@ p_uthread_win32_thread_detach (void)
 }
 
 PUThread *
-p_uthread_create_internal (PUThreadFunc		func,
-			   pboolean		joinable,
-			   PUThreadPriority	prio,
-			   psize		stack_size)
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size)
 {
-	PUThread	*ret;
-	pint32		flags;
-	psize		min_stack;
+	PUThread *ret;
+	pint32	  flags;
+	psize	  min_stack;
 
 	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThread))) == NULL)) {
 		P_ERROR ("PUThread::p_uthread_create_internal: failed to allocate memory");
@@ -179,7 +179,7 @@ p_uthread_create_internal (PUThreadFunc		func,
 
 	if (stack_size > 0) {
 #ifdef P_OS_UNIXWARE
-		min_stack = thr_minstack ();	
+		min_stack = thr_minstack ();
 #else
 		min_stack = thr_min_stack ();
 #endif
@@ -207,7 +207,7 @@ p_uthread_create_internal (PUThreadFunc		func,
 	}
 
 	ret->base.joinable = joinable;
-	ret->base.prio     = prio;
+	ret->base.prio	   = prio;
 
 	return ret;
 }
@@ -244,8 +244,7 @@ p_uthread_yield (void)
 }
 
 P_LIB_API pboolean
-p_uthread_set_priority (PUThread		*thread,
-			PUThreadPriority	prio)
+p_uthread_set_priority (PUThread *thread, PUThreadPriority prio)
 {
 	if (P_UNLIKELY (thread == NULL))
 		return FALSE;
@@ -293,8 +292,8 @@ p_uthread_local_free (PUThreadKey *key)
 P_LIB_API ppointer
 p_uthread_get_local (PUThreadKey *key)
 {
-	thread_key_t	*tls_key;
-	ppointer	ret = NULL;
+	thread_key_t *tls_key;
+	ppointer      ret = NULL;
 
 	if (P_UNLIKELY (key == NULL))
 		return ret;
@@ -310,8 +309,7 @@ p_uthread_get_local (PUThreadKey *key)
 }
 
 P_LIB_API void
-p_uthread_set_local (PUThreadKey	*key,
-		     ppointer		value)
+p_uthread_set_local (PUThreadKey *key, ppointer value)
 {
 	thread_key_t *tls_key;
 
@@ -327,11 +325,10 @@ p_uthread_set_local (PUThreadKey	*key,
 }
 
 P_LIB_API void
-p_uthread_replace_local	(PUThreadKey	*key,
-			 ppointer	value)
+p_uthread_replace_local (PUThreadKey *key, ppointer value)
 {
-	thread_key_t	*tls_key;
-	ppointer	old_value = NULL;
+	thread_key_t *tls_key;
+	ppointer      old_value = NULL;
 
 	if (P_UNLIKELY (key == NULL))
 		return;

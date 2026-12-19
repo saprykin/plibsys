@@ -73,8 +73,8 @@ P_TEST_CASE_BEGIN (plist_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -106,8 +106,8 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (plist_general_test)
 {
-	PList		*list = NULL;
-	TestData	test_data;
+	PList	*list = NULL;
+	TestData test_data;
 
 	p_libsys_init ();
 
@@ -120,14 +120,14 @@ P_TEST_CASE_BEGIN (plist_general_test)
 
 	/* Testing data access */
 	P_TEST_CHECK (P_POINTER_TO_INT (list->data) == 32);
-	P_TEST_CHECK (P_POINTER_TO_INT (p_list_last(list)->data) == 64);
+	P_TEST_CHECK (P_POINTER_TO_INT (p_list_last (list)->data) == 64);
 
 	/* Testing prepend */
 	list = p_list_prepend (list, P_INT_TO_POINTER (128));
 	P_TEST_REQUIRE (list != NULL);
 	P_TEST_CHECK (p_list_length (list) == 3);
 	P_TEST_CHECK (P_POINTER_TO_INT (list->data) == 128);
-	P_TEST_CHECK (P_POINTER_TO_INT (p_list_last(list)->data) == 64);
+	P_TEST_CHECK (P_POINTER_TO_INT (p_list_last (list)->data) == 64);
 
 	/* Testing for each loop */
 	memset (&test_data, 0, sizeof (test_data));
@@ -151,7 +151,7 @@ P_TEST_CASE_BEGIN (plist_general_test)
 	P_TEST_CHECK (list != NULL);
 	P_TEST_CHECK (p_list_length (list) == 3);
 	P_TEST_CHECK (P_POINTER_TO_INT (list->data) == 64);
-	P_TEST_CHECK (P_POINTER_TO_INT (p_list_last(list)->data) == 128);
+	P_TEST_CHECK (P_POINTER_TO_INT (p_list_last (list)->data) == 128);
 
 	/* Testing for each loop */
 	memset (&test_data, 0, sizeof (test_data));

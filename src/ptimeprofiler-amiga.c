@@ -34,10 +34,10 @@
 #include <proto/dos.h>
 #include <proto/exec.h>
 
-static struct MsgPort		*pp_port              = NULL;
-static struct TimeRequest	*pp_timer_io          = NULL;
-static struct TimerIFace	*pp_ITimer            = NULL;
-static puint64 			pp_time_profiler_freq = 1;
+static struct MsgPort	  *pp_port		 = NULL;
+static struct TimeRequest *pp_timer_io		 = NULL;
+static struct TimerIFace  *pp_ITimer		 = NULL;
+static puint64		   pp_time_profiler_freq = 1;
 
 static void
 pp_time_profiler_close_device (void)
@@ -53,7 +53,7 @@ pp_time_profiler_close_device (void)
 		IExec->FreeSysObject (ASOT_PORT, pp_port);
 
 		pp_timer_io = NULL;
-		pp_port     = NULL;
+		pp_port	    = NULL;
 	}
 
 	pp_time_profiler_freq = 1;
@@ -94,10 +94,12 @@ p_time_profiler_init (void)
 {
 	struct EClockVal eclock;
 
-	pp_port = IExec->AllocSysObjectTags (ASOT_PORT, TAG_END);
+	pp_port	    = IExec->AllocSysObjectTags (ASOT_PORT, TAG_END);
 	pp_timer_io = IExec->AllocSysObjectTags (ASOT_IOREQUEST,
-						 ASOIOR_Size, sizeof (struct TimeRequest),
-						 ASOIOR_ReplyPort, pp_port,
+						 ASOIOR_Size,
+						 sizeof (struct TimeRequest),
+						 ASOIOR_ReplyPort,
+						 pp_port,
 						 TAG_END);
 
 	if (P_UNLIKELY (IExec->OpenDevice (TIMERNAME, UNIT_ECLOCK, (struct IORequest *) pp_timer_io, 0L) != 0)) {
@@ -107,11 +109,12 @@ p_time_profiler_init (void)
 		return;
 	}
 
-	pp_ITimer = (struct TimerIFace *) IExec->GetInterface ((struct Library *) pp_timer_io->Request.io_Device, "main", 1, NULL);
+	pp_ITimer = (struct TimerIFace *)
+			    IExec->GetInterface ((struct Library *) pp_timer_io->Request.io_Device, "main", 1, NULL);
 
 	if (P_UNLIKELY (pp_ITimer == NULL)) {
 		P_ERROR ("PTimeProfiler::p_time_profiler_init: failed to get timer interface");
-		pp_time_profiler_close_device ();	
+		pp_time_profiler_close_device ();
 		return;
 	}
 

@@ -35,33 +35,32 @@
 #include <string.h>
 #include <ctype.h>
 
-#define	P_INI_FILE_MAX_LINE	1024
+#define P_INI_FILE_MAX_LINE	1024
 
 typedef struct PIniParameter_ {
-	pchar		*name;
-	pchar		*value;
+	pchar *name;
+	pchar *value;
 } PIniParameter;
 
 typedef struct PIniSection_ {
-	pchar		*name;
-	PList		*keys;
+	pchar *name;
+	PList *keys;
 } PIniSection;
 
 struct PIniFile_ {
-	pchar		*path;
-	PList		*sections;
-	pboolean	is_parsed;
+	pchar	*path;
+	PList	*sections;
+	pboolean is_parsed;
 };
 
-static PIniParameter * pp_ini_file_parameter_new (const pchar *name, const pchar *val);
-static void pp_ini_file_parameter_free (PIniParameter *param);
-static PIniSection * pp_ini_file_section_new (const pchar *name);
-static void pp_ini_file_section_free (PIniSection *section);
-static pchar * pp_ini_file_find_parameter (const PIniFile *file, const pchar *section, const pchar *key);
+static PIniParameter *pp_ini_file_parameter_new (const pchar *name, const pchar *val);
+static void	      pp_ini_file_parameter_free (PIniParameter *param);
+static PIniSection   *pp_ini_file_section_new (const pchar *name);
+static void	      pp_ini_file_section_free (PIniSection *section);
+static pchar	     *pp_ini_file_find_parameter (const PIniFile *file, const pchar *section, const pchar *key);
 
 static PIniParameter *
-pp_ini_file_parameter_new (const pchar	*name,
-			   const pchar	*val)
+pp_ini_file_parameter_new (const pchar *name, const pchar *val)
 {
 	PIniParameter *ret;
 
@@ -118,7 +117,7 @@ pp_ini_file_section_free (PIniSection *section)
 static pchar *
 pp_ini_file_find_parameter (const PIniFile *file, const pchar *section, const pchar *key)
 {
-	PList	*item;
+	PList *item;
 
 	if (P_UNLIKELY (file == NULL || file->is_parsed == FALSE || section == NULL || key == NULL))
 		return NULL;
@@ -140,7 +139,7 @@ pp_ini_file_find_parameter (const PIniFile *file, const pchar *section, const pc
 P_LIB_API PIniFile *
 p_ini_file_new (const pchar *path)
 {
-	PIniFile	*ret;
+	PIniFile *ret;
 
 	if (P_UNLIKELY (path == NULL))
 		return NULL;
@@ -171,24 +170,20 @@ p_ini_file_free (PIniFile *file)
 }
 
 P_LIB_API pboolean
-p_ini_file_parse (PIniFile	*file,
-		  PError	**error)
+p_ini_file_parse (PIniFile *file, PError **error)
 {
-	PIniSection	*section;
-	PIniParameter	*param;
-	FILE		*in_file;
-	pchar		*dst_line;
-	pchar		*tmp_str;
-	pchar		src_line[P_INI_FILE_MAX_LINE + 1];
-	pchar		key[P_INI_FILE_MAX_LINE + 1];
-	pchar		value[P_INI_FILE_MAX_LINE + 1];
-	pint		bom_shift;
+	PIniSection   *section;
+	PIniParameter *param;
+	FILE	      *in_file;
+	pchar	      *dst_line;
+	pchar	      *tmp_str;
+	pchar	       src_line[P_INI_FILE_MAX_LINE + 1];
+	pchar	       key[P_INI_FILE_MAX_LINE + 1];
+	pchar	       value[P_INI_FILE_MAX_LINE + 1];
+	pint	       bom_shift;
 
 	if (P_UNLIKELY (file == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -204,8 +199,8 @@ p_ini_file_parse (PIniFile	*file,
 	}
 
 	dst_line = NULL;
-	section  = NULL;
-	param    = NULL;
+	section	 = NULL;
+	param	 = NULL;
 
 	memset (src_line, 0, sizeof (src_line));
 
@@ -216,11 +211,11 @@ p_ini_file_parse (PIniFile	*file,
 		else if (((puchar) src_line[0] == 0xFE && (puchar) src_line[1] == 0xFF) ||
 			 ((puchar) src_line[0] == 0xFF && (puchar) src_line[1] == 0xFE))
 			bom_shift = 2;
-		else if ((puchar) src_line[0] == 0x00 && (puchar) src_line[1] == 0x00 &&
-			 (puchar) src_line[2] == 0xFE && (puchar) src_line[3] == 0xFF)
+		else if ((puchar) src_line[0] == 0x00 && (puchar) src_line[1] == 0x00 && (puchar) src_line[2] == 0xFE &&
+			 (puchar) src_line[3] == 0xFF)
 			bom_shift = 4;
-		else if ((puchar) src_line[0] == 0xFF && (puchar) src_line[1] == 0xFE &&
-			 (puchar) src_line[2] == 0x00 && (puchar) src_line[3] == 0x00)
+		else if ((puchar) src_line[0] == 0xFF && (puchar) src_line[1] == 0xFE && (puchar) src_line[2] == 0x00 &&
+			 (puchar) src_line[3] == 0x00)
 			bom_shift = 4;
 		else
 			bom_shift = 0;
@@ -314,8 +309,8 @@ p_ini_file_is_parsed (const PIniFile *file)
 P_LIB_API PList *
 p_ini_file_sections (const PIniFile *file)
 {
-	PList	*ret;
-	PList	*sec;
+	PList *ret;
+	PList *sec;
 
 	if (P_UNLIKELY (file == NULL || file->is_parsed == FALSE))
 		return NULL;
@@ -329,11 +324,10 @@ p_ini_file_sections (const PIniFile *file)
 }
 
 P_LIB_API PList *
-p_ini_file_keys (const PIniFile	*file,
-		 const pchar	*section)
+p_ini_file_keys (const PIniFile *file, const pchar *section)
 {
-	PList	*ret;
-	PList	*item;
+	PList *ret;
+	PList *item;
 
 	if (P_UNLIKELY (file == NULL || file->is_parsed == FALSE || section == NULL))
 		return NULL;
@@ -354,11 +348,9 @@ p_ini_file_keys (const PIniFile	*file,
 }
 
 P_LIB_API pboolean
-p_ini_file_is_key_exists (const PIniFile	*file,
-			  const pchar		*section,
-			  const pchar		*key)
+p_ini_file_is_key_exists (const PIniFile *file, const pchar *section, const pchar *key)
 {
-	PList	*item;
+	PList *item;
 
 	if (P_UNLIKELY (file == NULL || file->is_parsed == FALSE || section == NULL || key == NULL))
 		return FALSE;
@@ -378,10 +370,7 @@ p_ini_file_is_key_exists (const PIniFile	*file,
 }
 
 P_LIB_API pchar *
-p_ini_file_parameter_string (const PIniFile	*file,
-			     const pchar	*section,
-			     const pchar	*key,
-			     const pchar	*default_val)
+p_ini_file_parameter_string (const PIniFile *file, const pchar *section, const pchar *key, const pchar *default_val)
 {
 	pchar *val;
 
@@ -392,13 +381,10 @@ p_ini_file_parameter_string (const PIniFile	*file,
 }
 
 P_LIB_API pint
-p_ini_file_parameter_int (const PIniFile	*file,
-			  const pchar		*section,
-			  const pchar		*key,
-			  pint			default_val)
+p_ini_file_parameter_int (const PIniFile *file, const pchar *section, const pchar *key, pint default_val)
 {
-	pchar	*val;
-	pint	ret;
+	pchar *val;
+	pint   ret;
 
 	if ((val = pp_ini_file_find_parameter (file, section, key)) == NULL)
 		return default_val;
@@ -410,13 +396,10 @@ p_ini_file_parameter_int (const PIniFile	*file,
 }
 
 P_LIB_API double
-p_ini_file_parameter_double (const PIniFile	*file,
-			     const pchar	*section,
-			     const pchar	*key,
-			     double		default_val)
+p_ini_file_parameter_double (const PIniFile *file, const pchar *section, const pchar *key, double default_val)
 {
-	pchar	*val;
-	pdouble	ret;
+	pchar  *val;
+	pdouble ret;
 
 	if ((val = pp_ini_file_find_parameter (file, section, key)) == NULL)
 		return default_val;
@@ -428,13 +411,10 @@ p_ini_file_parameter_double (const PIniFile	*file,
 }
 
 P_LIB_API pboolean
-p_ini_file_parameter_boolean (const PIniFile	*file,
-			      const pchar	*section,
-			      const pchar	*key,
-			      pboolean		default_val)
+p_ini_file_parameter_boolean (const PIniFile *file, const pchar *section, const pchar *key, pboolean default_val)
 {
-	pchar		*val;
-	pboolean	ret;
+	pchar	*val;
+	pboolean ret;
 
 	if ((val = pp_ini_file_find_parameter (file, section, key)) == NULL)
 		return default_val;
@@ -454,16 +434,14 @@ p_ini_file_parameter_boolean (const PIniFile	*file,
 }
 
 P_LIB_API PList *
-p_ini_file_parameter_list (const PIniFile	*file,
-			   const pchar		*section,
-			   const pchar		*key)
+p_ini_file_parameter_list (const PIniFile *file, const pchar *section, const pchar *key)
 {
-	PList		*ret = NULL;
-	pchar		*val;
-	const pchar	*str;
-	pchar		buf[P_INI_FILE_MAX_LINE + 1];
-	psize		len;
-	psize		buf_cnt;
+	PList	    *ret = NULL;
+	pchar	    *val;
+	const pchar *str;
+	pchar	     buf[P_INI_FILE_MAX_LINE + 1];
+	psize	     len;
+	psize	     buf_cnt;
 
 	if ((val = pp_ini_file_find_parameter (file, section, key)) == NULL)
 		return NULL;
@@ -476,12 +454,12 @@ p_ini_file_parameter_list (const PIniFile	*file,
 	}
 
 	/* Skip first brace '{' symbol */
-	str = val + 1;
-	buf[0] = '\0';
+	str	= val + 1;
+	buf[0]	= '\0';
 	buf_cnt = 0;
 
 	while (*str && *str != '}') {
-		if (!isspace (* ((const puchar *) str)))
+		if (!isspace (*((const puchar *) str)))
 			buf[buf_cnt++] = *str;
 		else {
 			buf[buf_cnt] = '\0';
@@ -497,7 +475,7 @@ p_ini_file_parameter_list (const PIniFile	*file,
 
 	if (buf_cnt > 0) {
 		buf[buf_cnt] = '\0';
-		ret = p_list_append (ret, p_strdup (buf));
+		ret	     = p_list_append (ret, p_strdup (buf));
 	}
 
 	p_free (val);

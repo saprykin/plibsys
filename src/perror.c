@@ -38,9 +38,9 @@
 #endif
 
 struct PError_ {
-	pint	code;
-	pint	native_code;
-	pchar	*message;
+	pint   code;
+	pint   native_code;
+	pchar *message;
 };
 
 PErrorIO
@@ -257,10 +257,10 @@ p_error_get_io_from_system (pint err_code)
 		return P_ERROR_IO_INVALID_ARGUMENT;
 #  endif
 
-	/* On Linux these errors can have same codes */
+		/* On Linux these errors can have same codes */
 #  if defined(ENOTSUP) && (!defined(EOPNOTSUPP) || ENOTSUP != EOPNOTSUPP)
 	case ENOTSUP:
-			return P_ERROR_IO_NOT_SUPPORTED;
+		return P_ERROR_IO_NOT_SUPPORTED;
 #  endif
 
 #  ifdef ENOPROTOOPT
@@ -388,7 +388,7 @@ p_error_get_io_from_system (pint err_code)
 		return P_ERROR_IO_NOT_IMPLEMENTED;
 #  endif
 
-	/* Some magic to deal with EWOULDBLOCK and EAGAIN.
+		/* Some magic to deal with EWOULDBLOCK and EAGAIN.
 	 * Apparently on HP-UX these are actually defined to different values,
 	 * but on Linux, for example, they are the same. */
 #  if defined(EWOULDBLOCK) && defined(EAGAIN) && EWOULDBLOCK == EAGAIN
@@ -396,7 +396,7 @@ p_error_get_io_from_system (pint err_code)
 	case EAGAIN:
 		return P_ERROR_IO_WOULD_BLOCK;
 #  else
-	/* Else: consider each of them separately. This handles both the
+		/* Else: consider each of them separately. This handles both the
 	 * case of having only one and the case where they are different values. */
 #    ifdef EAGAIN
 	case EAGAIN:
@@ -663,18 +663,16 @@ p_error_new (void)
 }
 
 P_LIB_API PError *
-p_error_new_literal (pint		code,
-		     pint		native_code,
-		     const pchar	*message)
+p_error_new_literal (pint code, pint native_code, const pchar *message)
 {
 	PError *ret;
 
 	if (P_UNLIKELY ((ret = p_error_new ()) == NULL))
 		return NULL;
 
-	ret->code        = code;
+	ret->code	 = code;
 	ret->native_code = native_code;
-	ret->message     = p_strdup (message);
+	ret->message	 = p_strdup (message);
 
 	return ret;
 }
@@ -698,7 +696,7 @@ p_error_get_code (const PError *error)
 }
 
 P_LIB_API pint
-p_error_get_native_code	(const PError *error)
+p_error_get_native_code (const PError *error)
 {
 	if (P_UNLIKELY (error == NULL))
 		return 0;
@@ -728,19 +726,14 @@ p_error_copy (const PError *error)
 	if (P_UNLIKELY (error == NULL))
 		return NULL;
 
-	if (P_UNLIKELY ((ret = p_error_new_literal (error->code,
-						    error->native_code,
-						    error->message)) == NULL))
+	if (P_UNLIKELY ((ret = p_error_new_literal (error->code, error->native_code, error->message)) == NULL))
 		return NULL;
 
 	return ret;
 }
 
 P_LIB_API void
-p_error_set_error (PError	*error,
-		   pint		code,
-		   pint		native_code,
-		   const pchar	*message)
+p_error_set_error (PError *error, pint code, pint native_code, const pchar *message)
 {
 	if (P_UNLIKELY (error == NULL))
 		return;
@@ -748,16 +741,13 @@ p_error_set_error (PError	*error,
 	if (error->message != NULL)
 		p_free (error->message);
 
-	error->code        = code;
+	error->code	   = code;
 	error->native_code = native_code;
-	error->message     = p_strdup (message);
+	error->message	   = p_strdup (message);
 }
 
 P_LIB_API void
-p_error_set_error_p (PError		**error,
-		     pint		code,
-		     pint		native_code,
-		     const pchar	*message)
+p_error_set_error_p (PError **error, pint code, pint native_code, const pchar *message)
 {
 	if (error == NULL || *error != NULL)
 		return;
@@ -766,8 +756,7 @@ p_error_set_error_p (PError		**error,
 }
 
 P_LIB_API void
-p_error_set_code (PError	*error,
-		  pint		code)
+p_error_set_code (PError *error, pint code)
 {
 	if (P_UNLIKELY (error == NULL))
 		return;
@@ -776,8 +765,7 @@ p_error_set_code (PError	*error,
 }
 
 P_LIB_API void
-p_error_set_native_code	(PError	*error,
-			 pint	native_code)
+p_error_set_native_code (PError *error, pint native_code)
 {
 	if (P_UNLIKELY (error == NULL))
 		return;
@@ -786,8 +774,7 @@ p_error_set_native_code	(PError	*error,
 }
 
 P_LIB_API void
-p_error_set_message (PError		*error,
-		     const pchar	*message)
+p_error_set_message (PError *error, const pchar *message)
 {
 	if (P_UNLIKELY (error == NULL))
 		return;
@@ -807,13 +794,13 @@ p_error_clear (PError *error)
 	if (error->message != NULL)
 		p_free (error->message);
 
-	error->message     = NULL;
-	error->code        = 0;
+	error->message	   = NULL;
+	error->code	   = 0;
 	error->native_code = 0;
 }
 
 P_LIB_API void
-p_error_free (PError	*error)
+p_error_free (PError *error)
 {
 	if (P_UNLIKELY (error == NULL))
 		return;

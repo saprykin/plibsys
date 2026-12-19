@@ -102,4 +102,3 @@ p_rwlock_shutdown (void)
 {
 	/* Not required */
 }
-

@@ -30,14 +30,14 @@
 
 P_TEST_MODULE_INIT ();
 
-static pchar             socket_data[]       = "This is a socket test data!";
+static pchar		 socket_data[]	     = "This is a socket test data!";
 volatile static pboolean is_sender_working   = FALSE;
 volatile static pboolean is_receiver_working = FALSE;
 
 typedef struct _SocketTestData {
-	puint16		sender_port;
-	puint16		receiver_port;
-	pboolean	shutdown_channel;
+	puint16	 sender_port;
+	puint16	 receiver_port;
+	pboolean shutdown_channel;
 } SocketTestData;
 
 extern "C" ppointer pmem_alloc (psize nbytes)
@@ -72,13 +72,15 @@ static pboolean test_socket_address_directly (const PSocketAddress *addr, puint1
 	if (addr == NULL)
 		return FALSE;
 
-	pchar *addr_str = p_socket_address_get_address (addr);
+	pchar	     *addr_str	    = p_socket_address_get_address (addr);
 	PSocketFamily remote_family = p_socket_address_get_family (addr);
-	puint16 remote_port = p_socket_address_get_port (addr);
-	psize remote_size = p_socket_address_get_native_size (addr);
+	puint16	      remote_port   = p_socket_address_get_port (addr);
+	psize	      remote_size   = p_socket_address_get_native_size (addr);
 
-	pboolean ret = (strcmp (addr_str, "127.0.0.1") == 0 && remote_family == P_SOCKET_FAMILY_INET &&
-			remote_port == port && remote_size > 0) ? TRUE : FALSE;
+	pboolean      ret = (strcmp (addr_str, "127.0.0.1") == 0 && remote_family == P_SOCKET_FAMILY_INET &&
+			     remote_port == port && remote_size > 0) ?
+				    TRUE :
+				    FALSE;
 
 	p_free (addr_str);
 
@@ -132,7 +134,7 @@ static pboolean compare_socket_addresses (const PSocketAddress *addr1, const PSo
 	return TRUE;
 }
 
-static void * udp_socket_sender_thread (void *arg)
+static void *udp_socket_sender_thread (void *arg)
 {
 	pint send_counter = 0;
 
@@ -142,10 +144,7 @@ static void * udp_socket_sender_thread (void *arg)
 	SocketTestData *data = (SocketTestData *) (arg);
 
 	/* Create sender socket */
-	PSocket *skt_sender = p_socket_new (P_SOCKET_FAMILY_INET,
-					    P_SOCKET_TYPE_DATAGRAM,
-					    P_SOCKET_PROTOCOL_UDP,
-					    NULL);
+	PSocket *skt_sender = p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_DATAGRAM, P_SOCKET_PROTOCOL_UDP, NULL);
 
 	if (skt_sender == NULL)
 		p_uthread_exit (-1);
@@ -212,11 +211,8 @@ static void * udp_socket_sender_thread (void *arg)
 		if (data->receiver_port == 0)
 			break;
 
-		if (p_socket_send_to (skt_sender,
-				      addr_receiver,
-				      socket_data,
-				      sizeof (socket_data),
-				      NULL) == sizeof (socket_data))
+		if (p_socket_send_to (skt_sender, addr_receiver, socket_data, sizeof (socket_data), NULL) ==
+		    sizeof (socket_data))
 			++send_counter;
 
 		p_uthread_sleep (1);
@@ -229,10 +225,10 @@ static void * udp_socket_sender_thread (void *arg)
 	return NULL;
 }
 
-static void * udp_socket_receiver_thread (void *arg)
+static void *udp_socket_receiver_thread (void *arg)
 {
-	pchar	recv_buffer[sizeof (socket_data) * 3];
-	pint	recv_counter = 0;
+	pchar recv_buffer[sizeof (socket_data) * 3];
+	pint  recv_counter = 0;
 
 	if (arg == NULL)
 		p_uthread_exit (-1);
@@ -240,10 +236,8 @@ static void * udp_socket_receiver_thread (void *arg)
 	SocketTestData *data = (SocketTestData *) (arg);
 
 	/* Create receiving socket */
-	PSocket *skt_receiver = p_socket_new (P_SOCKET_FAMILY_INET,
-					      P_SOCKET_TYPE_DATAGRAM,
-					      P_SOCKET_PROTOCOL_UDP,
-					      NULL);
+	PSocket	       *skt_receiver =
+		p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_DATAGRAM, P_SOCKET_PROTOCOL_UDP, NULL);
 
 	if (skt_receiver == NULL)
 		p_uthread_exit (-1);
@@ -301,11 +295,8 @@ static void * udp_socket_receiver_thread (void *arg)
 	while (is_receiver_working == TRUE) {
 		remote_addr = NULL;
 
-		pssize received = p_socket_receive_from (skt_receiver,
-							 &remote_addr,
-							 recv_buffer,
-							 sizeof (recv_buffer),
-							 NULL);
+		pssize received =
+			p_socket_receive_from (skt_receiver, &remote_addr, recv_buffer, sizeof (recv_buffer), NULL);
 
 		if (remote_addr != NULL && test_socket_address_directly (remote_addr, data->sender_port) == FALSE) {
 			p_socket_address_free (remote_addr);
@@ -330,12 +321,12 @@ static void * udp_socket_receiver_thread (void *arg)
 	return NULL;
 }
 
-static void * tcp_socket_sender_thread (void *arg)
+static void *tcp_socket_sender_thread (void *arg)
 {
-	pint		send_counter = 0;
-	psize		send_total;
-	pssize		send_now;
-	pboolean	is_connected = FALSE;
+	pint	 send_counter = 0;
+	psize	 send_total;
+	pssize	 send_now;
+	pboolean is_connected = FALSE;
 
 	if (arg == NULL)
 		p_uthread_exit (-1);
@@ -343,10 +334,8 @@ static void * tcp_socket_sender_thread (void *arg)
 	SocketTestData *data = (SocketTestData *) (arg);
 
 	/* Create sender socket */
-	PSocket *skt_sender = p_socket_new (P_SOCKET_FAMILY_INET,
-					    P_SOCKET_TYPE_STREAM,
-					    P_SOCKET_PROTOCOL_DEFAULT,
-					    NULL);
+	PSocket	       *skt_sender =
+		p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_STREAM, P_SOCKET_PROTOCOL_DEFAULT, NULL);
 
 	if (skt_sender == NULL)
 		p_uthread_exit (-1);
@@ -403,7 +392,7 @@ static void * tcp_socket_sender_thread (void *arg)
 
 	if (data->receiver_port != 0) {
 		addr_receiver = p_socket_address_new ("127.0.0.1", data->receiver_port);
-		is_connected = p_socket_connect (skt_sender, addr_receiver, NULL);
+		is_connected  = p_socket_connect (skt_sender, addr_receiver, NULL);
 
 		if (is_connected == FALSE) {
 			if (p_socket_io_condition_wait (skt_sender, P_SOCKET_IO_CONDITION_POLLOUT, NULL) == TRUE &&
@@ -416,10 +405,8 @@ static void * tcp_socket_sender_thread (void *arg)
 
 		is_connected = p_socket_is_connected (skt_sender);
 
-		if (is_connected == TRUE && p_socket_shutdown (skt_sender,
-							       FALSE,
-							       data->shutdown_channel,
-							       NULL) == FALSE)
+		if (is_connected == TRUE &&
+		    p_socket_shutdown (skt_sender, FALSE, data->shutdown_channel, NULL) == FALSE)
 			is_connected = FALSE;
 	}
 
@@ -444,10 +431,8 @@ static void * tcp_socket_sender_thread (void *arg)
 			p_uthread_exit (-1);
 		}
 
-		send_now = p_socket_send (skt_sender,
-					  socket_data + send_total,
-					  sizeof (socket_data) - send_total,
-					  NULL);
+		send_now =
+			p_socket_send (skt_sender, socket_data + send_total, sizeof (socket_data) - send_total, NULL);
 
 		if (send_now > 0)
 			send_total += (psize) send_now;
@@ -470,12 +455,12 @@ static void * tcp_socket_sender_thread (void *arg)
 	return NULL;
 }
 
-static void * tcp_socket_receiver_thread (void *arg)
+static void *tcp_socket_receiver_thread (void *arg)
 {
-	pchar		recv_buffer[sizeof (socket_data)];
-	pint		recv_counter = 0;
-	psize		recv_total;
-	pssize		recv_now;
+	pchar  recv_buffer[sizeof (socket_data)];
+	pint   recv_counter = 0;
+	psize  recv_total;
+	pssize recv_now;
 
 	if (arg == NULL)
 		p_uthread_exit (-1);
@@ -483,10 +468,7 @@ static void * tcp_socket_receiver_thread (void *arg)
 	SocketTestData *data = (SocketTestData *) (arg);
 
 	/* Create receiving socket */
-	PSocket *skt_receiver = p_socket_new (P_SOCKET_FAMILY_INET,
-					      P_SOCKET_TYPE_STREAM,
-					      P_SOCKET_PROTOCOL_TCP,
-					      NULL);
+	PSocket *skt_receiver = p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_STREAM, P_SOCKET_PROTOCOL_TCP, NULL);
 
 	if (skt_receiver == NULL)
 		p_uthread_exit (-1);
@@ -521,7 +503,7 @@ static void * tcp_socket_receiver_thread (void *arg)
 	}
 
 	PSocket *conn_socket = NULL;
-	recv_total = 0;
+	recv_total	     = 0;
 
 	while (is_receiver_working == TRUE) {
 		if (conn_socket == NULL) {
@@ -587,10 +569,7 @@ P_TEST_CASE_BEGIN (psocket_nomem_test)
 {
 	p_libsys_init ();
 
-	PSocket *socket = p_socket_new (P_SOCKET_FAMILY_INET,
-					P_SOCKET_TYPE_DATAGRAM,
-					P_SOCKET_PROTOCOL_UDP,
-					NULL);
+	PSocket *socket = p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_DATAGRAM, P_SOCKET_PROTOCOL_UDP, NULL);
 	P_TEST_CHECK (socket != NULL);
 
 	PSocketAddress *sock_addr = p_socket_address_new ("127.0.0.1", 32211);
@@ -609,16 +588,13 @@ P_TEST_CASE_BEGIN (psocket_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
 
-	P_TEST_CHECK (p_socket_new (P_SOCKET_FAMILY_INET,
-				   P_SOCKET_TYPE_DATAGRAM,
-				   P_SOCKET_PROTOCOL_UDP,
-				   NULL) == NULL);
+	P_TEST_CHECK (p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_DATAGRAM, P_SOCKET_PROTOCOL_UDP, NULL) == NULL);
 	P_TEST_CHECK (p_socket_new_from_fd (p_socket_get_fd (socket), NULL) == NULL);
 	P_TEST_CHECK (p_socket_get_local_address (socket, NULL) == NULL);
 	P_TEST_CHECK (p_socket_get_remote_address (socket, NULL) == NULL);
@@ -642,21 +618,14 @@ P_TEST_CASE_BEGIN (psocket_bad_input_test)
 	P_TEST_CHECK (error != NULL);
 	clean_error (&error);
 
-	P_TEST_CHECK (p_socket_new (P_SOCKET_FAMILY_INET,
-				   (PSocketType) -1,
-				   P_SOCKET_PROTOCOL_TCP,
-				   NULL) == NULL);
+	P_TEST_CHECK (p_socket_new (P_SOCKET_FAMILY_INET, (PSocketType) -1, P_SOCKET_PROTOCOL_TCP, NULL) == NULL);
 	/* Syllable doesn't validate socket family */
 #ifndef P_OS_SYLLABLE
-	P_TEST_CHECK (p_socket_new ((PSocketFamily) -1,
-				   P_SOCKET_TYPE_SEQPACKET,
-				   P_SOCKET_PROTOCOL_TCP,
-				   NULL) == NULL);
+	P_TEST_CHECK (p_socket_new ((PSocketFamily) -1, P_SOCKET_TYPE_SEQPACKET, P_SOCKET_PROTOCOL_TCP, NULL) == NULL);
 #endif
-	P_TEST_CHECK (p_socket_new (P_SOCKET_FAMILY_UNKNOWN,
-				   P_SOCKET_TYPE_UNKNOWN,
-				   P_SOCKET_PROTOCOL_UNKNOWN,
-				   &error) == NULL);
+	P_TEST_CHECK (
+		p_socket_new (P_SOCKET_FAMILY_UNKNOWN, P_SOCKET_TYPE_UNKNOWN, P_SOCKET_PROTOCOL_UNKNOWN, &error) ==
+		NULL);
 	P_TEST_CHECK (p_socket_new_from_fd (1, NULL) == NULL);
 	P_TEST_CHECK (error != NULL);
 	clean_error (&error);
@@ -751,10 +720,7 @@ P_TEST_CASE_BEGIN (psocket_general_udp_test)
 	p_libsys_init ();
 
 	/* Test UDP socket */
-	PSocket *socket = p_socket_new (P_SOCKET_FAMILY_INET,
-					P_SOCKET_TYPE_DATAGRAM,
-					P_SOCKET_PROTOCOL_UDP,
-					NULL);
+	PSocket *socket = p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_DATAGRAM, P_SOCKET_PROTOCOL_UDP, NULL);
 
 	P_TEST_CHECK (socket != NULL);
 	P_TEST_CHECK (p_socket_get_family (socket) == P_SOCKET_FAMILY_INET);
@@ -899,10 +865,7 @@ P_TEST_CASE_BEGIN (psocket_general_tcp_test)
 	p_libsys_init ();
 
 	/* Test TCP socket */
-	PSocket *socket = p_socket_new (P_SOCKET_FAMILY_INET,
-					P_SOCKET_TYPE_STREAM,
-					P_SOCKET_PROTOCOL_TCP,
-					NULL);
+	PSocket *socket = p_socket_new (P_SOCKET_FAMILY_INET, P_SOCKET_TYPE_STREAM, P_SOCKET_PROTOCOL_TCP, NULL);
 	p_socket_set_blocking (socket, FALSE);
 	p_socket_set_listen_backlog (socket, 11);
 
@@ -993,15 +956,10 @@ P_TEST_CASE_BEGIN (psocket_udp_test)
 	data.sender_port      = 0;
 	data.shutdown_channel = FALSE;
 
-	PUThread *receiver_thr = p_uthread_create ((PUThreadFunc) udp_socket_receiver_thread,
-						   (ppointer) &data,
-						   TRUE,
-						   NULL);
+	PUThread *receiver_thr =
+		p_uthread_create ((PUThreadFunc) udp_socket_receiver_thread, (ppointer) &data, TRUE, NULL);
 
-	PUThread *sender_thr = p_uthread_create ((PUThreadFunc) udp_socket_sender_thread,
-						 (ppointer) &data,
-						 TRUE,
-						 NULL);
+	PUThread *sender_thr = p_uthread_create ((PUThreadFunc) udp_socket_sender_thread, (ppointer) &data, TRUE, NULL);
 
 	P_TEST_CHECK (sender_thr != NULL);
 	P_TEST_CHECK (receiver_thr != NULL);
@@ -1014,7 +972,7 @@ P_TEST_CASE_BEGIN (psocket_udp_test)
 	p_uthread_sleep (2000);
 
 	is_receiver_working = FALSE;
-	pint recv_counter = p_uthread_join (receiver_thr);
+	pint recv_counter   = p_uthread_join (receiver_thr);
 
 	P_TEST_CHECK (send_counter > 0);
 	P_TEST_CHECK (recv_counter > 0);
@@ -1038,15 +996,10 @@ P_TEST_CASE_BEGIN (psocket_tcp_test)
 	data.sender_port      = 0;
 	data.shutdown_channel = FALSE;
 
-	PUThread *receiver_thr = p_uthread_create ((PUThreadFunc) tcp_socket_receiver_thread,
-						   (ppointer) &data,
-						   TRUE,
-						   NULL);
+	PUThread *receiver_thr =
+		p_uthread_create ((PUThreadFunc) tcp_socket_receiver_thread, (ppointer) &data, TRUE, NULL);
 
-	PUThread *sender_thr = p_uthread_create ((PUThreadFunc) tcp_socket_sender_thread,
-						 (ppointer) &data,
-						 TRUE,
-						 NULL);
+	PUThread *sender_thr = p_uthread_create ((PUThreadFunc) tcp_socket_sender_thread, (ppointer) &data, TRUE, NULL);
 
 	P_TEST_CHECK (receiver_thr != NULL);
 	P_TEST_CHECK (sender_thr != NULL);
@@ -1059,7 +1012,7 @@ P_TEST_CASE_BEGIN (psocket_tcp_test)
 	p_uthread_sleep (2000);
 
 	is_receiver_working = FALSE;
-	pint recv_counter = p_uthread_join (receiver_thr);
+	pint recv_counter   = p_uthread_join (receiver_thr);
 
 	P_TEST_CHECK (send_counter > 0);
 	P_TEST_CHECK (recv_counter > 0);
@@ -1083,15 +1036,10 @@ P_TEST_CASE_BEGIN (psocket_shutdown_test)
 	data.sender_port      = 0;
 	data.shutdown_channel = TRUE;
 
-	PUThread *receiver_thr = p_uthread_create ((PUThreadFunc) tcp_socket_receiver_thread,
-						   (ppointer) &data,
-						   TRUE,
-						   NULL);
+	PUThread *receiver_thr =
+		p_uthread_create ((PUThreadFunc) tcp_socket_receiver_thread, (ppointer) &data, TRUE, NULL);
 
-	PUThread *sender_thr = p_uthread_create ((PUThreadFunc) tcp_socket_sender_thread,
-						 (ppointer) &data,
-						 TRUE,
-						 NULL);
+	PUThread *sender_thr = p_uthread_create ((PUThreadFunc) tcp_socket_sender_thread, (ppointer) &data, TRUE, NULL);
 
 	P_TEST_CHECK (receiver_thr != NULL);
 	P_TEST_CHECK (sender_thr != NULL);
@@ -1104,7 +1052,7 @@ P_TEST_CASE_BEGIN (psocket_shutdown_test)
 	p_uthread_sleep (2000);
 
 	is_receiver_working = FALSE;
-	pint recv_counter = p_uthread_join (receiver_thr);
+	pint recv_counter   = p_uthread_join (receiver_thr);
 
 	P_TEST_CHECK (send_counter == 0);
 	P_TEST_CHECK (recv_counter == 0);

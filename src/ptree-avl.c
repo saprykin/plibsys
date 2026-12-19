@@ -27,9 +27,9 @@
 #include "ptree-avl.h"
 
 typedef struct PTreeAVLNode_ {
-	struct PTreeBaseNode_	base;
-	struct PTreeAVLNode_	*parent;
-	pint			balance_factor;
+	struct PTreeBaseNode_ base;
+	struct PTreeAVLNode_ *parent;
+	pint		      balance_factor;
 } PTreeAVLNode;
 
 static void pp_tree_avl_rotate_left (PTreeAVLNode *node, PTreeBaseNode **root);
@@ -47,8 +47,8 @@ pp_tree_avl_rotate_left (PTreeAVLNode *node, PTreeBaseNode **root)
 	if (node->base.left != NULL)
 		((PTreeAVLNode *) node->base.left)->parent = (PTreeAVLNode *) node->parent;
 
-	node->base.left = (PTreeBaseNode *) node->parent;
-	node->parent = ((PTreeAVLNode *) node->base.left)->parent;
+	node->base.left				   = (PTreeBaseNode *) node->parent;
+	node->parent				   = ((PTreeAVLNode *) node->base.left)->parent;
 	((PTreeAVLNode *) node->base.left)->parent = node;
 
 	if (P_LIKELY (node->parent != NULL)) {
@@ -60,7 +60,7 @@ pp_tree_avl_rotate_left (PTreeAVLNode *node, PTreeBaseNode **root)
 		*root = (PTreeBaseNode *) node;
 
 	/* Restore balance factor */
-	((PTreeAVLNode *) node)->balance_factor +=1;
+	((PTreeAVLNode *) node)->balance_factor += 1;
 	((PTreeAVLNode *) node->base.left)->balance_factor = -((PTreeAVLNode *) node)->balance_factor;
 }
 
@@ -72,8 +72,8 @@ pp_tree_avl_rotate_right (PTreeAVLNode *node, PTreeBaseNode **root)
 	if (node->base.right != NULL)
 		((PTreeAVLNode *) node->base.right)->parent = (PTreeAVLNode *) node->parent;
 
-	node->base.right = (PTreeBaseNode *) node->parent;
-	node->parent = ((PTreeAVLNode *) node->base.right)->parent;
+	node->base.right			    = (PTreeBaseNode *) node->parent;
+	node->parent				    = ((PTreeAVLNode *) node->base.right)->parent;
 	((PTreeAVLNode *) node->base.right)->parent = node;
 
 	if (P_LIKELY (node->parent != NULL)) {
@@ -94,7 +94,7 @@ pp_tree_avl_rotate_left_right (PTreeAVLNode *node, PTreeBaseNode **root)
 {
 	PTreeAVLNode *tmp_node;
 
-	tmp_node = (PTreeAVLNode *) node->base.right;
+	tmp_node	 = (PTreeAVLNode *) node->base.right;
 	node->base.right = tmp_node->base.left;
 
 	if (node->base.right != NULL)
@@ -115,21 +115,21 @@ pp_tree_avl_rotate_left_right (PTreeAVLNode *node, PTreeBaseNode **root)
 	if (node->parent->base.left != NULL)
 		((PTreeAVLNode *) node->parent->base.left)->parent = node->parent;
 
-	tmp_node->base.right = (PTreeBaseNode *) node->parent;
+	tmp_node->base.right				= (PTreeBaseNode *) node->parent;
 	((PTreeAVLNode *) tmp_node->base.right)->parent = tmp_node;
 
 	tmp_node->base.left = (PTreeBaseNode *) node;
-	node->parent = tmp_node;
+	node->parent	    = tmp_node;
 
 	/* Restore balance factor */
 	if (tmp_node->balance_factor == 1) {
-		((PTreeAVLNode *) tmp_node->base.left)->balance_factor  = 0;
+		((PTreeAVLNode *) tmp_node->base.left)->balance_factor	= 0;
 		((PTreeAVLNode *) tmp_node->base.right)->balance_factor = -1;
 	} else if (tmp_node->balance_factor == -1) {
-		((PTreeAVLNode *) tmp_node->base.left)->balance_factor  = 1;
+		((PTreeAVLNode *) tmp_node->base.left)->balance_factor	= 1;
 		((PTreeAVLNode *) tmp_node->base.right)->balance_factor = 0;
 	} else {
-		((PTreeAVLNode *) tmp_node->base.left)->balance_factor  = 0;
+		((PTreeAVLNode *) tmp_node->base.left)->balance_factor	= 0;
 		((PTreeAVLNode *) tmp_node->base.right)->balance_factor = 0;
 	}
 
@@ -141,7 +141,7 @@ pp_tree_avl_rotate_right_left (PTreeAVLNode *node, PTreeBaseNode **root)
 {
 	PTreeAVLNode *tmp_node;
 
-	tmp_node = (PTreeAVLNode *) node->base.left;
+	tmp_node	= (PTreeAVLNode *) node->base.left;
 	node->base.left = tmp_node->base.right;
 
 	if (node->base.left != NULL)
@@ -162,21 +162,21 @@ pp_tree_avl_rotate_right_left (PTreeAVLNode *node, PTreeBaseNode **root)
 	if (node->parent->base.right != NULL)
 		((PTreeAVLNode *) node->parent->base.right)->parent = node->parent;
 
-	tmp_node->base.left = (PTreeBaseNode *) node->parent;
+	tmp_node->base.left			       = (PTreeBaseNode *) node->parent;
 	((PTreeAVLNode *) tmp_node->base.left)->parent = tmp_node;
 
 	tmp_node->base.right = (PTreeBaseNode *) node;
-	node->parent = tmp_node;
+	node->parent	     = tmp_node;
 
 	/* Restore balance factor */
 	if (tmp_node->balance_factor == 1) {
-		((PTreeAVLNode *) tmp_node->base.left)->balance_factor  = 0;
+		((PTreeAVLNode *) tmp_node->base.left)->balance_factor	= 0;
 		((PTreeAVLNode *) tmp_node->base.right)->balance_factor = -1;
 	} else if (tmp_node->balance_factor == -1) {
-		((PTreeAVLNode *) tmp_node->base.left)->balance_factor  = 1;
+		((PTreeAVLNode *) tmp_node->base.left)->balance_factor	= 1;
 		((PTreeAVLNode *) tmp_node->base.right)->balance_factor = 0;
 	} else {
-		((PTreeAVLNode *) tmp_node->base.left)->balance_factor  = 0;
+		((PTreeAVLNode *) tmp_node->base.left)->balance_factor	= 0;
 		((PTreeAVLNode *) tmp_node->base.right)->balance_factor = 0;
 	}
 
@@ -273,9 +273,9 @@ pp_tree_avl_balance_insert (PTreeAVLNode *node, PTreeBaseNode **root)
 static void
 pp_tree_avl_balance_remove (PTreeAVLNode *node, PTreeBaseNode **root)
 {
-	PTreeAVLNode	*parent;
-	PTreeAVLNode	*sibling;
-	pint		sibling_balance;
+	PTreeAVLNode *parent;
+	PTreeAVLNode *sibling;
+	pint	      sibling_balance;
 
 	while (TRUE) {
 		parent = node->parent;
@@ -285,7 +285,7 @@ pp_tree_avl_balance_remove (PTreeAVLNode *node, PTreeBaseNode **root)
 
 		if (parent->base.left == (PTreeBaseNode *) node) {
 			if (parent->balance_factor == -1) {
-				sibling         = (PTreeAVLNode *) parent->base.right;
+				sibling		= (PTreeAVLNode *) parent->base.right;
 				sibling_balance = sibling->balance_factor;
 
 				if (sibling->balance_factor == 1)
@@ -308,7 +308,7 @@ pp_tree_avl_balance_remove (PTreeAVLNode *node, PTreeBaseNode **root)
 				parent->balance_factor = 0;
 		} else {
 			if (parent->balance_factor == 1) {
-				sibling         = (PTreeAVLNode *) parent->base.left;
+				sibling		= (PTreeAVLNode *) parent->base.left;
 				sibling_balance = sibling->balance_factor;
 
 				if (sibling->balance_factor == -1)
@@ -336,16 +336,16 @@ pp_tree_avl_balance_remove (PTreeAVLNode *node, PTreeBaseNode **root)
 }
 
 pboolean
-p_tree_avl_insert (PTreeBaseNode	**root_node,
-		   PCompareDataFunc	compare_func,
-		   ppointer		data,
-		   PDestroyFunc		key_destroy_func,
-		   PDestroyFunc		value_destroy_func,
-		   ppointer		key,
-		   ppointer		value)
+p_tree_avl_insert (PTreeBaseNode  **root_node,
+		   PCompareDataFunc compare_func,
+		   ppointer	    data,
+		   PDestroyFunc	    key_destroy_func,
+		   PDestroyFunc	    value_destroy_func,
+		   ppointer	    key,
+		   ppointer	    value)
 {
-	PTreeBaseNode	**cur_node;
-	PTreeBaseNode	*parent_node;
+	PTreeBaseNode **cur_node;
+	PTreeBaseNode  *parent_node;
 	pint		cmp_result;
 
 	cur_node    = root_node;
@@ -386,7 +386,7 @@ p_tree_avl_insert (PTreeBaseNode	**root_node,
 	(*cur_node)->value = value;
 
 	((PTreeAVLNode *) *cur_node)->balance_factor = 0;
-	((PTreeAVLNode *) *cur_node)->parent         = (PTreeAVLNode *) parent_node;
+	((PTreeAVLNode *) *cur_node)->parent	     = (PTreeAVLNode *) parent_node;
 
 	/* Balance the tree */
 	pp_tree_avl_balance_insert (((PTreeAVLNode *) *cur_node), root_node);
@@ -395,18 +395,18 @@ p_tree_avl_insert (PTreeBaseNode	**root_node,
 }
 
 pboolean
-p_tree_avl_remove (PTreeBaseNode	**root_node,
-		   PCompareDataFunc	compare_func,
-		   ppointer		data,
-		   PDestroyFunc		key_destroy_func,
-		   PDestroyFunc		value_destroy_func,
-		   pconstpointer	key)
+p_tree_avl_remove (PTreeBaseNode  **root_node,
+		   PCompareDataFunc compare_func,
+		   ppointer	    data,
+		   PDestroyFunc	    key_destroy_func,
+		   PDestroyFunc	    value_destroy_func,
+		   pconstpointer    key)
 {
-	PTreeBaseNode	*cur_node;
-	PTreeBaseNode	*prev_node;
-	PTreeBaseNode	*child_node;
-	PTreeAVLNode	*child_parent;
-	pint		cmp_result;
+	PTreeBaseNode *cur_node;
+	PTreeBaseNode *prev_node;
+	PTreeBaseNode *child_node;
+	PTreeAVLNode  *child_parent;
+	pint	       cmp_result;
 
 	cur_node = *root_node;
 
@@ -430,7 +430,7 @@ p_tree_avl_remove (PTreeBaseNode	**root_node,
 		while (prev_node->right != NULL)
 			prev_node = prev_node->right;
 
-		cur_node->key   = prev_node->key;
+		cur_node->key	= prev_node->key;
 		cur_node->value = prev_node->value;
 
 		/* Mark node for removal */

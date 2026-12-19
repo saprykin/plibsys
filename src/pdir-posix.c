@@ -58,7 +58,7 @@
 
 #if defined (P_OS_DARWIN)
 #  if (defined (__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__) && \
-      __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 101500) || \
+       __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 101500) || \
       defined (__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__) || \
       defined (__ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__) || \
       defined (__ENVIRONMENT_TV_OS_VERSION_MIN_REQUIRED__) || \
@@ -69,25 +69,21 @@
 #endif
 
 struct PDir_ {
-	DIR *		dir;
-	struct dirent	*dir_result;
-	pchar		*path;
-	pchar		*orig_path;
+	DIR	      *dir;
+	struct dirent *dir_result;
+	pchar	      *path;
+	pchar	      *orig_path;
 };
 
 P_LIB_API PDir *
-p_dir_new (const pchar	*path,
-	   PError	**error)
+p_dir_new (const pchar *path, PError **error)
 {
-	PDir	*ret;
-	DIR	*dir;
-	pchar	*pathp;
+	PDir  *ret;
+	DIR   *dir;
+	pchar *pathp;
 
 	if (P_UNLIKELY (path == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -121,15 +117,10 @@ p_dir_new (const pchar	*path,
 }
 
 P_LIB_API pboolean
-p_dir_create (const pchar	*path,
-	      pint		mode,
-	      PError		**error)
+p_dir_create (const pchar *path, pint mode, PError **error)
 {
 	if (P_UNLIKELY (path == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -147,22 +138,15 @@ p_dir_create (const pchar	*path,
 }
 
 P_LIB_API pboolean
-p_dir_remove (const pchar	*path,
-	      PError		**error)
+p_dir_remove (const pchar *path, PError **error)
 {
 	if (P_UNLIKELY (path == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
 	if (!p_dir_is_exists (path)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_NOT_EXISTS,
-				     0,
-				     "Specified directory doesn't exist");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_NOT_EXISTS, 0, "Specified directory doesn't exist");
 		return FALSE;
 	}
 
@@ -197,27 +181,23 @@ p_dir_get_path (const PDir *dir)
 }
 
 P_LIB_API PDirEntry *
-p_dir_get_next_entry (PDir	*dir,
-		      PError	**error)
+p_dir_get_next_entry (PDir *dir, PError **error)
 {
-	PDirEntry	*ret;
+	PDirEntry *ret;
 #ifdef P_DIR_NEED_BUF_ALLOC
-	struct dirent	*dirent_st;
+	struct dirent *dirent_st;
 #elif !defined (P_DIR_NON_REENTRANT)
-	struct dirent	dirent_st;
+	struct dirent dirent_st;
 #endif
-	struct stat	sb;
-	pchar		*entry_path;
-	psize		path_len;
+	struct stat sb;
+	pchar	   *entry_path;
+	psize	    path_len;
 #ifdef P_DIR_NEED_BUF_ALLOC
-	pint		name_max;
+	pint name_max;
 #endif
 
 	if (P_UNLIKELY (dir == NULL || dir->dir == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -358,14 +338,10 @@ p_dir_get_next_entry (PDir	*dir,
 }
 
 P_LIB_API pboolean
-p_dir_rewind (PDir	*dir,
-	      PError	**error)
+p_dir_rewind (PDir *dir, PError **error)
 {
 	if (P_UNLIKELY (dir == NULL || dir->dir == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 

@@ -32,43 +32,35 @@
 struct PHashSHA3_ {
 	union buf_ {
 		puchar	buf[200];
-		puint64	buf_w[25];
+		puint64 buf_w[25];
 	} buf;
-	puint64		hash[25];
+	puint64 hash[25];
 
-	puint32		len;
-	puint32		block_size;
+	puint32 len;
+	puint32 block_size;
 };
 
 static const puint64 pp_crypto_hash_sha3_K[] = {
-	0x0000000000000001ULL, 0x0000000000008082ULL,
-	0x800000000000808AULL, 0x8000000080008000ULL,
-	0x000000000000808BULL, 0x0000000080000001ULL,
-	0x8000000080008081ULL, 0x8000000000008009ULL,
-	0x000000000000008AULL, 0x0000000000000088ULL,
-	0x0000000080008009ULL, 0x000000008000000AULL,
-	0x000000008000808BULL, 0x800000000000008BULL,
-	0x8000000000008089ULL, 0x8000000000008003ULL,
-	0x8000000000008002ULL, 0x8000000000000080ULL,
-	0x000000000000800AULL, 0x800000008000000AULL,
-	0x8000000080008081ULL, 0x8000000000008080ULL,
-	0x0000000080000001ULL, 0x8000000080008008ULL
-};
+	0x0000000000000001ULL, 0x0000000000008082ULL, 0x800000000000808AULL, 0x8000000080008000ULL,
+	0x000000000000808BULL, 0x0000000080000001ULL, 0x8000000080008081ULL, 0x8000000000008009ULL,
+	0x000000000000008AULL, 0x0000000000000088ULL, 0x0000000080008009ULL, 0x000000008000000AULL,
+	0x000000008000808BULL, 0x800000000000008BULL, 0x8000000000008089ULL, 0x8000000000008003ULL,
+	0x8000000000008002ULL, 0x8000000000000080ULL, 0x000000000000800AULL, 0x800000008000000AULL,
+	0x8000000080008081ULL, 0x8000000000008080ULL, 0x0000000080000001ULL, 0x8000000080008008ULL};
 
-static void pp_crypto_hash_sha3_swap_bytes (puint64 *data, puint words);
-static void pp_crypto_hash_sha3_keccak_theta (PHashSHA3 *ctx);
-static void pp_crypto_hash_sha3_keccak_rho_pi (PHashSHA3 *ctx);
-static void pp_crypto_hash_sha3_keccak_chi (PHashSHA3 *ctx);
-static void pp_crypto_hash_sha3_keccak_permutate (PHashSHA3 *ctx);
-static void pp_crypto_hash_sha3_process (PHashSHA3 *ctx, const puint64 *data);
-static PHashSHA3 * pp_crypto_hash_sha3_new_internal (puint bits);
+static void	  pp_crypto_hash_sha3_swap_bytes (puint64 *data, puint words);
+static void	  pp_crypto_hash_sha3_keccak_theta (PHashSHA3 *ctx);
+static void	  pp_crypto_hash_sha3_keccak_rho_pi (PHashSHA3 *ctx);
+static void	  pp_crypto_hash_sha3_keccak_chi (PHashSHA3 *ctx);
+static void	  pp_crypto_hash_sha3_keccak_permutate (PHashSHA3 *ctx);
+static void	  pp_crypto_hash_sha3_process (PHashSHA3 *ctx, const puint64 *data);
+static PHashSHA3 *pp_crypto_hash_sha3_new_internal (puint bits);
 
 #define P_SHA3_SHL(val, shift) ((val) << (shift))
 #define P_SHA3_ROTL(val, shift) (P_SHA3_SHL(val, shift) | ((val) >> (64 - (shift))))
 
 static void
-pp_crypto_hash_sha3_swap_bytes (puint64	*data,
-				puint	words)
+pp_crypto_hash_sha3_swap_bytes (puint64 *data, puint words)
 {
 #ifndef PLIBSYS_IS_BIGENDIAN
 	P_UNUSED (data);
@@ -86,8 +78,8 @@ static void
 pp_crypto_hash_sha3_keccak_theta (PHashSHA3 *ctx)
 {
 	puint	i;
-	puint64	C[5];
-	puint64	D[5];
+	puint64 C[5];
+	puint64 D[5];
 
 	/* Compute the parity of the columns */
 	for (i = 0; i < 5; ++i)
@@ -102,8 +94,8 @@ pp_crypto_hash_sha3_keccak_theta (PHashSHA3 *ctx)
 
 	/* Add the theta effect to the whole column */
 	for (i = 0; i < 5; ++i) {
-		ctx->hash[i]      ^= D[i];
-		ctx->hash[i + 5]  ^= D[i];
+		ctx->hash[i] ^= D[i];
+		ctx->hash[i + 5] ^= D[i];
 		ctx->hash[i + 10] ^= D[i];
 		ctx->hash[i + 15] ^= D[i];
 		ctx->hash[i + 20] ^= D[i];
@@ -117,30 +109,30 @@ pp_crypto_hash_sha3_keccak_rho_pi (PHashSHA3 *ctx)
 	puint64 tmp_A;
 
 	/* Unroll the loop over ((0 1)(2 3))^t * (1 0) for 0 ≤ t ≤ 23 */
-	tmp_A = ctx->hash[1];
-	ctx->hash[1]  = P_SHA3_ROTL (ctx->hash[6],  44);
-	ctx->hash[6]  = P_SHA3_ROTL (ctx->hash[9],  20);
+	tmp_A	      = ctx->hash[1];
+	ctx->hash[1]  = P_SHA3_ROTL (ctx->hash[6], 44);
+	ctx->hash[6]  = P_SHA3_ROTL (ctx->hash[9], 20);
 	ctx->hash[9]  = P_SHA3_ROTL (ctx->hash[22], 61);
 	ctx->hash[22] = P_SHA3_ROTL (ctx->hash[14], 39);
 	ctx->hash[14] = P_SHA3_ROTL (ctx->hash[20], 18);
-	ctx->hash[20] = P_SHA3_ROTL (ctx->hash[2],  62);
+	ctx->hash[20] = P_SHA3_ROTL (ctx->hash[2], 62);
 	ctx->hash[2]  = P_SHA3_ROTL (ctx->hash[12], 43);
 	ctx->hash[12] = P_SHA3_ROTL (ctx->hash[13], 25);
-	ctx->hash[13] = P_SHA3_ROTL (ctx->hash[19],  8);
+	ctx->hash[13] = P_SHA3_ROTL (ctx->hash[19], 8);
 	ctx->hash[19] = P_SHA3_ROTL (ctx->hash[23], 56);
 	ctx->hash[23] = P_SHA3_ROTL (ctx->hash[15], 41);
-	ctx->hash[15] = P_SHA3_ROTL (ctx->hash[4],  27);
+	ctx->hash[15] = P_SHA3_ROTL (ctx->hash[4], 27);
 	ctx->hash[4]  = P_SHA3_ROTL (ctx->hash[24], 14);
-	ctx->hash[24] = P_SHA3_ROTL (ctx->hash[21],  2);
-	ctx->hash[21] = P_SHA3_ROTL (ctx->hash[8],  55);
+	ctx->hash[24] = P_SHA3_ROTL (ctx->hash[21], 2);
+	ctx->hash[21] = P_SHA3_ROTL (ctx->hash[8], 55);
 	ctx->hash[8]  = P_SHA3_ROTL (ctx->hash[16], 45);
-	ctx->hash[16] = P_SHA3_ROTL (ctx->hash[5],  36);
-	ctx->hash[5]  = P_SHA3_ROTL (ctx->hash[3],  28);
+	ctx->hash[16] = P_SHA3_ROTL (ctx->hash[5], 36);
+	ctx->hash[5]  = P_SHA3_ROTL (ctx->hash[3], 28);
 	ctx->hash[3]  = P_SHA3_ROTL (ctx->hash[18], 21);
 	ctx->hash[18] = P_SHA3_ROTL (ctx->hash[17], 15);
 	ctx->hash[17] = P_SHA3_ROTL (ctx->hash[11], 10);
-	ctx->hash[11] = P_SHA3_ROTL (ctx->hash[7],   6);
-	ctx->hash[7]  = P_SHA3_ROTL (ctx->hash[10],  3);
+	ctx->hash[11] = P_SHA3_ROTL (ctx->hash[7], 6);
+	ctx->hash[7]  = P_SHA3_ROTL (ctx->hash[10], 3);
 	ctx->hash[10] = P_SHA3_ROTL (tmp_A, 1);
 }
 
@@ -148,9 +140,9 @@ pp_crypto_hash_sha3_keccak_rho_pi (PHashSHA3 *ctx)
 static void
 pp_crypto_hash_sha3_keccak_chi (PHashSHA3 *ctx)
 {
-	puint i;
-	puint64	tmp_A1;
-	puint64	tmp_A2;
+	puint	i;
+	puint64 tmp_A1;
+	puint64 tmp_A2;
 
 	for (i = 0; i < 25; i += 5) {
 		tmp_A1 = ctx->hash[i + 0];
@@ -180,8 +172,7 @@ pp_crypto_hash_sha3_keccak_permutate (PHashSHA3 *ctx)
 }
 
 static void
-pp_crypto_hash_sha3_process (PHashSHA3		*ctx,
-			     const puint64	*data)
+pp_crypto_hash_sha3_process (PHashSHA3 *ctx, const puint64 *data)
 {
 	puint i;
 	puint qwords = ctx->block_size / 8;
@@ -240,15 +231,13 @@ p_crypto_hash_sha3_512_new (void)
 }
 
 void
-p_crypto_hash_sha3_update (PHashSHA3	*ctx,
-			   const puchar	*data,
-			   psize	len)
+p_crypto_hash_sha3_update (PHashSHA3 *ctx, const puchar *data, psize len)
 {
-	puint32	left;
+	puint32 left;
 	puint32 to_fill;
 
-	left     = ctx->len;
-	to_fill  = ctx->block_size - left;
+	left	 = ctx->len;
+	to_fill	 = ctx->block_size - left;
 	ctx->len = (puint32) (((psize) ctx->len + len) % (psize) ctx->block_size);
 
 	if (left && (puint64) len >= to_fill) {
@@ -278,7 +267,7 @@ void
 p_crypto_hash_sha3_finish (PHashSHA3 *ctx)
 {
 	memset (ctx->buf.buf + ctx->len, 0, ctx->block_size - ctx->len);
-	ctx->buf.buf[ctx->len]            |= 0x06;
+	ctx->buf.buf[ctx->len] |= 0x06;
 	ctx->buf.buf[ctx->block_size - 1] |= 0x80;
 
 	pp_crypto_hash_sha3_swap_bytes (ctx->buf.buf_w, ctx->block_size >> 3);

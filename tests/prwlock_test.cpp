@@ -33,12 +33,12 @@ P_TEST_MODULE_INIT ();
 #define PRWLOCK_TEST_STRING_1 "This is a test string."
 #define PRWLOCK_TEST_STRING_2 "Ouh, yet another string to check!"
 
-static PRWLock *         test_rwlock        = NULL;
+static PRWLock		*test_rwlock	    = NULL;
 static volatile pboolean is_threads_working = FALSE;
-static volatile pint     writers_counter    = 0;
-static pchar             string_buf[50];
+static volatile pint	 writers_counter    = 0;
+static pchar		 string_buf[50];
 
-extern "C" ppointer pmem_alloc (psize nbytes)
+extern "C" ppointer	 pmem_alloc (psize nbytes)
 {
 	P_UNUSED (nbytes);
 	return (ppointer) NULL;
@@ -56,7 +56,7 @@ extern "C" void pmem_free (ppointer block)
 	P_UNUSED (block);
 }
 
-static void * reader_thread_func (void *data)
+static void *reader_thread_func (void *data)
 {
 	P_UNUSED (data);
 
@@ -90,10 +90,10 @@ static void * reader_thread_func (void *data)
 	return NULL;
 }
 
-static void * writer_thread_func (void *data)
+static void *writer_thread_func (void *data)
 {
 	pint string_num = PPOINTER_TO_INT (data);
-	pint counter    = 0;
+	pint counter	= 0;
 
 	while (is_threads_working == TRUE) {
 		p_uthread_sleep (10);
@@ -129,8 +129,8 @@ P_TEST_CASE_BEGIN (prwlock_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -168,27 +168,15 @@ P_TEST_CASE_BEGIN (prwlock_general_test)
 	P_TEST_REQUIRE (test_rwlock != NULL);
 
 	is_threads_working = TRUE;
-	writers_counter    = 0;
+	writers_counter	   = 0;
 
-	PUThread *reader_thr1 = p_uthread_create ((PUThreadFunc) reader_thread_func,
-						  NULL,
-						  TRUE,
-						  NULL);
+	PUThread *reader_thr1 = p_uthread_create ((PUThreadFunc) reader_thread_func, NULL, TRUE, NULL);
 
-	PUThread *reader_thr2 = p_uthread_create ((PUThreadFunc) reader_thread_func,
-						  NULL,
-						  TRUE,
-						  NULL);
+	PUThread *reader_thr2 = p_uthread_create ((PUThreadFunc) reader_thread_func, NULL, TRUE, NULL);
 
-	PUThread *writer_thr1 = p_uthread_create ((PUThreadFunc) writer_thread_func,
-						  NULL,
-						  TRUE,
-						  NULL);
+	PUThread *writer_thr1 = p_uthread_create ((PUThreadFunc) writer_thread_func, NULL, TRUE, NULL);
 
-	PUThread *writer_thr2 = p_uthread_create ((PUThreadFunc) writer_thread_func,
-						  NULL,
-						  TRUE,
-						  NULL);
+	PUThread *writer_thr2 = p_uthread_create ((PUThreadFunc) writer_thread_func, NULL, TRUE, NULL);
 
 	P_TEST_REQUIRE (reader_thr1 != NULL);
 	P_TEST_REQUIRE (reader_thr2 != NULL);

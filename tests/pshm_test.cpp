@@ -31,20 +31,20 @@
 
 P_TEST_MODULE_INIT ();
 
-static void * shm_test_thread (void *arg)
+static void *shm_test_thread (void *arg)
 {
-	pint		rand_num;
-	psize		shm_size;
-	ppointer	addr;
-	PShm		*shm;
+	pint	 rand_num;
+	psize	 shm_size;
+	ppointer addr;
+	PShm	*shm;
 
 	if (arg == NULL)
 		p_uthread_exit (1);
 
-	shm = (PShm *) arg;
+	shm	 = (PShm *) arg;
 	rand_num = rand () % 127;
 	shm_size = p_shm_get_size (shm);
-	addr = p_shm_get_address (shm);
+	addr	 = p_shm_get_address (shm);
 
 	if (shm_size == 0 || addr == NULL)
 		p_uthread_exit (1);
@@ -87,8 +87,8 @@ P_TEST_CASE_BEGIN (pshm_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -126,12 +126,12 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (pshm_general_test)
 {
-	PShm		*shm = NULL;
+	PShm *shm = NULL;
 #ifndef P_OS_HPUX
-	PShm		*shm2 = NULL;
+	PShm *shm2 = NULL;
 #endif
-	ppointer	addr;
-	ppointer	addr2;
+	ppointer addr;
+	ppointer addr2;
 
 	p_libsys_init ();
 
@@ -241,13 +241,13 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (pshm_thread_test)
 {
-	PShm		*shm;
-	PUThread	*thr1;
-	PUThread	*thr2;
-	PUThread	*thr3;
-	ppointer	addr;
-	pint		val;
-	pboolean	test_ok;
+	PShm	 *shm;
+	PUThread *thr1;
+	PUThread *thr2;
+	PUThread *thr3;
+	ppointer  addr;
+	pint	  val;
+	pboolean  test_ok;
 
 	p_libsys_init ();
 
@@ -286,7 +286,7 @@ P_TEST_CASE_BEGIN (pshm_thread_test)
 	P_TEST_CHECK (p_uthread_join (thr3) == 0);
 
 	test_ok = TRUE;
-	val = *((pchar *) addr);
+	val	= *((pchar *) addr);
 
 	for (int i = 1; i < 1024 * 1024; ++i)
 		if (*(((pchar *) addr) + i) != val) {

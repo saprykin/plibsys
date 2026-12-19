@@ -66,8 +66,8 @@ P_TEST_CASE_BEGIN (psocketaddress_nomem_test)
 	p_socket_address_free (sock_addr);
 
 	PSocketAddress *sock_addr6;
-	psize native_size6;
-	ppointer addr_buf6;
+	psize		native_size6;
+	ppointer	addr_buf6;
 
 	if (p_socket_address_is_ipv6_supported ()) {
 		sock_addr6 = p_socket_address_new ("2001:cdba:345f:24ab:fe45:5423:3257:9652", 1058);
@@ -86,8 +86,8 @@ P_TEST_CASE_BEGIN (psocketaddress_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);

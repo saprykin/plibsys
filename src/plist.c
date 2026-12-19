@@ -29,8 +29,7 @@
 #include <stdlib.h>
 
 P_LIB_API PList *
-p_list_append (PList	*list,
-	       ppointer	data)
+p_list_append (PList *list, ppointer data)
 {
 	PList *item;
 	PList *cur;
@@ -54,8 +53,7 @@ p_list_append (PList	*list,
 }
 
 P_LIB_API PList *
-p_list_remove (PList		*list,
-	       pconstpointer	data)
+p_list_remove (PList *list, pconstpointer data)
 {
 	PList *cur;
 	PList *prev;
@@ -64,7 +62,7 @@ p_list_remove (PList		*list,
 	if (P_UNLIKELY (list == NULL))
 		return NULL;
 
-	for (head = list, prev = NULL, cur = list; cur != NULL;  prev = cur, cur = cur->next) {
+	for (head = list, prev = NULL, cur = list; cur != NULL; prev = cur, cur = cur->next) {
 		if (cur->data == data) {
 			if (prev == NULL)
 				head = cur->next;
@@ -81,9 +79,7 @@ p_list_remove (PList		*list,
 }
 
 P_LIB_API void
-p_list_foreach (PList		*list,
-		PFunc		func,
-		ppointer	user_data)
+p_list_foreach (PList *list, PFunc func, ppointer user_data)
 {
 	PList *cur;
 
@@ -103,7 +99,7 @@ p_list_free (PList *list)
 	if (P_UNLIKELY (list == NULL))
 		return;
 
-	for (next = cur = list; cur != NULL && next != NULL; cur = next)  {
+	for (next = cur = list; cur != NULL && next != NULL; cur = next) {
 		next = cur->next;
 		p_free (cur);
 	}
@@ -126,8 +122,8 @@ p_list_last (PList *list)
 P_LIB_API psize
 p_list_length (const PList *list)
 {
-	const PList	*cur;
-	psize		ret;
+	const PList *cur;
+	psize	     ret;
 
 	if (P_UNLIKELY (list == NULL))
 		return 0;
@@ -139,8 +135,7 @@ p_list_length (const PList *list)
 }
 
 P_LIB_API PList *
-p_list_prepend (PList		*list,
-		ppointer	data)
+p_list_prepend (PList *list, ppointer data)
 {
 	PList *item;
 
