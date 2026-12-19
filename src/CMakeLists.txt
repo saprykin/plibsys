@@ -59,6 +59,7 @@ include (${PROJECT_SOURCE_DIR}/cmake/PlatformDetect.cmake)
 include (${PROJECT_SOURCE_DIR}/cmake/VisibilityDetect.cmake)
 include (${PROJECT_SOURCE_DIR}/cmake/StdargDetect.cmake)
 include (${PROJECT_SOURCE_DIR}/cmake/ThreadNameDetect.cmake)
+include (${PROJECT_SOURCE_DIR}/cmake/CodeCoverage.cmake)
 set (OUTPUT_DIR ${CMAKE_CURRENT_BINARY_DIR})
 
 # Try to detect target platform
@@ -77,10 +78,14 @@ if ((PLIBSYS_TARGET_OS STREQUAL windows) AND NOT (PLIBSYS_TARGET_OS STREQUAL cyg
 endif()
 
 if (PLIBSYS_COVERAGE)
-        if (PLIBSYS_C_COMPILER MATCHES "gcc|clang")
-                set (CMAKE_BUILD_TYPE "Debug")
-                list (APPEND CMAKE_C_FLAGS "--coverage")
+        plibsys_detect_coverage (PLIBSYS_COVERAGE_FLAGS)
+
+        if (NOT PLIBSYS_COVERAGE_FLAGS)
+                message (FATAL_ERROR "Code coverage is not supported by the current compiler")
         endif()
+
+        set (CMAKE_BUILD_TYPE "Debug")
+        list (APPEND CMAKE_C_FLAGS "${PLIBSYS_COVERAGE_FLAGS}")
 endif()
 
 # CMP0042, see http://www.cmake.org/Wiki/CMake_RPATH_handling
