@@ -263,40 +263,41 @@ set (PLIBSYS_ATOMIC_LOCK_FREE FALSE)
 if (NOT PLIBSYS_ATOMIC_MODEL)
         message (STATUS "Checking for lock-free atomic intrinsics")
 
-        if (NOT PLIBSYS_C_COMPILER STREQUAL clang)
-                # GCC __atomic* intrinsics
-                check_c_source_compiles (
-                                         "int main () {
-                                          int i, tmp_int = 0;
-                                          void *ptr, *tmp_ptr = 0;
-                                          __atomic_store_4 (&i, 0, __ATOMIC_SEQ_CST);
-                                          __atomic_compare_exchange_n (&i, &tmp_int, 1, 0,
-                                                                       __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
-                                          __atomic_compare_exchange_n ((unsigned long long *) &ptr,
-                                                                       (unsigned long long *) &tmp_ptr,
-                                                                       (unsigned long long) 1, 0,
-                                                                       __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
-                                          __atomic_fetch_add (&i, 1, __ATOMIC_SEQ_CST);
-                                          return 0;
-                                         }"
-                                         PLIBSYS_ATOMIC_IMPL_GCCATOMIC
-                )
+        # GCC __atomic* intrinsics. Clang supports the _n forms but lacks
+        # the size-specific __atomic_load_4 and __atomic_store_4 builtins.
+        check_c_source_compiles (
+                "#include <stddef.h>
+                                  int main (void) {
+                                        int i, tmp_int;
+                                        size_t ptr, tmp_ptr;
+                                        __atomic_store_n (&i, 0, __ATOMIC_SEQ_CST);
+                                        tmp_int = __atomic_load_n (&i, __ATOMIC_SEQ_CST);
+                                        __atomic_compare_exchange_n (&i, &tmp_int, 1, 0,
+                                                                     __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+                                        __atomic_fetch_add (&i, 1, __ATOMIC_SEQ_CST);
+                                        __atomic_store_n (&ptr, 0, __ATOMIC_SEQ_CST);
+                                        tmp_ptr = __atomic_load_n (&ptr, __ATOMIC_SEQ_CST);
+                                        __atomic_compare_exchange_n (&ptr, &tmp_ptr, 1, 0,
+                                                                     __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+                                        return 0;
+                                  }"
+                PLIBSYS_ATOMIC_IMPL_GCCATOMIC_N
+        )
 
-                if (PLIBSYS_ATOMIC_IMPL_GCCATOMIC)
-                        set (PLIBSYS_ATOMIC_LOCK_FREE yes)
-                        set (PLIBSYS_ATOMIC_MODEL "c11")
-                endif()
+        if (PLIBSYS_ATOMIC_IMPL_GCCATOMIC_N)
+                set (PLIBSYS_ATOMIC_LOCK_FREE yes)
+                set (PLIBSYS_ATOMIC_MODEL "c11")
         endif()
 
         # GCC __sync* intinsics
         if (NOT PLIBSYS_ATOMIC_LOCK_FREE)
                 check_c_source_compiles (
                                          "int main () {
-                                          int i;
-                                          __sync_synchronize ();
-                                          __sync_val_compare_and_swap (&i, 0, 1);
-                                          __sync_fetch_and_add (&i, 1);
-                                          return 0;
+                                                int i;
+                                                __sync_synchronize ();
+                                                __sync_val_compare_and_swap (&i, 0, 1);
+                                                __sync_fetch_and_add (&i, 1);
+                                                return 0;
                                          }"
                                          PLIBSYS_ATOMIC_IMPL_GCCSYNC
                 )

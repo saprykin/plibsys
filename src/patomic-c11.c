@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -36,13 +36,13 @@
 P_LIB_API pint
 p_atomic_int_get (const volatile pint *atomic)
 {
-	return (pint) __atomic_load_4 (PATOMIC_INT_CAST (atomic), __ATOMIC_SEQ_CST);
+	return (pint) __atomic_load_n (PATOMIC_INT_CAST (atomic), __ATOMIC_SEQ_CST);
 }
 
 P_LIB_API void
 p_atomic_int_set (volatile pint *atomic, pint val)
 {
-	__atomic_store_4 (PATOMIC_INT_CAST (atomic), val, __ATOMIC_SEQ_CST);
+	__atomic_store_n (PATOMIC_INT_CAST (atomic), val, __ATOMIC_SEQ_CST);
 }
 
 P_LIB_API void
@@ -97,21 +97,13 @@ p_atomic_int_xor (volatile puint *atomic, puint val)
 P_LIB_API ppointer
 p_atomic_pointer_get (const volatile void *atomic)
 {
-#if (PLIBSYS_SIZEOF_VOID_P == 8)
-	return (ppointer) __atomic_load_8 (PATOMIC_SIZE_CAST ((const volatile psize *) atomic), __ATOMIC_SEQ_CST);
-#else
-	return (ppointer) __atomic_load_4 (PATOMIC_SIZE_CAST ((const volatile psize *) atomic), __ATOMIC_SEQ_CST);
-#endif
+	return (ppointer) __atomic_load_n (PATOMIC_SIZE_CAST ((const volatile psize *) atomic), __ATOMIC_SEQ_CST);
 }
 
 P_LIB_API void
 p_atomic_pointer_set (volatile void *atomic, ppointer val)
 {
-#if (PLIBSYS_SIZEOF_VOID_P == 8)
-	__atomic_store_8 (PATOMIC_SIZE_CAST ((volatile psize *) atomic), (psize) val, __ATOMIC_SEQ_CST);
-#else
-	__atomic_store_4 (PATOMIC_SIZE_CAST ((volatile psize *) atomic), (psize) val, __ATOMIC_SEQ_CST);
-#endif
+	__atomic_store_n (PATOMIC_SIZE_CAST ((volatile psize *) atomic), (psize) val, __ATOMIC_SEQ_CST);
 }
 
 P_LIB_API pboolean
