@@ -47,9 +47,9 @@ static psize pp_shm_buffer_get_used_space (const PShmBuffer *buf);
 static psize
 pp_shm_buffer_get_free_space (const PShmBuffer *buf)
 {
-	psize		read_pos;
-	psize		write_pos;
-	ppointer	addr;
+	psize	 read_pos;
+	psize	 write_pos;
+	ppointer addr;
 
 	addr = p_shm_get_address (buf->shm);
 
@@ -67,9 +67,9 @@ pp_shm_buffer_get_free_space (const PShmBuffer *buf)
 static psize
 pp_shm_buffer_get_used_space (const PShmBuffer *buf)
 {
-	psize		read_pos;
-	psize		write_pos;
-	ppointer	addr;
+	psize	 read_pos;
+	psize	 write_pos;
+	ppointer addr;
 
 	addr = p_shm_get_address (buf->shm);
 
@@ -85,18 +85,13 @@ pp_shm_buffer_get_used_space (const PShmBuffer *buf)
 }
 
 P_LIB_API PShmBuffer *
-p_shm_buffer_new (const pchar	*name,
-		  psize		size,
-		  PError	**error)
+p_shm_buffer_new (const pchar *name, psize size, PError **error)
 {
-	PShmBuffer	*ret;
-	PShm		*shm;
+	PShmBuffer *ret;
+	PShm	   *shm;
 
 	if (P_UNLIKELY (name == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -150,23 +145,17 @@ p_shm_buffer_take_ownership (PShmBuffer *buf)
 }
 
 P_LIB_API pint
-p_shm_buffer_read (PShmBuffer	*buf,
-		   ppointer	storage,
-		   psize	len,
-		   PError	**error)
+p_shm_buffer_read (PShmBuffer *buf, ppointer storage, psize len, PError **error)
 {
-	psize		read_pos;
-	psize		write_pos;
-	psize		data_aval;
-	psize		to_copy;
-	psize		start_pos;
-	ppointer	addr;
+	psize	 read_pos;
+	psize	 write_pos;
+	psize	 data_aval;
+	psize	 to_copy;
+	psize	 start_pos;
+	ppointer addr;
 
 	if (P_UNLIKELY (buf == NULL || storage == NULL || len == 0)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return -1;
 	}
 
@@ -192,7 +181,7 @@ p_shm_buffer_read (PShmBuffer	*buf,
 	}
 
 	data_aval = pp_shm_buffer_get_used_space (buf);
-	to_copy   = (data_aval <= len) ? data_aval : len;
+	to_copy	  = (data_aval <= len) ? data_aval : len;
 
 	start_pos = read_pos % buf->size;
 
@@ -202,7 +191,9 @@ p_shm_buffer_read (PShmBuffer	*buf,
 		psize first_part_size = buf->size - start_pos;
 
 		memcpy ((pchar *) storage, (pchar *) addr + P_SHM_BUFFER_DATA_OFFSET + start_pos, first_part_size);
-		memcpy ((pchar *) storage + first_part_size, (pchar *) addr + P_SHM_BUFFER_DATA_OFFSET, to_copy - first_part_size);
+		memcpy ((pchar *) storage + first_part_size,
+			(pchar *) addr + P_SHM_BUFFER_DATA_OFFSET,
+			to_copy - first_part_size);
 	}
 
 	read_pos = (read_pos + to_copy) % buf->size;
@@ -215,21 +206,15 @@ p_shm_buffer_read (PShmBuffer	*buf,
 }
 
 P_LIB_API pssize
-p_shm_buffer_write (PShmBuffer	*buf,
-		    ppointer	data,
-		    psize	len,
-		    PError	**error)
+p_shm_buffer_write (PShmBuffer *buf, ppointer data, psize len, PError **error)
 {
-	psize		read_pos;
-	psize		write_pos;
-	psize		start_pos;
-	ppointer	addr;
+	psize	 read_pos;
+	psize	 write_pos;
+	psize	 start_pos;
+	ppointer addr;
 
 	if (P_UNLIKELY (buf == NULL || data == NULL || len == 0)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return -1;
 	}
 
@@ -262,7 +247,9 @@ p_shm_buffer_write (PShmBuffer	*buf,
 		psize first_part_size = buf->size - start_pos;
 
 		memcpy ((pchar *) addr + P_SHM_BUFFER_DATA_OFFSET + start_pos, (pchar *) data, first_part_size);
-		memcpy ((pchar *) addr + P_SHM_BUFFER_DATA_OFFSET, (pchar *) data + first_part_size, len - first_part_size);
+		memcpy ((pchar *) addr + P_SHM_BUFFER_DATA_OFFSET,
+			(pchar *) data + first_part_size,
+			len - first_part_size);
 	}
 
 	write_pos = (write_pos + len) % buf->size;
@@ -275,16 +262,12 @@ p_shm_buffer_write (PShmBuffer	*buf,
 }
 
 P_LIB_API pssize
-p_shm_buffer_get_free_space (PShmBuffer	*buf,
-			     PError	**error)
+p_shm_buffer_get_free_space (PShmBuffer *buf, PError **error)
 {
 	psize space;
 
 	if (P_UNLIKELY (buf == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return -1;
 	}
 
@@ -300,16 +283,12 @@ p_shm_buffer_get_free_space (PShmBuffer	*buf,
 }
 
 P_LIB_API pssize
-p_shm_buffer_get_used_space (PShmBuffer	*buf,
-			     PError	**error)
+p_shm_buffer_get_used_space (PShmBuffer *buf, PError **error)
 {
 	psize space;
 
 	if (P_UNLIKELY (buf == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return -1;
 	}
 
@@ -327,8 +306,8 @@ p_shm_buffer_get_used_space (PShmBuffer	*buf,
 P_LIB_API void
 p_shm_buffer_clear (PShmBuffer *buf)
 {
-	ppointer	addr;
-	psize		size;
+	ppointer addr;
+	psize	 size;
 
 	if (P_UNLIKELY (buf == NULL))
 		return;

@@ -35,8 +35,8 @@
 P_LIB_API pchar *
 p_strdup (const pchar *str)
 {
-	pchar	*ret;
-	psize	len;
+	pchar *ret;
+	psize  len;
 
 	if (P_UNLIKELY (str == NULL))
 		return NULL;
@@ -54,31 +54,31 @@ p_strdup (const pchar *str)
 P_LIB_API pchar *
 p_strchomp (const pchar *str)
 {
-	pssize		pos_start;
-	pssize		pos_end;
-	psize		str_len;
-	pchar		*ret;
-	const pchar	*ptr;
+	pssize	     pos_start;
+	pssize	     pos_end;
+	psize	     str_len;
+	pchar	    *ret;
+	const pchar *ptr;
 
 	if (P_UNLIKELY (str == NULL))
 		return NULL;
 
-	ptr       = str;
+	ptr	  = str;
 	pos_start = 0;
-	pos_end   = ((pssize) strlen (str)) - 1;
+	pos_end	  = ((pssize) strlen (str)) - 1;
 
-	while (pos_start < pos_end && isspace (* ((const puchar *) ptr++)))
+	while (pos_start < pos_end && isspace (*((const puchar *) ptr++)))
 		++pos_start;
 
 	ptr = str + pos_end;
 
-	while (pos_end > 0 && isspace (* ((const puchar *) ptr--)))
+	while (pos_end > 0 && isspace (*((const puchar *) ptr--)))
 		--pos_end;
 
 	if (pos_end < pos_start)
 		return p_strdup ("\0");
 
-	if (pos_end == pos_start && isspace (* ((const puchar *) (str + pos_end))))
+	if (pos_end == pos_start && isspace (*((const puchar *) (str + pos_end))))
 		return p_strdup ("\0");
 
 	str_len = (psize) (pos_end - pos_start + 2);
@@ -123,14 +123,14 @@ p_strtok (pchar *str, const pchar *delim, pchar **buf)
 P_LIB_API double
 p_strtod (const pchar *str)
 {
-	double		sign;
-	double		value;
-	double		scale;
-	double		pow10;
-	puint		expon;
-	pint		frac;
-	pchar		*orig_str;
-	const pchar	*strp;
+	double	     sign;
+	double	     value;
+	double	     scale;
+	double	     pow10;
+	puint	     expon;
+	pint	     frac;
+	pchar	    *orig_str;
+	const pchar *strp;
 
 	orig_str = p_strchomp (str);
 

@@ -60,8 +60,8 @@ P_TEST_CASE_BEGIN (pdir_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -73,17 +73,17 @@ P_TEST_CASE_BEGIN (pdir_nomem_test)
 	P_TEST_REQUIRE (p_dir_create (PDIR_TEST_DIR, 0777, NULL) == TRUE);
 	P_TEST_REQUIRE (p_dir_create (PDIR_TEST_DIR_IN, 0777, NULL) == TRUE);
 
-	P_TEST_CHECK (p_dir_new (PDIR_TEST_DIR"/", NULL) == NULL);
+	P_TEST_CHECK (p_dir_new (PDIR_TEST_DIR "/", NULL) == NULL);
 
 	/* Revert memory management back */
 	p_mem_restore_vtable ();
 
 	/* Try out of memory when iterating */
-	PDir *dir = p_dir_new (PDIR_TEST_DIR"/", NULL);
+	PDir *dir = p_dir_new (PDIR_TEST_DIR "/", NULL);
 	P_TEST_CHECK (dir != NULL);
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -110,7 +110,8 @@ P_TEST_CASE_BEGIN (pdir_general_test)
 	P_TEST_CHECK (p_dir_new ("." P_DIR_SEPARATOR "pdir_test_dir_new", NULL) == NULL);
 	P_TEST_CHECK (p_dir_create (NULL, -1, NULL) == FALSE);
 #ifndef P_OS_VMS
-	P_TEST_CHECK (p_dir_create ("." P_DIR_SEPARATOR "pdir_test_dir_new" P_DIR_SEPARATOR "test_dir", -1, NULL) == FALSE);
+	P_TEST_CHECK (p_dir_create ("." P_DIR_SEPARATOR "pdir_test_dir_new" P_DIR_SEPARATOR "test_dir", -1, NULL) ==
+		      FALSE);
 #endif
 	P_TEST_CHECK (p_dir_remove (NULL, NULL) == FALSE);
 	P_TEST_CHECK (p_dir_remove ("." P_DIR_SEPARATOR "pdir_test_dir_new", NULL) == FALSE);
@@ -143,14 +144,14 @@ P_TEST_CASE_BEGIN (pdir_general_test)
 	P_TEST_CHECK (p_dir_is_exists (PDIR_TEST_DIR) == TRUE);
 	P_TEST_CHECK (p_dir_is_exists (PDIR_TEST_DIR_IN) == TRUE);
 
-	PDir *dir = p_dir_new (PDIR_TEST_DIR"/", NULL);
+	PDir *dir = p_dir_new (PDIR_TEST_DIR "/", NULL);
 
 	P_TEST_CHECK (dir != NULL);
 
-	pint dir_count	= 0;
-	pint file_count	= 0;
-	pboolean has_entry_dir	= FALSE;
-	pboolean has_entry_file	= FALSE;
+	pint	   dir_count	  = 0;
+	pint	   file_count	  = 0;
+	pboolean   has_entry_dir  = FALSE;
+	pboolean   has_entry_file = FALSE;
 
 	PDirEntry *entry;
 
@@ -186,8 +187,8 @@ P_TEST_CASE_BEGIN (pdir_general_test)
 
 	pint dir_count_2  = 0;
 	pint file_count_2 = 0;
-	has_entry_dir	= FALSE;
-	has_entry_file	= FALSE;
+	has_entry_dir	  = FALSE;
+	has_entry_file	  = FALSE;
 
 	while ((entry = p_dir_get_next_entry (dir, NULL)) != NULL) {
 		P_TEST_CHECK (entry->name != NULL);
@@ -231,7 +232,7 @@ P_TEST_CASE_BEGIN (pdir_general_test)
 	P_TEST_CHECK (p_dir_is_exists (PDIR_TEST_DIR) == FALSE);
 
 	pchar *orig_path = p_dir_get_path (dir);
-	P_TEST_CHECK (strcmp (orig_path, PDIR_TEST_DIR"/") == 0);
+	P_TEST_CHECK (strcmp (orig_path, PDIR_TEST_DIR "/") == 0);
 	p_free (orig_path);
 
 	p_dir_free (dir);

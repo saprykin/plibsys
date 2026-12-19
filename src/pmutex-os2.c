@@ -35,7 +35,7 @@
 typedef HMTX mutex_hdl;
 
 struct PMutex_ {
-	mutex_hdl	hdl;
+	mutex_hdl hdl;
 };
 
 P_LIB_API PMutex *

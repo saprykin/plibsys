@@ -73,13 +73,13 @@
 typedef APTR plibrary_handle;
 
 struct PLibraryLoader_ {
-	plibrary_handle	handle;
+	plibrary_handle handle;
 	Elf32_Error	last_error;
 };
 
-static struct Library   *pp_lib                    = NULL;
-static struct ElfIFace  *pp_IElf                   = NULL;
-static Elf32_Handle     pp_library_loader_elf_root = NULL;
+static struct Library  *pp_lib			   = NULL;
+static struct ElfIFace *pp_IElf			   = NULL;
+static Elf32_Handle	pp_library_loader_elf_root = NULL;
 
 static void pp_library_loader_clean_handle (plibrary_handle handle);
 static pint pp_library_loader_translate_path (const pchar *in, pchar *out, psize out_len);
@@ -117,15 +117,13 @@ static pint pp_library_loader_translate_path (const pchar *in, pchar *out, psize
  */
 
 static pint
-pp_library_loader_translate_path (const pchar	*in,
-				  pchar		*out,
-				  psize		out_len)
+pp_library_loader_translate_path (const pchar *in, pchar *out, psize out_len)
 {
-	pchar	volume_name[MAXPATHLEN];
-	psize	len;
-	psize	volume_name_len;
-	pint	i;
-	pint	j;
+	pchar volume_name[MAXPATHLEN];
+	psize len;
+	psize volume_name_len;
+	pint  i;
+	pint  j;
 
 	len = strlen (in);
 
@@ -157,7 +155,7 @@ pp_library_loader_translate_path (const pchar	*in,
 
 		if (have_double_slash) {
 			pboolean have_slash;
-			pchar c;
+			pchar	 c;
 
 			have_slash = FALSE;
 
@@ -170,12 +168,12 @@ pp_library_loader_translate_path (const pchar	*in,
 
 					have_slash = TRUE;
 				} else {
-					out[j++] = c;
+					out[j++]   = c;
 					have_slash = FALSE;
 				}
 			}
 
-			len = j;
+			len	 = j;
 			out[len] = '\0';
 		}
 	}
@@ -183,7 +181,7 @@ pp_library_loader_translate_path (const pchar	*in,
 	/* Strip trailing slashes ('foo/' -> 'foo'). A leading '/' must
 	 * be preserved, though ('///' -> '/'). */
 
-	if(len > 1) {
+	if (len > 1) {
 		psize num_trailing_slashes = 0;
 
 		while ((num_trailing_slashes < len - 1) && (in[len - (num_trailing_slashes + 1)] == '/'))
@@ -209,7 +207,7 @@ pp_library_loader_translate_path (const pchar	*in,
 		pboolean have_slash_dot_slash = FALSE;
 
 		for (i = j = 0; i < len - 2; ++i) {
-			if(in[i] == '/' && in[i + 1] == '.' && in[i + 2] == '/') {
+			if (in[i] == '/' && in[i + 1] == '.' && in[i + 2] == '/') {
 				have_slash_dot_slash = TRUE;
 				break;
 			}
@@ -223,8 +221,8 @@ pp_library_loader_translate_path (const pchar	*in,
 				if (i < len)
 					out[j++] = in[i];
 			}
-	
-			len = j;
+
+			len	 = j;
 			out[len] = '\0';
 		}
 	}
@@ -269,7 +267,7 @@ pp_library_loader_translate_path (const pchar	*in,
 			len = 4;
 		} else {
 			psize path_name_start = 0;
-			volume_name_len       = 0;
+			volume_name_len	      = 0;
 
 			/* Find out how long the first component of the absolute path is. */
 			for (i = 1; i <= len; ++i) {
@@ -309,8 +307,8 @@ pp_library_loader_translate_path (const pchar	*in,
 		if (in[i] == ':') {
 			/* Look for extra colon characters embedded in the name
 		         * (as in "foo/bar:baz") which really don't belong here. */
-			for (j = 0 ; j < i ; j++) {
-				if(in[j] == '/')
+			for (j = 0; j < i; j++) {
+				if (in[j] == '/')
 					return -1;
 			}
 
@@ -319,7 +317,7 @@ pp_library_loader_translate_path (const pchar	*in,
 
 			memmove (volume_name, in, volume_name_len);
 			memmove (out, &out[volume_name_len], len);
-			
+
 			out[len] = '\0';
 
 			break;
@@ -332,7 +330,7 @@ pp_library_loader_translate_path (const pchar	*in,
 	for (i = 0; i < len; ++i) {
 		if (in[i] == ':')
 			return -1;
-	}	
+	}
 
 	/* Now parse the path name and replace all embedded '..' with
 	 * the AmigaDOS counterparts ('foo/../bar' -> 'foo//bar'). */
@@ -351,7 +349,8 @@ pp_library_loader_translate_path (const pchar	*in,
 			pboolean have_before = FALSE;
 
 			for (i = j = 0; i < len; ++i) {
-				if(i < len - 3 && in[i] == '/' && in[i + 1] == '.' && in[i + 2] == '.' && in[i + 3] == '/') {
+				if (i < len - 3 && in[i] == '/' && in[i + 1] == '.' && in[i + 2] == '.' &&
+				    in[i + 3] == '/') {
 					out[j++] = in[i];
 
 					if (have_before)
@@ -362,11 +361,11 @@ pp_library_loader_translate_path (const pchar	*in,
 					have_before = TRUE;
 				} else {
 					have_before = FALSE;
-					out[j++] = in[i];
+					out[j++]    = in[i];
 				}
 			}
 
-			len = j;
+			len	 = j;
 			out[len] = '\0';
 		}
 	}
@@ -376,14 +375,14 @@ pp_library_loader_translate_path (const pchar	*in,
 	if (len >= 3 && strncmp (&in[len - 3], "/..", 3) == 0) {
 		len -= 2;
 		out[len++] = '/';
-		out[len] = '\0';
+		out[len]   = '\0';
 	}
 
 	/* Translate a leading '../' ('../foo' -> '/foo') */
 
 	if (len >= 3 && strncmp (in, "../", 3) == 0) {
 		memmove (out, &in[2], len - 2);
-		
+
 		len -= 2;
 		out[len] = '\0';
 	}
@@ -406,7 +405,7 @@ pp_library_loader_translate_path (const pchar	*in,
 
 	/* Now put it all together again. */
 
-	if(volume_name_len > 0) {
+	if (volume_name_len > 0) {
 		memmove (&out[volume_name_len], in, len);
 		memmove (out, volume_name, volume_name_len);
 
@@ -429,10 +428,10 @@ pp_library_loader_clean_handle (plibrary_handle handle)
 P_LIB_API PLibraryLoader *
 p_library_loader_new (const pchar *path)
 {
-	PLibraryLoader	*loader = NULL;
-	plibrary_handle	handle  = NULL;
+	PLibraryLoader *loader = NULL;
+	plibrary_handle handle = NULL;
 	pchar		path_buffer[MAXPATHLEN];
-	
+
 	if (!p_file_is_exists (path))
 		return NULL;
 
@@ -466,15 +465,14 @@ p_library_loader_new (const pchar *path)
 		return NULL;
 	}
 
-	loader->handle     = handle;
+	loader->handle	   = handle;
 	loader->last_error = ELF32_NO_ERROR;
 
 	return loader;
 }
 
 P_LIB_API PFuncAddr
-p_library_loader_get_symbol (PLibraryLoader	*loader,
-			     const pchar	*sym)
+p_library_loader_get_symbol (PLibraryLoader *loader, const pchar *sym)
 {
 	APTR func_addr = NULL;
 
@@ -486,10 +484,8 @@ p_library_loader_get_symbol (PLibraryLoader	*loader,
 		return NULL;
 	}
 
-	loader->last_error = pp_IElf->DLSym (pp_library_loader_elf_root,
-					     loader->handle,
-					     (CONST_STRPTR) sym,
-					     &func_addr);
+	loader->last_error =
+		pp_IElf->DLSym (pp_library_loader_elf_root, loader->handle, (CONST_STRPTR) sym, &func_addr);
 
 	return (PFuncAddr) func_addr;
 }
@@ -512,30 +508,30 @@ p_library_loader_get_last_error (PLibraryLoader *loader)
 		return NULL;
 
 	switch (loader->last_error) {
-		case ELF32_NO_ERROR:
-			return NULL;
-		case ELF32_OUT_OF_MEMORY:
-			return p_strdup ("Out of memory");
-		case ELF32_INVALID_HANDLE:
-			return p_strdup ("Invalid resource handler");
-		case ELF32_NO_MORE_RELOCS:
-			return p_strdup ("No more relocations left");
-		case ELF32_SECTION_NOT_LOADED:
-			return p_strdup ("Section not loaded");
-		case ELF32_UNKNOWN_RELOC:
-			return p_strdup ("Unknown relocation");
-		case ELF32_READ_ERROR:
-			return p_strdup ("Read error");
-		case ELF32_INVALID_SDA_BASE:
-			return p_strdup ("Invalid SDA base");
-		case ELF32_SYMBOL_NOT_FOUND:
-			return p_strdup ("Symbol not found");
-		case ELF32_INVALID_NAME:
-			return p_strdup ("Invalid procedure name");
-		case ELF32_REQUIRED_OBJECT_MISSING:
-			return p_strdup ("Required object is missing");
-		default:
-			return p_strdup ("Unknown error");
+	case ELF32_NO_ERROR:
+		return NULL;
+	case ELF32_OUT_OF_MEMORY:
+		return p_strdup ("Out of memory");
+	case ELF32_INVALID_HANDLE:
+		return p_strdup ("Invalid resource handler");
+	case ELF32_NO_MORE_RELOCS:
+		return p_strdup ("No more relocations left");
+	case ELF32_SECTION_NOT_LOADED:
+		return p_strdup ("Section not loaded");
+	case ELF32_UNKNOWN_RELOC:
+		return p_strdup ("Unknown relocation");
+	case ELF32_READ_ERROR:
+		return p_strdup ("Read error");
+	case ELF32_INVALID_SDA_BASE:
+		return p_strdup ("Invalid SDA base");
+	case ELF32_SYMBOL_NOT_FOUND:
+		return p_strdup ("Symbol not found");
+	case ELF32_INVALID_NAME:
+		return p_strdup ("Invalid procedure name");
+	case ELF32_REQUIRED_OBJECT_MISSING:
+		return p_strdup ("Required object is missing");
+	default:
+		return p_strdup ("Unknown error");
 	}
 }
 
@@ -548,8 +544,8 @@ p_library_loader_is_ref_counted (void)
 void
 p_library_loader_init (void)
 {
-	BPTR		segment_list;
-	Elf32_Handle	elf_handle;
+	BPTR	     segment_list;
+	Elf32_Handle elf_handle;
 
 	if (pp_library_loader_elf_root != NULL)
 		return;
@@ -561,10 +557,7 @@ p_library_loader_init (void)
 		return;
 	}
 
-	if (P_UNLIKELY (IDOS->GetSegListInfoTags (segment_list,
-						  GSLI_ElfHandle,
-						  &elf_handle,
-						  TAG_DONE) != 1)) {
+	if (P_UNLIKELY (IDOS->GetSegListInfoTags (segment_list, GSLI_ElfHandle, &elf_handle, TAG_DONE) != 1)) {
 		P_ERROR ("PLibraryLoader::p_library_loader_init: GetSegListInfoTags() failed");
 		return;
 	}
@@ -597,7 +590,7 @@ p_library_loader_init (void)
 		IExec->DropInterface ((struct Interface *) pp_IElf);
 		IExec->CloseLibrary (pp_lib);
 		pp_IElf = NULL;
-		pp_lib = NULL;
+		pp_lib	= NULL;
 		return;
 	}
 }
@@ -612,7 +605,7 @@ p_library_loader_shutdown (void)
 	IExec->DropInterface ((struct Interface *) pp_IElf);
 	IExec->CloseLibrary (pp_lib);
 
-	pp_IElf                    = NULL;
-	pp_lib                     = NULL;
+	pp_IElf			   = NULL;
+	pp_lib			   = NULL;
 	pp_library_loader_elf_root = NULL;
 }

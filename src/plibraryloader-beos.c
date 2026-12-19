@@ -34,7 +34,7 @@
 typedef image_id plibrary_handle;
 
 struct PLibraryLoader_ {
-	plibrary_handle	handle;
+	plibrary_handle handle;
 	status_t	last_status;
 };
 
@@ -50,8 +50,8 @@ pp_library_loader_clean_handle (plibrary_handle handle)
 P_LIB_API PLibraryLoader *
 p_library_loader_new (const pchar *path)
 {
-	PLibraryLoader	*loader = NULL;
-	plibrary_handle	handle;
+	PLibraryLoader *loader = NULL;
+	plibrary_handle handle;
 
 	if (!p_file_is_exists (path))
 		return NULL;
@@ -67,7 +67,7 @@ p_library_loader_new (const pchar *path)
 		return NULL;
 	}
 
-	loader->handle      = handle;
+	loader->handle	    = handle;
 	loader->last_status = B_OK;
 
 	return loader;
@@ -76,16 +76,14 @@ p_library_loader_new (const pchar *path)
 P_LIB_API PFuncAddr
 p_library_loader_get_symbol (PLibraryLoader *loader, const pchar *sym)
 {
-	ppointer	location = NULL;
-	status_t	status;
+	ppointer location = NULL;
+	status_t status;
 
 	if (P_UNLIKELY (loader == NULL || sym == NULL))
 		return NULL;
 
-	if (P_UNLIKELY ((status = get_image_symbol (loader->handle,
-						    (pchar *) sym,
-						    B_SYMBOL_TYPE_ANY,
-						    &location)) != B_OK)) {
+	if (P_UNLIKELY ((status = get_image_symbol (loader->handle, (pchar *) sym, B_SYMBOL_TYPE_ANY, &location)) !=
+			B_OK)) {
 		P_ERROR ("PLibraryLoader::p_library_loader_get_symbol: get_image_symbol() failed");
 		loader->last_status = status;
 		return NULL;
@@ -114,14 +112,14 @@ p_library_loader_get_last_error (PLibraryLoader *loader)
 		return NULL;
 
 	switch (loader->last_status) {
-		case B_OK:
-			return NULL;
-		case B_BAD_IMAGE_ID:
-			return p_strdup ("Image handler doesn't identify an existing image");
-		case B_BAD_INDEX:
-			return p_strdup ("Invalid symbol index");
-		default:
-			return p_strdup ("Unknown error");
+	case B_OK:
+		return NULL;
+	case B_BAD_IMAGE_ID:
+		return p_strdup ("Image handler doesn't identify an existing image");
+	case B_BAD_INDEX:
+		return p_strdup ("Invalid symbol index");
+	default:
+		return p_strdup ("Unknown error");
 	}
 }
 

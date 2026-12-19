@@ -39,8 +39,8 @@
 #define P_SEM_PRIV_SIZE	(sizeof (psize))
 
 struct PSemaphore_ {
-	struct SignalSemaphore	*sem_shared;
-	pchar			*platform_key;
+	struct SignalSemaphore *sem_shared;
+	pchar		       *platform_key;
 	pboolean		is_owner;
 	PSemaphoreAccessMode	mode;
 };
@@ -48,18 +48,14 @@ struct PSemaphore_ {
 static pboolean pp_semaphore_create_handle (PSemaphore *sem, PError **error);
 
 static pboolean
-pp_semaphore_create_handle (PSemaphore	*sem,
-			    PError	**error)
+pp_semaphore_create_handle (PSemaphore *sem, PError **error)
 {
-	struct SignalSemaphore	*sem_sys;
+	struct SignalSemaphore *sem_sys;
 	psize			name_len;
-	pchar			*name;
+	pchar		       *name;
 
 	if (P_UNLIKELY (sem == NULL || sem->platform_key == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -79,9 +75,12 @@ pp_semaphore_create_handle (PSemaphore	*sem,
 			IExec->FreeVec (((psize *) sem_sys) - 1);
 		}
 
-		sem_sys = (struct SignalSemaphore *) IExec->AllocVecTags (sizeof (struct SignalSemaphore) + P_SEM_PRIV_SIZE,
-									  AVT_Type, MEMF_SHARED,
-									  AVT_ClearWithValue, 0,
+		sem_sys = (struct SignalSemaphore *) IExec->AllocVecTags (sizeof (struct SignalSemaphore) +
+										  P_SEM_PRIV_SIZE,
+									  AVT_Type,
+									  MEMF_SHARED,
+									  AVT_ClearWithValue,
+									  0,
 									  TAG_END);
 
 		if (P_UNLIKELY (sem_sys == NULL)) {
@@ -94,9 +93,7 @@ pp_semaphore_create_handle (PSemaphore	*sem,
 		}
 
 		name_len = strlen (sem->platform_key);
-		name     = (pchar *) IExec->AllocVecTags (name_len + 1,
-							  AVT_ClearWithValue, 0,
-							  TAG_END);
+		name	 = (pchar *) IExec->AllocVecTags (name_len + 1, AVT_ClearWithValue, 0, TAG_END);
 
 		if (P_UNLIKELY (name == NULL)) {
 			IExec->FreeVec (sem_sys);
@@ -114,7 +111,7 @@ pp_semaphore_create_handle (PSemaphore	*sem,
 		sem_sys = (struct SignalSemaphore *) (((psize *) sem_sys) + 1);
 
 		sem_sys->ss_Link.ln_Name = name;
-		sem->sem_shared = sem_sys;
+		sem->sem_shared		 = sem_sys;
 
 		/* Add to system list */
 		IExec->AddSemaphore (sem_sys);
@@ -128,19 +125,13 @@ pp_semaphore_create_handle (PSemaphore	*sem,
 }
 
 P_LIB_API PSemaphore *
-p_semaphore_new (const pchar		*name,
-		 pint			init_val,
-		 PSemaphoreAccessMode	mode,
-		 PError			**error)
+p_semaphore_new (const pchar *name, pint init_val, PSemaphoreAccessMode mode, PError **error)
 {
-	PSemaphore	*ret;
-	pchar		*new_name;
+	PSemaphore *ret;
+	pchar	   *new_name;
 
 	if (P_UNLIKELY (name == NULL || init_val < 0)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -165,7 +156,7 @@ p_semaphore_new (const pchar		*name,
 	strcat (new_name, P_SEM_SUFFIX);
 
 	ret->platform_key = p_ipc_get_platform_key (new_name, FALSE);
-	ret->mode         = mode;
+	ret->mode	  = mode;
 
 	p_free (new_name);
 
@@ -187,14 +178,10 @@ p_semaphore_take_ownership (PSemaphore *sem)
 }
 
 P_LIB_API pboolean
-p_semaphore_acquire (PSemaphore	*sem,
-		     PError	**error)
+p_semaphore_acquire (PSemaphore *sem, PError **error)
 {
 	if (P_UNLIKELY (sem == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -204,14 +191,10 @@ p_semaphore_acquire (PSemaphore	*sem,
 }
 
 P_LIB_API pboolean
-p_semaphore_release (PSemaphore	*sem,
-		     PError	**error)
+p_semaphore_release (PSemaphore *sem, PError **error)
 {
 	if (P_UNLIKELY (sem == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 

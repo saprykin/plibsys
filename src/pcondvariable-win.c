@@ -35,33 +35,33 @@
 
 #include <stdlib.h>
 
-typedef VOID (WINAPI * InitializeConditionVariableFunc) (ppointer cv);
-typedef BOOL (WINAPI * SleepConditionVariableCSFunc)    (ppointer cv, PCRITICAL_SECTION cs, DWORD ms);
-typedef VOID (WINAPI * WakeConditionVariableFunc)       (ppointer cv);
-typedef VOID (WINAPI * WakeAllConditionVariableFunc)    (ppointer cv);
+typedef VOID (WINAPI *InitializeConditionVariableFunc) (ppointer cv);
+typedef BOOL (WINAPI *SleepConditionVariableCSFunc) (ppointer cv, PCRITICAL_SECTION cs, DWORD ms);
+typedef VOID (WINAPI *WakeConditionVariableFunc) (ppointer cv);
+typedef VOID (WINAPI *WakeAllConditionVariableFunc) (ppointer cv);
 
-typedef pboolean (* PWin32CondInit)    (PCondVariable *cond);
-typedef void     (* PWin32CondClose)   (PCondVariable *cond);
-typedef pboolean (* PWin32CondWait)    (PCondVariable *cond, PMutex *mutex);
-typedef pboolean (* PWin32CondSignal)  (PCondVariable *cond);
-typedef pboolean (* PWin32CondBrdcast) (PCondVariable *cond);
+typedef pboolean (*PWin32CondInit) (PCondVariable *cond);
+typedef void	 (*PWin32CondClose) (PCondVariable *cond);
+typedef pboolean (*PWin32CondWait) (PCondVariable *cond, PMutex *mutex);
+typedef pboolean (*PWin32CondSignal) (PCondVariable *cond);
+typedef pboolean (*PWin32CondBrdcast) (PCondVariable *cond);
 
-static PWin32CondInit    pp_cond_variable_init_func    = NULL;
-static PWin32CondClose   pp_cond_variable_close_func   = NULL;
-static PWin32CondWait    pp_cond_variable_wait_func    = NULL;
-static PWin32CondSignal  pp_cond_variable_signal_func  = NULL;
+static PWin32CondInit	 pp_cond_variable_init_func    = NULL;
+static PWin32CondClose	 pp_cond_variable_close_func   = NULL;
+static PWin32CondWait	 pp_cond_variable_wait_func    = NULL;
+static PWin32CondSignal	 pp_cond_variable_signal_func  = NULL;
 static PWin32CondBrdcast pp_cond_variable_brdcast_func = NULL;
 
 typedef struct PCondVariableVistaTable_ {
-	InitializeConditionVariableFunc	cv_init;
+	InitializeConditionVariableFunc cv_init;
 	SleepConditionVariableCSFunc	cv_wait;
 	WakeConditionVariableFunc	cv_wake;
 	WakeAllConditionVariableFunc	cv_brdcast;
 } PCondVariableVistaTable;
 
 typedef struct PCondVariableXP_ {
-	HANDLE	waiters_sema;
-	pint	waiters_count;
+	HANDLE waiters_sema;
+	pint   waiters_count;
 } PCondVariableXP;
 
 struct PCondVariable_ {
@@ -72,14 +72,14 @@ static PCondVariableVistaTable pp_cond_variable_vista_table = {NULL, NULL, NULL,
 
 /* CONDITION_VARIABLE routines */
 static pboolean pp_cond_variable_init_vista (PCondVariable *cond);
-static void pp_cond_variable_close_vista (PCondVariable *cond);
+static void	pp_cond_variable_close_vista (PCondVariable *cond);
 static pboolean pp_cond_variable_wait_vista (PCondVariable *cond, PMutex *mutex);
 static pboolean pp_cond_variable_signal_vista (PCondVariable *cond);
 static pboolean pp_cond_variable_broadcast_vista (PCondVariable *cond);
 
 /* Windows XP emulation routines */
 static pboolean pp_cond_variable_init_xp (PCondVariable *cond);
-static void pp_cond_variable_close_xp (PCondVariable *cond);
+static void	pp_cond_variable_close_xp (PCondVariable *cond);
 static pboolean pp_cond_variable_wait_xp (PCondVariable *cond, PMutex *mutex);
 static pboolean pp_cond_variable_signal_xp (PCondVariable *cond);
 static pboolean pp_cond_variable_broadcast_xp (PCondVariable *cond);
@@ -103,9 +103,7 @@ pp_cond_variable_close_vista (PCondVariable *cond)
 static pboolean
 pp_cond_variable_wait_vista (PCondVariable *cond, PMutex *mutex)
 {
-	return pp_cond_variable_vista_table.cv_wait (cond,
-						     (PCRITICAL_SECTION) mutex,
-						     INFINITE) != 0 ? TRUE : FALSE;
+	return pp_cond_variable_vista_table.cv_wait (cond, (PCRITICAL_SECTION) mutex, INFINITE) != 0 ? TRUE : FALSE;
 }
 
 static pboolean
@@ -161,8 +159,8 @@ pp_cond_variable_close_xp (PCondVariable *cond)
 static pboolean
 pp_cond_variable_wait_xp (PCondVariable *cond, PMutex *mutex)
 {
-	PCondVariableXP	*cv_xp = ((PCondVariableXP *) cond->cv);
-	DWORD		wait;
+	PCondVariableXP *cv_xp = ((PCondVariableXP *) cond->cv);
+	DWORD		 wait;
 
 	p_atomic_int_inc (&cv_xp->waiters_count);
 
@@ -192,8 +190,8 @@ pp_cond_variable_signal_xp (PCondVariable *cond)
 static pboolean
 pp_cond_variable_broadcast_xp (PCondVariable *cond)
 {
-	PCondVariableXP	*cv_xp = ((PCondVariableXP *) cond->cv);
-	pint		waiters;
+	PCondVariableXP *cv_xp = ((PCondVariableXP *) cond->cv);
+	pint		 waiters;
 
 	waiters = p_atomic_int_get (&cv_xp->waiters_count);
 
@@ -235,8 +233,7 @@ p_cond_variable_free (PCondVariable *cond)
 }
 
 P_LIB_API pboolean
-p_cond_variable_wait (PCondVariable	*cond,
-		      PMutex		*mutex)
+p_cond_variable_wait (PCondVariable *cond, PMutex *mutex)
 {
 	if (P_UNLIKELY (cond == NULL || mutex == NULL))
 		return FALSE;
@@ -274,16 +271,16 @@ p_cond_variable_init (void)
 		return;
 	}
 
-	pp_cond_variable_vista_table.cv_init = (InitializeConditionVariableFunc) GetProcAddress (hmodule,
-												 "InitializeConditionVariable");
+	pp_cond_variable_vista_table.cv_init =
+		(InitializeConditionVariableFunc) GetProcAddress (hmodule, "InitializeConditionVariable");
 
 	if (P_LIKELY (pp_cond_variable_vista_table.cv_init != NULL)) {
-		pp_cond_variable_vista_table.cv_wait    = (SleepConditionVariableCSFunc) GetProcAddress (hmodule,
-													 "SleepConditionVariableCS");
-		pp_cond_variable_vista_table.cv_wake    = (WakeConditionVariableFunc) GetProcAddress (hmodule,
-												      "WakeConditionVariable");
-		pp_cond_variable_vista_table.cv_brdcast = (WakeAllConditionVariableFunc) GetProcAddress (hmodule,
-													 "WakeAllConditionVariable");
+		pp_cond_variable_vista_table.cv_wait =
+			(SleepConditionVariableCSFunc) GetProcAddress (hmodule, "SleepConditionVariableCS");
+		pp_cond_variable_vista_table.cv_wake =
+			(WakeConditionVariableFunc) GetProcAddress (hmodule, "WakeConditionVariable");
+		pp_cond_variable_vista_table.cv_brdcast =
+			(WakeAllConditionVariableFunc) GetProcAddress (hmodule, "WakeAllConditionVariable");
 
 		pp_cond_variable_init_func    = pp_cond_variable_init_vista;
 		pp_cond_variable_close_func   = pp_cond_variable_close_vista;

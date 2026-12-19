@@ -31,9 +31,11 @@
 
 P_TEST_MODULE_INIT ();
 
+/* clang-format off */
 static pint alloc_counter   = 0;
 static pint realloc_counter = 0;
 static pint free_counter    = 0;
+/* clang-format on */
 
 extern "C" ppointer pmem_alloc (psize nbytes)
 {
@@ -71,19 +73,19 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (pmain_vtable_test)
 {
-	PMemVTable	vtable;
+	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	p_libsys_init_full (&vtable);
 
-	alloc_counter   = 0;
+	alloc_counter	= 0;
 	realloc_counter = 0;
-	free_counter    = 0;
+	free_counter	= 0;
 
-	pchar *buf = (pchar *) p_malloc0 (10);
+	pchar *buf     = (pchar *) p_malloc0 (10);
 	pchar *new_buf = (pchar *) p_realloc ((ppointer) buf, 20);
 
 	P_TEST_REQUIRE (new_buf != NULL);

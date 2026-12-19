@@ -76,14 +76,16 @@
 P_BEGIN_DECLS
 
 /** Read-write lock opaque data structure. */
+/* clang-format off */
 typedef struct PRWLock_ PRWLock;
+/* clang-format on */
 
 /**
  * @brief Creates a new #PRWLock object.
  * @return Pointer to a newly created #PRWLock object.
  * @since 0.0.1
  */
-P_LIB_API PRWLock *	p_rwlock_new		(void);
+P_LIB_API PRWLock *p_rwlock_new (void);
 
 /**
  * @brief Locks a read-write lock for reading.
@@ -96,7 +98,7 @@ P_LIB_API PRWLock *	p_rwlock_new		(void);
  * Forces the calling thread to sleep until the @a lock becomes available for
  * locking.
  */
-P_LIB_API pboolean	p_rwlock_reader_lock	(PRWLock *lock);
+P_LIB_API pboolean p_rwlock_reader_lock (PRWLock *lock);
 
 /**
  * @brief Tries to lock a read-write lock for reading immediately.
@@ -109,7 +111,7 @@ P_LIB_API pboolean	p_rwlock_reader_lock	(PRWLock *lock);
  * Tries to lock the @a lock and returns immediately if it is not available for
  * locking.
  */
-P_LIB_API pboolean	p_rwlock_reader_trylock	(PRWLock *lock);
+P_LIB_API pboolean p_rwlock_reader_trylock (PRWLock *lock);
 
 /**
  * @brief Releases a locked for reading read-write lock.
@@ -126,7 +128,7 @@ P_LIB_API pboolean	p_rwlock_reader_trylock	(PRWLock *lock);
  * It's implementation dependent whether only the same thread can lock and
  * unlock the same read-write lock.
  */
-P_LIB_API pboolean	p_rwlock_reader_unlock	(PRWLock *lock);
+P_LIB_API pboolean p_rwlock_reader_unlock (PRWLock *lock);
 
 /**
  * @brief Locks a read-write lock for writing.
@@ -139,7 +141,7 @@ P_LIB_API pboolean	p_rwlock_reader_unlock	(PRWLock *lock);
  * Forces the calling thread to sleep until the @a lock becomes available for
  * locking.
  */
-P_LIB_API pboolean	p_rwlock_writer_lock	(PRWLock *lock);
+P_LIB_API pboolean p_rwlock_writer_lock (PRWLock *lock);
 
 /**
  * @brief Tries to lock a read-write lock immediately.
@@ -152,7 +154,7 @@ P_LIB_API pboolean	p_rwlock_writer_lock	(PRWLock *lock);
  * Tries to lock the @a lock and returns immediately if it is not available for
  * locking.
  */
-P_LIB_API pboolean	p_rwlock_writer_trylock	(PRWLock *lock);
+P_LIB_API pboolean p_rwlock_writer_trylock (PRWLock *lock);
 
 /**
  * @brief Releases a locked for writing read-write lock.
@@ -169,7 +171,7 @@ P_LIB_API pboolean	p_rwlock_writer_trylock	(PRWLock *lock);
  * It's implementation dependent whether only the same thread can lock and
  * unlock the same read-write lock.
  */
-P_LIB_API pboolean	p_rwlock_writer_unlock	(PRWLock *lock);
+P_LIB_API pboolean p_rwlock_writer_unlock (PRWLock *lock);
 
 /**
  * @brief Frees a #PRWLock object.
@@ -178,7 +180,7 @@ P_LIB_API pboolean	p_rwlock_writer_unlock	(PRWLock *lock);
  * @warning It doesn't unlock the @a lock before freeing memory, so you should
  * do it manually.
  */
-P_LIB_API void		p_rwlock_free		(PRWLock *lock);
+P_LIB_API void	   p_rwlock_free (PRWLock *lock);
 
 P_END_DECLS
 

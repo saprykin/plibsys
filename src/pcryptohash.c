@@ -43,22 +43,21 @@
 	ctx->free = (void (*) (void *)) p_crypto_hash_##type##_free;
 
 struct PCryptoHash_ {
-	PCryptoHashType	type;
+	PCryptoHashType type;
 	ppointer	context;
 	puint		hash_len;
 	pboolean	closed;
-	ppointer	(*create)	(void);
-	void		(*update)	(void *hash, const puchar *data, psize len);
-	void		(*finish)	(void *hash);
-	const puchar *	(*digest)	(void *hash);
-	void		(*reset)	(void *hash);
-	void		(*free)		(void *hash);
+	ppointer	(*create) (void);
+	void		(*update) (void *hash, const puchar *data, psize len);
+	void		(*finish) (void *hash);
+	const puchar   *(*digest) (void *hash);
+	void		(*reset) (void *hash);
+	void		(*free) (void *hash);
 };
 
-static pchar pp_crypto_hash_hex_str[]= "0123456789abcdef";
+static pchar pp_crypto_hash_hex_str[] = "0123456789abcdef";
 
-static void
-pp_crypto_hash_digest_to_hex (const puchar *digest, puint len, pchar *out);
+static void pp_crypto_hash_digest_to_hex (const puchar *digest, puint len, pchar *out);
 
 static void
 pp_crypto_hash_digest_to_hex (const puchar *digest, puint len, pchar *out)
@@ -66,8 +65,8 @@ pp_crypto_hash_digest_to_hex (const puchar *digest, puint len, pchar *out)
 	puint i;
 
 	for (i = 0; i < len; ++i) {
-		*(out + (i << 1)    ) = pp_crypto_hash_hex_str[(digest[i] >> 4) & 0x0F];
-		*(out + (i << 1) + 1) = pp_crypto_hash_hex_str[(digest[i]     ) & 0x0F];
+		*(out + (i << 1))     = pp_crypto_hash_hex_str[(digest[i] >> 4) & 0x0F];
+		*(out + (i << 1) + 1) = pp_crypto_hash_hex_str[(digest[i]) & 0x0F];
 	}
 }
 
@@ -76,8 +75,7 @@ p_crypto_hash_new (PCryptoHashType type)
 {
 	PCryptoHash *ret;
 
-	if (P_UNLIKELY (!((int) type >= (int) P_CRYPTO_HASH_TYPE_MD5 &&
-			  (int) type <= (int) P_CRYPTO_HASH_TYPE_GOST)))
+	if (P_UNLIKELY (!((int) type >= (int) P_CRYPTO_HASH_TYPE_MD5 && (int) type <= (int) P_CRYPTO_HASH_TYPE_GOST)))
 		return NULL;
 
 	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PCryptoHash))) == NULL)) {
@@ -168,8 +166,8 @@ p_crypto_hash_reset (PCryptoHash *hash)
 P_LIB_API pchar *
 p_crypto_hash_get_string (PCryptoHash *hash)
 {
-	pchar		*ret;
-	const puchar	*digest;
+	pchar	     *ret;
+	const puchar *digest;
 
 	if (P_UNLIKELY (hash == NULL))
 		return NULL;

@@ -69,7 +69,7 @@ P_BEGIN_DECLS
  * This call acts as a full compiler and hardware memory barrier (before the
  * get).
  */
-P_LIB_API pint		p_atomic_int_get			(const volatile pint	*atomic);
+P_LIB_API pint	   p_atomic_int_get (const volatile pint *atomic);
 
 /**
  * @brief Sets #pint value to @a atomic.
@@ -80,8 +80,7 @@ P_LIB_API pint		p_atomic_int_get			(const volatile pint	*atomic);
  * This call acts as a full compiler and hardware memory barrier (after the
  * set).
  */
-P_LIB_API void		p_atomic_int_set			(volatile pint		*atomic,
-								 pint			val);
+P_LIB_API void	   p_atomic_int_set (volatile pint *atomic, pint val);
 
 /**
  * @brief Increments #pint value from @a atomic by 1.
@@ -92,7 +91,7 @@ P_LIB_API void		p_atomic_int_set			(volatile pint		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API void		p_atomic_int_inc			(volatile pint		*atomic);
+P_LIB_API void	   p_atomic_int_inc (volatile pint *atomic);
 
 /**
  * @brief Decrements #pint value from @a atomic by 1 and tests the result for
@@ -106,7 +105,7 @@ P_LIB_API void		p_atomic_int_inc			(volatile pint		*atomic);
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API pboolean	p_atomic_int_dec_and_test		(volatile pint		*atomic);
+P_LIB_API pboolean p_atomic_int_dec_and_test (volatile pint *atomic);
 
 /**
  * @brief Compares @a oldval with the value pointed to by @a atomic and if
@@ -124,9 +123,7 @@ P_LIB_API pboolean	p_atomic_int_dec_and_test		(volatile pint		*atomic);
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API pboolean	p_atomic_int_compare_and_exchange	(volatile pint		*atomic,
-								 pint			oldval,
-								 pint			newval);
+P_LIB_API pboolean p_atomic_int_compare_and_exchange (volatile pint *atomic, pint oldval, pint newval);
 
 /**
  * @brief Atomically adds #pint value to @a atomic value.
@@ -140,8 +137,7 @@ P_LIB_API pboolean	p_atomic_int_compare_and_exchange	(volatile pint		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API pint		p_atomic_int_add			(volatile pint		*atomic,
-								 pint			val);
+P_LIB_API pint	   p_atomic_int_add (volatile pint *atomic, pint val);
 
 /**
  * @brief Atomically performs the bitwise 'and' operation of @a atomic value
@@ -156,8 +152,7 @@ P_LIB_API pint		p_atomic_int_add			(volatile pint		*atomic,
  * Think of this operation as an atomic version of
  * `{ tmp = *atomic; *atomic &= val; return tmp; }`.
  */
-P_LIB_API puint		p_atomic_int_and			(volatile puint		*atomic,
-								 puint			val);
+P_LIB_API puint	   p_atomic_int_and (volatile puint *atomic, puint val);
 
 /**
  * @brief Atomically performs the bitwise 'or' operation of @a atomic value
@@ -172,8 +167,7 @@ P_LIB_API puint		p_atomic_int_and			(volatile puint		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API puint		p_atomic_int_or				(volatile puint		*atomic,
-								 puint			val);
+P_LIB_API puint	   p_atomic_int_or (volatile puint *atomic, puint val);
 
 /**
  * @brief Atomically performs the bitwise 'xor' operation of @a atomic value
@@ -188,8 +182,7 @@ P_LIB_API puint		p_atomic_int_or				(volatile puint		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API puint		p_atomic_int_xor			(volatile puint		*atomic,
-								 puint			val);
+P_LIB_API puint	   p_atomic_int_xor (volatile puint *atomic, puint val);
 
 /**
  * @brief Gets @ref ppointer "ppointer-sized" value from @a atomic.
@@ -199,7 +192,7 @@ P_LIB_API puint		p_atomic_int_xor			(volatile puint		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier (before the get).
  */
-P_LIB_API ppointer	p_atomic_pointer_get			(const volatile void	*atomic);
+P_LIB_API ppointer p_atomic_pointer_get (const volatile void *atomic);
 
 /**
  * @brief Sets @a val to @ref ppointer "ppointer-sized" @a atomic.
@@ -209,8 +202,7 @@ P_LIB_API ppointer	p_atomic_pointer_get			(const volatile void	*atomic);
  *
  * This call acts as a full compiler and hardware memory barrier (after the set).
  */
-P_LIB_API void		p_atomic_pointer_set			(volatile void		*atomic,
-								 ppointer		val);
+P_LIB_API void	   p_atomic_pointer_set (volatile void *atomic, ppointer val);
 
 /**
  * @brief Compares @a oldval with the value pointed to by @a atomic and if
@@ -228,9 +220,7 @@ P_LIB_API void		p_atomic_pointer_set			(volatile void		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API pboolean	p_atomic_pointer_compare_and_exchange	(volatile void		*atomic,
-								 ppointer 		oldval,
-								 ppointer		newval);
+P_LIB_API pboolean p_atomic_pointer_compare_and_exchange (volatile void *atomic, ppointer oldval, ppointer newval);
 
 /**
  * @brief Atomically adds @ref ppointer "ppointer-sized" value to @a atomic value.
@@ -244,8 +234,7 @@ P_LIB_API pboolean	p_atomic_pointer_compare_and_exchange	(volatile void		*atomic
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API pssize	p_atomic_pointer_add			(volatile void		*atomic,
-								 pssize			val);
+P_LIB_API pssize   p_atomic_pointer_add (volatile void *atomic, pssize val);
 
 /**
  * @brief Atomically performs the bitwise 'and' operation of @ref ppointer "ppointer-sized"
@@ -260,8 +249,7 @@ P_LIB_API pssize	p_atomic_pointer_add			(volatile void		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API psize		p_atomic_pointer_and			(volatile void		*atomic,
-								 psize			val);
+P_LIB_API psize	   p_atomic_pointer_and (volatile void *atomic, psize val);
 
 /**
  * @brief Atomically performs the bitwise 'or' operation of @ref ppointer "ppointer-sized"
@@ -276,8 +264,7 @@ P_LIB_API psize		p_atomic_pointer_and			(volatile void		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API psize		p_atomic_pointer_or			(volatile void		*atomic,
-								 psize			val);
+P_LIB_API psize	   p_atomic_pointer_or (volatile void *atomic, psize val);
 
 /**
  * @brief Atomically performs the bitwise 'xor' operation of @ref ppointer "ppointer-sized"
@@ -292,8 +279,7 @@ P_LIB_API psize		p_atomic_pointer_or			(volatile void		*atomic,
  *
  * This call acts as a full compiler and hardware memory barrier.
  */
-P_LIB_API psize		p_atomic_pointer_xor			(volatile void		*atomic,
-								 psize			val);
+P_LIB_API psize	   p_atomic_pointer_xor (volatile void *atomic, psize val);
 
 /**
  * @brief Checks whether atomic operations are lock-free.
@@ -303,7 +289,7 @@ P_LIB_API psize		p_atomic_pointer_xor			(volatile void		*atomic,
  * Some underlying atomic model implementations may not support lock-free
  * operations depending on hardware or software.
  */
-P_LIB_API pboolean	p_atomic_is_lock_free			(void);
+P_LIB_API pboolean p_atomic_is_lock_free (void);
 
 P_END_DECLS
 

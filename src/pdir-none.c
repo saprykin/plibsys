@@ -28,49 +28,36 @@
 #include <stdlib.h>
 
 struct PDir_ {
-	pint	hdl;
+	pint hdl;
 };
 
 P_LIB_API PDir *
-p_dir_new (const pchar	*path,
-	   PError	**error)
+p_dir_new (const pchar *path, PError **error)
 {
 	P_UNUSED (path);
 
-	p_error_set_error_p (error,
-			     (pint) P_ERROR_IO_NOT_IMPLEMENTED,
-			     0,
-			     "No directory implementation");
+	p_error_set_error_p (error, (pint) P_ERROR_IO_NOT_IMPLEMENTED, 0, "No directory implementation");
 
 	return NULL;
 }
 
 P_LIB_API pboolean
-p_dir_create (const pchar	*path,
-	      pint		mode,
-	      PError		**error)
+p_dir_create (const pchar *path, pint mode, PError **error)
 {
 	P_UNUSED (path);
 	P_UNUSED (mode);
 
-	p_error_set_error_p (error,
-			     (pint) P_ERROR_IO_NOT_IMPLEMENTED,
-			     0,
-			     "No directory implementation");
+	p_error_set_error_p (error, (pint) P_ERROR_IO_NOT_IMPLEMENTED, 0, "No directory implementation");
 
 	return FALSE;
 }
 
 P_LIB_API pboolean
-p_dir_remove (const pchar	*path,
-	      PError		**error)
+p_dir_remove (const pchar *path, PError **error)
 {
 	P_UNUSED (path);
 
-	p_error_set_error_p (error,
-			     (pint) P_ERROR_IO_NOT_IMPLEMENTED,
-			     0,
-			     "No directory implementation");
+	p_error_set_error_p (error, (pint) P_ERROR_IO_NOT_IMPLEMENTED, 0, "No directory implementation");
 
 	return FALSE;
 }
@@ -90,29 +77,21 @@ p_dir_get_path (const PDir *dir)
 }
 
 P_LIB_API PDirEntry *
-p_dir_get_next_entry (PDir	*dir,
-		      PError	**error)
+p_dir_get_next_entry (PDir *dir, PError **error)
 {
 	P_UNUSED (dir);
 
-	p_error_set_error_p (error,
-			     (pint) P_ERROR_IO_NOT_IMPLEMENTED,
-			     0,
-			     "No directory implementation");
+	p_error_set_error_p (error, (pint) P_ERROR_IO_NOT_IMPLEMENTED, 0, "No directory implementation");
 
 	return NULL;
 }
 
 P_LIB_API pboolean
-p_dir_rewind (PDir	*dir,
-	      PError	**error)
+p_dir_rewind (PDir *dir, PError **error)
 {
 	P_UNUSED (dir);
 
-	p_error_set_error_p (error,
-			     (pint) P_ERROR_IO_NOT_IMPLEMENTED,
-			     0,
-			     "No directory implementation");
+	p_error_set_error_p (error, (pint) P_ERROR_IO_NOT_IMPLEMENTED, 0, "No directory implementation");
 
 	return FALSE;
 }

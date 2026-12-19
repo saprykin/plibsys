@@ -39,7 +39,7 @@ P_TEST_CASE_BEGIN (pfile_general_test)
 	P_TEST_CHECK (p_file_remove (NULL, NULL) == FALSE);
 
 	P_TEST_CHECK (p_file_is_exists (PFILE_TEST_FILE) == FALSE);
-	P_TEST_CHECK (p_file_remove ("." P_DIR_SEPARATOR" pfile_test_file_remove.txt", NULL) == FALSE);
+	P_TEST_CHECK (p_file_remove ("." P_DIR_SEPARATOR " pfile_test_file_remove.txt", NULL) == FALSE);
 
 	FILE *file = fopen (PFILE_TEST_FILE, "w");
 	P_TEST_REQUIRE (file != NULL);

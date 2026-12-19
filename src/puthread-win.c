@@ -35,26 +35,26 @@
 
 #include <process.h>
 
-typedef HRESULT (WINAPI * PWin32SetThreadDescription) (HANDLE hThread, PCWSTR lpThreadDescription);
+typedef HRESULT (WINAPI *PWin32SetThreadDescription) (HANDLE hThread, PCWSTR lpThreadDescription);
 typedef HANDLE puthread_hdl;
 
 struct PUThread_ {
-	PUThreadBase		base;
-	puthread_hdl		hdl;
-	PUThreadFunc		proxy;
+	PUThreadBase base;
+	puthread_hdl hdl;
+	PUThreadFunc proxy;
 };
 
 struct PUThreadKey_ {
-	DWORD			key_idx;
-	PDestroyFunc		free_func;
+	DWORD	     key_idx;
+	PDestroyFunc free_func;
 };
 
 typedef struct PUThreadDestructor_ PUThreadDestructor;
 
 struct PUThreadDestructor_ {
-	DWORD			key_idx;
-	PDestroyFunc		free_func;
-	PUThreadDestructor	*next;
+	DWORD		    key_idx;
+	PDestroyFunc	    free_func;
+	PUThreadDestructor *next;
 };
 
 /*
@@ -65,12 +65,11 @@ struct PUThreadDestructor_ {
 const DWORD MS_VC_THREAD_NAME_EXCEPTION = 0x406D1388;
 
 #pragma pack(push, 8)
-typedef struct tagTHREADNAME_INFO
-{
-	DWORD  dwType;     /* Must be 0x1000.                        */
-	LPCSTR szName;     /* Pointer to name (in user addr space).  */
+typedef struct tagTHREADNAME_INFO {
+	DWORD  dwType;	   /* Must be 0x1000.                        */
+	LPCSTR szName;	   /* Pointer to name (in user addr space).  */
 	DWORD  dwThreadID; /* Thread ID (-1 = caller thread).        */
-	DWORD  dwFlags;    /* Reserved for future use, must be zero. */
+	DWORD  dwFlags;	   /* Reserved for future use, must be zero. */
 } THREADNAME_INFO;
 #pragma pack(pop)
 
@@ -90,11 +89,13 @@ pp_uthread_set_thread_name_veh (PEXCEPTION_POINTERS except_info)
 
 /* Rest of definitions */
 
-static PWin32SetThreadDescription     pp_uthread_set_descr_func  = NULL;
-static PUThreadDestructor * volatile  pp_uthread_tls_destructors = NULL;
-static PMutex                        *pp_uthread_tls_mutex       = NULL;
+/* clang-format off */
+static PWin32SetThreadDescription   pp_uthread_set_descr_func  = NULL;
+static PUThreadDestructor *volatile pp_uthread_tls_destructors = NULL;
+static PMutex *			    pp_uthread_tls_mutex       = NULL;
+/* clang-format on */
 
-static DWORD pp_uthread_get_tls_key (PUThreadKey *key);
+static DWORD	       pp_uthread_get_tls_key (PUThreadKey *key);
 static puint __stdcall pp_uthread_win32_proxy (ppointer data);
 
 static DWORD
@@ -131,16 +132,18 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 				return TLS_OUT_OF_INDEXES;
 			}
 
-			destr->key_idx   = tls_key;
+			destr->key_idx	 = tls_key;
 			destr->free_func = key->free_func;
-			destr->next      = pp_uthread_tls_destructors;
+			destr->next	 = pp_uthread_tls_destructors;
 
 			/* At the same time thread exit could be performed at there is no
 			 * lock for the global destructor list */
-			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange ((PVOID volatile *) &pp_uthread_tls_destructors,
-									       (PVOID) destr->next,
-									       (PVOID) destr) == FALSE)) {
-				P_ERROR ("PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
+			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange (
+						(PVOID volatile *) &pp_uthread_tls_destructors,
+						(PVOID) destr->next,
+						(PVOID) destr) == FALSE)) {
+				P_ERROR (
+					"PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
 
 				if (P_UNLIKELY (TlsFree (tls_key) == 0))
 					P_ERROR ("PUThread::pp_uthread_get_tls_key: TlsFree() failed(2)");
@@ -182,7 +185,8 @@ p_uthread_win32_thread_detach (void)
 
 		was_called = FALSE;
 
-		destr = (PUThreadDestructor *) p_atomic_pointer_get ((const PVOID volatile *) &pp_uthread_tls_destructors);
+		destr = (PUThreadDestructor *) p_atomic_pointer_get (
+			(const PVOID volatile *) &pp_uthread_tls_destructors);
 
 		while (destr != NULL) {
 			ppointer value;
@@ -258,10 +262,7 @@ p_uthread_shutdown_internal (void)
 }
 
 PUThread *
-p_uthread_create_internal (PUThreadFunc		func,
-			   pboolean		joinable,
-			   PUThreadPriority	prio,
-			   psize		stack_size)
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size)
 {
 	PUThread *ret;
 
@@ -312,10 +313,10 @@ p_uthread_wait_internal (PUThread *thread)
 void
 p_uthread_set_name_internal (PUThread *thread)
 {
-	wchar_t		*thr_wname = NULL;
-	psize		namelen    = 0;
+	wchar_t	       *thr_wname = NULL;
+	psize		namelen	  = 0;
 	HRESULT		hres;
-	THREADNAME_INFO	thr_info;
+	THREADNAME_INFO thr_info;
 
 	if (pp_uthread_set_descr_func != NULL) {
 		namelen = strlen (thread->base.name);
@@ -340,21 +341,21 @@ p_uthread_set_name_internal (PUThread *thread)
 	if (!IsDebuggerPresent ())
 		return;
 
-	thr_info.dwType     = 0x1000;
-	thr_info.szName     = thread->base.name;
+	thr_info.dwType	    = 0x1000;
+	thr_info.szName	    = thread->base.name;
 	thr_info.dwThreadID = -1;
 	thr_info.dwFlags    = 0;
 
 #ifdef P_CC_MSVC
 #  pragma warning(push)
-#  pragma warning(disable: 6320 6322)
+#  pragma warning(disable : 6320 6322)
 	__try {
 		RaiseException (MS_VC_THREAD_NAME_EXCEPTION,
 				0,
 				sizeof (thr_info) / sizeof (ULONG_PTR),
 				(ULONG_PTR *) &thr_info);
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
 	}
-	__except (EXCEPTION_EXECUTE_HANDLER) {}
 #  pragma warning(pop)
 #else
 	if (pp_uthread_name_veh_handle != NULL)
@@ -379,8 +380,7 @@ p_uthread_yield (void)
 }
 
 P_LIB_API pboolean
-p_uthread_set_priority (PUThread		*thread,
-			PUThreadPriority	prio)
+p_uthread_set_priority (PUThread *thread, PUThreadPriority prio)
 {
 	pint native_prio;
 
@@ -470,8 +470,7 @@ p_uthread_get_local (PUThreadKey *key)
 }
 
 P_LIB_API void
-p_uthread_set_local (PUThreadKey	*key,
-		     ppointer		value)
+p_uthread_set_local (PUThreadKey *key, ppointer value)
 {
 	DWORD tls_idx;
 
@@ -487,11 +486,10 @@ p_uthread_set_local (PUThreadKey	*key,
 }
 
 P_LIB_API void
-p_uthread_replace_local	(PUThreadKey	*key,
-			 ppointer	value)
+p_uthread_replace_local (PUThreadKey *key, ppointer value)
 {
-	DWORD		tls_idx;
-	ppointer	old_value;
+	DWORD	 tls_idx;
+	ppointer old_value;
 
 	if (P_UNLIKELY (key == NULL))
 		return;

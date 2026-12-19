@@ -37,25 +37,25 @@
 #include <plibsys.h>
 
 #if defined (P_CC_MSVC)
-#  pragma warning (push)
-#  pragma warning (disable : 4723)
+#  pragma warning(push)
+#  pragma warning(disable : 4723)
 #elif defined (P_CC_BORLAND)
 #  pragma option -w-8008
 #  pragma option -w-8066
 #elif defined (P_CC_WATCOM)
-#  pragma disable_message (13)
-#  pragma disable_message (367)
-#  pragma disable_message (368)
+#  pragma disable_message(13)
+#  pragma disable_message(367)
+#  pragma disable_message(368)
 #endif
 
 inline double p_test_safe_division (double f1, double f2)
 {
 	return (f2 < 1.0 && f1 > f2 * P_MAXDOUBLE) ? P_MAXDOUBLE :
-	        (((f2 > 1.0 && f1 < f2 * P_MINDOUBLE) || f1 == 0) ? 0 : f1 / f2);
+						     (((f2 > 1.0 && f1 < f2 * P_MINDOUBLE) || f1 == 0) ? 0 : f1 / f2);
 }
 
 #ifdef P_CC_MSVC
-#  pragma warning (pop)
+#  pragma warning(pop)
 #endif
 
 #define P_TEST_MODULE_FAIL_COUNTER p_test_module_fail_counter

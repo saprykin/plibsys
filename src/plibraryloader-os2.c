@@ -36,7 +36,7 @@
 typedef HMODULE plibrary_handle;
 
 struct PLibraryLoader_ {
-	plibrary_handle	handle;
+	plibrary_handle handle;
 	APIRET		last_error;
 };
 
@@ -57,19 +57,16 @@ pp_library_loader_clean_handle (plibrary_handle handle)
 P_LIB_API PLibraryLoader *
 p_library_loader_new (const pchar *path)
 {
-	PLibraryLoader	*loader = NULL;
-	plibrary_handle	handle  = NULLHANDLE;
+	PLibraryLoader *loader = NULL;
+	plibrary_handle handle = NULLHANDLE;
 	UCHAR		load_err[256];
 	APIRET		ulrc;
-
 
 	if (!p_file_is_exists (path))
 		return NULL;
 
-	while ((ulrc = DosLoadModule ((PSZ) load_err,
-				      sizeof (load_err),
-				      (PSZ) path,
-				      (PHMODULE) &handle)) == ERROR_INTERRUPT)
+	while ((ulrc = DosLoadModule ((PSZ) load_err, sizeof (load_err), (PSZ) path, (PHMODULE) &handle)) ==
+	       ERROR_INTERRUPT)
 		;
 
 	if (P_UNLIKELY (ulrc != NO_ERROR)) {
@@ -83,7 +80,7 @@ p_library_loader_new (const pchar *path)
 		return NULL;
 	}
 
-	loader->handle     = handle;
+	loader->handle	   = handle;
 	loader->last_error = NO_ERROR;
 
 	return loader;
@@ -92,8 +89,8 @@ p_library_loader_new (const pchar *path)
 P_LIB_API PFuncAddr
 p_library_loader_get_symbol (PLibraryLoader *loader, const pchar *sym)
 {
-	PFN	func_addr = NULL;
-	APIRET	ulrc;
+	PFN    func_addr = NULL;
+	APIRET ulrc;
 
 	if (P_UNLIKELY (loader == NULL || sym == NULL || loader->handle == NULL))
 		return NULL;
@@ -127,14 +124,14 @@ p_library_loader_get_last_error (PLibraryLoader *loader)
 		return NULL;
 
 	switch (loader->last_error) {
-		case NO_ERROR:
-			return NULL;
-		case ERROR_INVALID_HANDLE:
-			return p_strdup ("Invalid resource handler");
-		case ERROR_INVALID_NAME:
-			return p_strdup ("Invalid procedure name");
-		default:
-			return p_strdup ("Unknown error");
+	case NO_ERROR:
+		return NULL;
+	case ERROR_INVALID_HANDLE:
+		return p_strdup ("Invalid resource handler");
+	case ERROR_INVALID_NAME:
+		return p_strdup ("Invalid procedure name");
+	default:
+		return p_strdup ("Unknown error");
 	}
 }
 

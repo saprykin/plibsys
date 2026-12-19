@@ -52,8 +52,8 @@ P_TEST_CASE_BEGIN (ptimeprofiler_nomem_test)
 
 	PMemVTable vtable;
 
-	vtable.f_free    = pmem_free;
-	vtable.f_malloc  = pmem_alloc;
+	vtable.f_free	 = pmem_free;
+	vtable.f_malloc	 = pmem_alloc;
 	vtable.f_realloc = pmem_realloc;
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
@@ -80,9 +80,9 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (ptimeprofiler_general_test)
 {
-	PTimeProfiler	*profiler = NULL;
-	puint64		prev_val;
-	puint64		val;
+	PTimeProfiler *profiler = NULL;
+	puint64	       prev_val;
+	puint64	       val;
 
 	p_libsys_init ();
 

@@ -40,25 +40,25 @@
 typedef thread_id puthread_hdl;
 
 struct PUThread_ {
-	PUThreadBase	base;
-	puthread_hdl	hdl;
-	PUThreadFunc	proxy;
+	PUThreadBase base;
+	puthread_hdl hdl;
+	PUThreadFunc proxy;
 };
 
 struct PUThreadKey_ {
-	pint		key;
-	PDestroyFunc	free_func;
+	pint	     key;
+	PDestroyFunc free_func;
 };
 
 typedef struct PUThreadDestructor_ PUThreadDestructor;
 
 struct PUThreadDestructor_ {
-	pint			key_idx;
-	PDestroyFunc		free_func;
-	PUThreadDestructor	*next;
+	pint		    key_idx;
+	PDestroyFunc	    free_func;
+	PUThreadDestructor *next;
 };
 
-static PUThreadDestructor * volatile pp_uthread_tls_destructors = NULL;
+static PUThreadDestructor *volatile pp_uthread_tls_destructors = NULL;
 
 static PMutex *pp_uthread_tls_mutex = NULL;
 
@@ -71,33 +71,32 @@ static pint
 pp_uthread_get_beos_priority (PUThreadPriority prio)
 {
 	switch (prio) {
-		case P_UTHREAD_PRIORITY_INHERIT:
-		{
-			thread_info thr_info;
-			
-			memset (&thr_info, 0, sizeof (thr_info));
+	case P_UTHREAD_PRIORITY_INHERIT: {
+		thread_info thr_info;
 
-			if (P_UNLIKELY (get_thread_info (find_thread (NULL), &thr_info) != B_OK)) {
-				P_WARNING ("PUThread::pp_uthread_get_beos_priority: failed to get thread info");
-				return B_NORMAL_PRIORITY;
-			} else
-				return thr_info.priority;
-		}
+		memset (&thr_info, 0, sizeof (thr_info));
 
-		case P_UTHREAD_PRIORITY_IDLE:
-			return B_LOW_PRIORITY;
-		case P_UTHREAD_PRIORITY_LOWEST:
-			return B_NORMAL_PRIORITY / 4;
-		case P_UTHREAD_PRIORITY_LOW:
-			return B_NORMAL_PRIORITY / 2;
-		case P_UTHREAD_PRIORITY_NORMAL:
+		if (P_UNLIKELY (get_thread_info (find_thread (NULL), &thr_info) != B_OK)) {
+			P_WARNING ("PUThread::pp_uthread_get_beos_priority: failed to get thread info");
 			return B_NORMAL_PRIORITY;
-		case P_UTHREAD_PRIORITY_HIGH:
-			return B_DISPLAY_PRIORITY;
-		case P_UTHREAD_PRIORITY_HIGHEST:
-			return B_URGENT_DISPLAY_PRIORITY;
-		case P_UTHREAD_PRIORITY_TIMECRITICAL:
-			return B_REAL_TIME_PRIORITY;
+		} else
+			return thr_info.priority;
+	}
+
+	case P_UTHREAD_PRIORITY_IDLE:
+		return B_LOW_PRIORITY;
+	case P_UTHREAD_PRIORITY_LOWEST:
+		return B_NORMAL_PRIORITY / 4;
+	case P_UTHREAD_PRIORITY_LOW:
+		return B_NORMAL_PRIORITY / 2;
+	case P_UTHREAD_PRIORITY_NORMAL:
+		return B_NORMAL_PRIORITY;
+	case P_UTHREAD_PRIORITY_HIGH:
+		return B_DISPLAY_PRIORITY;
+	case P_UTHREAD_PRIORITY_HIGHEST:
+		return B_URGENT_DISPLAY_PRIORITY;
+	case P_UTHREAD_PRIORITY_TIMECRITICAL:
+		return B_REAL_TIME_PRIORITY;
 	}
 }
 
@@ -134,16 +133,18 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 		}
 
 		if (destr != NULL) {
-			destr->key_idx   = thread_key;
+			destr->key_idx	 = thread_key;
 			destr->free_func = key->free_func;
-			destr->next      = pp_uthread_tls_destructors;
+			destr->next	 = pp_uthread_tls_destructors;
 
 			/* At the same time thread exit could be performed at there is no
 			 * lock for the global destructor list */
-			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange ((void * volatile *) &pp_uthread_tls_destructors,
-									       (void *) destr->next,
-									       (void *) destr) == FALSE)) {
-				P_ERROR ("PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
+			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange (
+						(void *volatile *) &pp_uthread_tls_destructors,
+						(void *) destr->next,
+						(void *) destr) == FALSE)) {
+				P_ERROR (
+					"PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
 				p_free (destr);
 				p_mutex_unlock (pp_uthread_tls_mutex);
 				return -1;
@@ -158,7 +159,7 @@ pp_uthread_get_tls_key (PUThreadKey *key)
 	return thread_key;
 }
 
-static void 
+static void
 pp_uthread_clean_destructors (void)
 {
 	pboolean was_called;
@@ -168,7 +169,8 @@ pp_uthread_clean_destructors (void)
 
 		was_called = FALSE;
 
-		destr = (PUThreadDestructor *) p_atomic_pointer_get ((const void * volatile *) &pp_uthread_tls_destructors);
+		destr = (PUThreadDestructor *) p_atomic_pointer_get (
+			(const void *volatile *) &pp_uthread_tls_destructors);
 
 		while (destr != NULL) {
 			ppointer value;
@@ -236,10 +238,7 @@ p_uthread_win32_thread_detach (void)
 }
 
 PUThread *
-p_uthread_create_internal (PUThreadFunc		func,
-			   pboolean		joinable,
-			   PUThreadPriority	prio,
-			   psize		stack_size)
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size)
 {
 	PUThread *ret;
 
@@ -268,7 +267,7 @@ p_uthread_create_internal (PUThreadFunc		func,
 	}
 
 	ret->base.joinable = joinable;
-	ret->base.prio     = prio;
+	ret->base.prio	   = prio;
 
 	return ret;
 }
@@ -291,13 +290,13 @@ p_uthread_wait_internal (PUThread *thread)
 void
 p_uthread_set_name_internal (PUThread *thread)
 {
-	pchar    *thr_name   = NULL;
-	psize    namelen     = 0;
-	pint     res         = 0;
-	pboolean is_alloc    = FALSE;
+	pchar	*thr_name = NULL;
+	psize	 namelen  = 0;
+	pint	 res	  = 0;
+	pboolean is_alloc = FALSE;
 
 	thr_name = thread->base.name;
-	namelen  = strlen (thr_name);
+	namelen	 = strlen (thr_name);
 
 	if (namelen > B_OS_NAME_LENGTH - 1) {
 		if (P_UNLIKELY ((thr_name = p_malloc0 (namelen + 1)) == NULL)) {
@@ -330,8 +329,7 @@ p_uthread_yield (void)
 }
 
 P_LIB_API pboolean
-p_uthread_set_priority (PUThread		*thread,
-			PUThreadPriority	prio)
+p_uthread_set_priority (PUThread *thread, PUThreadPriority prio)
 {
 	if (P_UNLIKELY (thread == NULL))
 		return FALSE;
@@ -394,26 +392,24 @@ p_uthread_get_local (PUThreadKey *key)
 }
 
 P_LIB_API void
-p_uthread_set_local (PUThreadKey	*key,
-		     ppointer		value)
+p_uthread_set_local (PUThreadKey *key, ppointer value)
 {
 	pint tls_key;
 
 	if (P_UNLIKELY (key == NULL))
 		return;
 
-	tls_key = pp_uthread_get_tls_key (key); 
+	tls_key = pp_uthread_get_tls_key (key);
 
 	if (tls_key >= 0)
 		tls_set (tls_key, value);
 }
 
 P_LIB_API void
-p_uthread_replace_local	(PUThreadKey	*key,
-			 ppointer	value)
+p_uthread_replace_local (PUThreadKey *key, ppointer value)
 {
-	pint		tls_key;
-	ppointer	old_value;
+	pint	 tls_key;
+	ppointer old_value;
 
 	if (P_UNLIKELY (key == NULL))
 		return;

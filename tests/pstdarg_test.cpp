@@ -27,33 +27,35 @@
 #include "ptestmacros.h"
 
 #if defined(P_CC_WATCOM)
-#  pragma disable_message (7)
+#  pragma disable_message(7)
 #endif
 
 P_TEST_MODULE_INIT ();
 
+/* clang-format off */
 static void variadic_function (pint unused, ...);
 static void variadic_function_copy_all (pint unused, p_va_list ap);
 static void variadic_function_copy_trail (pint unused, p_va_list ap);
+/* clang-format on */
 
 /* The "runtime" thingies here are just to avoid compiler warnings */
 /*                                                 In head,          In trail */
-static const pint8    pint8_var[2]    = {        P_MININT8,         P_MAXINT8 };
-static const puint8   puint8_var[2]   = {                0,        P_MAXUINT8 };
-static const pint16   pint16_var[2]   = {       P_MININT16,        P_MAXINT16 };
-static const puint16  puint16_var[2]  = {                0,       P_MAXUINT16 };
-static       pint32   pint32_var[2]   = {  0 /* runtime */,   0 /* runtime */ };
-static       puint32  puint32_var[2]  = {                0,   0 /* runtime */ };
-static       pint64   pint64_var[2]   = {  0 /* runtime */,   0 /* runtime */ };
-static       puint64  puint64_var[2]  = {                0,   0 /* runtime */ };
-static const pint     pint_var[2]     = {         P_MININT,          P_MAXINT };
-static const puint    puint_var[2]    = {                0,         P_MAXUINT };
-static const pshort   pshort_var[2]   = {       P_MINSHORT,        P_MAXSHORT };
-static const plong    plong_var[2]    = {        P_MINLONG,         P_MAXLONG };
-static const pchar    pchar_var[2]    = {             '\0',               'z' };
-static const ppointer ppointer_var[2] = {             NULL, (ppointer) p_libsys_init };
-static const pfloat   pfloat_var[2]   = {          -1.234f,            1.234f };
-static const pdouble  pdouble_var[2]  = {           -1.567,             1.567 };
+static const pint8    pint8_var[2]    = {P_MININT8, P_MAXINT8};
+static const puint8   puint8_var[2]   = {0, P_MAXUINT8};
+static const pint16   pint16_var[2]   = {P_MININT16, P_MAXINT16};
+static const puint16  puint16_var[2]  = {0, P_MAXUINT16};
+static pint32	      pint32_var[2]   = {0 /* runtime */, 0 /* runtime */};
+static puint32	      puint32_var[2]  = {0, 0 /* runtime */};
+static pint64	      pint64_var[2]   = {0 /* runtime */, 0 /* runtime */};
+static puint64	      puint64_var[2]  = {0, 0 /* runtime */};
+static const pint     pint_var[2]     = {P_MININT, P_MAXINT};
+static const puint    puint_var[2]    = {0, P_MAXUINT};
+static const pshort   pshort_var[2]   = {P_MINSHORT, P_MAXSHORT};
+static const plong    plong_var[2]    = {P_MINLONG, P_MAXLONG};
+static const pchar    pchar_var[2]    = {'\0', 'z'};
+static const ppointer ppointer_var[2] = {NULL, (ppointer) p_libsys_init};
+static const pfloat   pfloat_var[2]   = {-1.234f, 1.234f};
+static const pdouble  pdouble_var[2]  = {-1.567, 1.567};
 
 /* Macros are used for testing because these tests MUST play with the CURRENT stack. */
 

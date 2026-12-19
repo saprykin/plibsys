@@ -46,7 +46,7 @@ p_process_is_running (puint32 pid)
 {
 #ifdef P_OS_WIN
 	HANDLE proc;
-	DWORD ret;
+	DWORD  ret;
 
 	if ((proc = OpenProcess (SYNCHRONIZE, FALSE, pid)) == NULL)
 		return FALSE;

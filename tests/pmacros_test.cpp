@@ -159,7 +159,7 @@ P_TEST_CASE_BEGIN (pmacros_general_test)
 #endif
 
 #if defined (P_CC_INTELX)
-#  if !defined (P_OS_WIN) && !defined (P_OS_MAC) && !defined (P_OS_LINUX) 
+#  if !defined (P_OS_WIN) && !defined (P_OS_MAC) && !defined (P_OS_LINUX)
 	P_TEST_CHECK (false);
 #  endif
 #endif

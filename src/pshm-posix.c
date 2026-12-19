@@ -44,38 +44,32 @@
 
 struct PShm_ {
 	pboolean	shm_created;
-	pchar		*platform_key;
+	pchar	       *platform_key;
 	ppointer	addr;
 	psize		size;
-	PSemaphore	*sem;
-	PShmAccessPerms	perms;
+	PSemaphore     *sem;
+	PShmAccessPerms perms;
 };
 
 static pboolean pp_shm_create_handle (PShm *shm, PError **error);
-static void pp_shm_clean_handle (PShm *shm);
+static void	pp_shm_clean_handle (PShm *shm);
 
 static pboolean
-pp_shm_create_handle (PShm	*shm,
-		      PError	**error)
+pp_shm_create_handle (PShm *shm, PError **error)
 {
-	pboolean	is_exists;
-	pint		fd;
-	pint		flags;
-	struct stat	stat_buf;
+	pboolean    is_exists;
+	pint	    fd;
+	pint	    flags;
+	struct stat stat_buf;
 
 	if (P_UNLIKELY (shm == NULL || shm->platform_key == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
 	is_exists = FALSE;
 
-	while ((fd = shm_open (shm->platform_key,
-			       O_CREAT | O_EXCL | O_RDWR,
-			       0660)) == P_SHM_INVALID_HDL &&
+	while ((fd = shm_open (shm->platform_key, O_CREAT | O_EXCL | O_RDWR, 0660)) == P_SHM_INVALID_HDL &&
 	       p_error_get_last_system () == EINTR)
 		;
 
@@ -83,9 +77,7 @@ pp_shm_create_handle (PShm	*shm,
 		if (p_error_get_last_system () == EEXIST) {
 			is_exists = TRUE;
 
-			while ((fd = shm_open (shm->platform_key,
-					       O_RDWR,
-					       0660)) == P_SHM_INVALID_HDL &&
+			while ((fd = shm_open (shm->platform_key, O_RDWR, 0660)) == P_SHM_INVALID_HDL &&
 			       p_error_get_last_system () == EINTR)
 				;
 		}
@@ -151,7 +143,8 @@ pp_shm_create_handle (PShm	*shm,
 	if (P_UNLIKELY (p_sys_close (fd) != 0))
 		P_WARNING ("PShm::pp_shm_create_handle: p_sys_close() failed(4)");
 
-	if (P_UNLIKELY ((shm->sem = p_semaphore_new (shm->platform_key, 1,
+	if (P_UNLIKELY ((shm->sem = p_semaphore_new (shm->platform_key,
+						     1,
 						     is_exists ? P_SEM_ACCESS_OPEN : P_SEM_ACCESS_CREATE,
 						     error)) == NULL)) {
 		pp_shm_clean_handle (shm);
@@ -172,28 +165,22 @@ pp_shm_clean_handle (PShm *shm)
 
 	if (P_LIKELY (shm->sem != NULL)) {
 		p_semaphore_free (shm->sem);
-		shm->sem         = NULL;
+		shm->sem = NULL;
 	}
 
 	shm->shm_created = FALSE;
-	shm->addr        = NULL;
-	shm->size        = 0;
+	shm->addr	 = NULL;
+	shm->size	 = 0;
 }
 
 P_LIB_API PShm *
-p_shm_new (const pchar		*name,
-	   psize		size,
-	   PShmAccessPerms	perms,
-	   PError		**error)
+p_shm_new (const pchar *name, psize size, PShmAccessPerms perms, PError **error)
 {
-	PShm	*ret;
-	pchar	*new_name;
+	PShm  *ret;
+	pchar *new_name;
 
 	if (P_UNLIKELY (name == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -264,14 +251,10 @@ p_shm_free (PShm *shm)
 }
 
 P_LIB_API pboolean
-p_shm_lock (PShm	*shm,
-	    PError	**error)
+p_shm_lock (PShm *shm, PError **error)
 {
 	if (P_UNLIKELY (shm == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -279,14 +262,10 @@ p_shm_lock (PShm	*shm,
 }
 
 P_LIB_API pboolean
-p_shm_unlock (PShm	*shm,
-	      PError	**error)
+p_shm_unlock (PShm *shm, PError **error)
 {
 	if (P_UNLIKELY (shm == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 

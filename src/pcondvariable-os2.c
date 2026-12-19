@@ -34,9 +34,9 @@
 #include <os2.h>
 
 struct PCondVariable_ {
-	HEV	waiters_sema;
-	pint	waiters_count;
-	pint	signaled;
+	HEV  waiters_sema;
+	pint waiters_count;
+	pint signaled;
 };
 
 P_LIB_API PCondVariable *
@@ -49,10 +49,7 @@ p_cond_variable_new (void)
 		return NULL;
 	}
 
-	if (P_UNLIKELY (DosCreateEventSem (NULL,
-					   (PHEV) &ret->waiters_sema,
-					   0,
-					   FALSE) != NO_ERROR)) {
+	if (P_UNLIKELY (DosCreateEventSem (NULL, (PHEV) &ret->waiters_sema, 0, FALSE) != NO_ERROR)) {
 		P_ERROR ("PCondVariable::p_cond_variable_new: failed to initialize");
 		p_free (ret);
 		return NULL;
@@ -74,8 +71,7 @@ p_cond_variable_free (PCondVariable *cond)
 }
 
 P_LIB_API pboolean
-p_cond_variable_wait (PCondVariable	*cond,
-		      PMutex		*mutex)
+p_cond_variable_wait (PCondVariable *cond, PMutex *mutex)
 {
 	APIRET ulrc;
 	APIRET reset_ulrc;
@@ -94,13 +90,11 @@ p_cond_variable_wait (PCondVariable	*cond,
 
 			if (ulrc == NO_ERROR) {
 				reset_ulrc = DosResetEventSem (cond->waiters_sema, &post_count);
-				
-				if (P_UNLIKELY (reset_ulrc != NO_ERROR &&
-						reset_ulrc != ERROR_ALREADY_RESET))
+
+				if (P_UNLIKELY (reset_ulrc != NO_ERROR && reset_ulrc != ERROR_ALREADY_RESET))
 					P_WARNING ("PCondVariable::p_cond_variable_wait: DosResetEventSem() failed");
 			}
-		} while (ulrc == NO_ERROR &&
-			 p_atomic_int_compare_and_exchange (&cond->signaled, 1, 0) == FALSE);
+		} while (ulrc == NO_ERROR && p_atomic_int_compare_and_exchange (&cond->signaled, 1, 0) == FALSE);
 
 		p_atomic_int_add (&cond->waiters_count, -1);
 		p_mutex_lock (mutex);
@@ -118,16 +112,14 @@ p_cond_variable_signal (PCondVariable *cond)
 		return FALSE;
 
 	if (p_atomic_int_get (&cond->waiters_count) > 0) {
-		ULONG	post_count;
-		APIRET	ulrc;
+		ULONG  post_count;
+		APIRET ulrc;
 
 		p_atomic_int_set (&cond->signaled, 1);
 
 		ulrc = DosPostEventSem (cond->waiters_sema);
 
-		if (P_UNLIKELY (ulrc != NO_ERROR &&
-				ulrc != ERROR_ALREADY_POSTED &&
-				ulrc != ERROR_TOO_MANY_POSTS)) {
+		if (P_UNLIKELY (ulrc != NO_ERROR && ulrc != ERROR_ALREADY_POSTED && ulrc != ERROR_TOO_MANY_POSTS)) {
 			P_WARNING ("PCondVariable::p_cond_variable_signal: DosPostEventSem() failed");
 			result = FALSE;
 		}

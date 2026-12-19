@@ -32,20 +32,17 @@
 struct PHashSHA1_ {
 	union buf_ {
 		puchar	buf[64];
-		puint32	buf_w[16];
+		puint32 buf_w[16];
 	} buf;
-	puint32		hash[5];
+	puint32 hash[5];
 
-	puint32		len_high;
-	puint32		len_low;
+	puint32 len_high;
+	puint32 len_low;
 };
 
-static const puchar pp_crypto_hash_sha1_pad[64] = {
-	0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-};
+static const puchar pp_crypto_hash_sha1_pad[64] = {0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+						   0,	 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+						   0,	 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 static void pp_crypto_hash_sha1_swap_bytes (puint32 *data, puint words);
 static void pp_crypto_hash_sha1_process (PHashSHA1 *ctx, const puint32 data[16]);
@@ -95,8 +92,7 @@ static void pp_crypto_hash_sha1_process (PHashSHA1 *ctx, const puint32 data[16])
 }
 
 static void
-pp_crypto_hash_sha1_swap_bytes (puint32	*data,
-				puint	words)
+pp_crypto_hash_sha1_swap_bytes (puint32 *data, puint words)
 {
 #ifdef PLIBSYS_IS_BIGENDIAN
 	P_UNUSED (data);
@@ -110,15 +106,14 @@ pp_crypto_hash_sha1_swap_bytes (puint32	*data,
 }
 
 static void
-pp_crypto_hash_sha1_process (PHashSHA1		*ctx,
-			     const puint32	data[16])
+pp_crypto_hash_sha1_process (PHashSHA1 *ctx, const puint32 data[16])
 {
-	puint32	W[16];
-	puint32	A;
-	puint32	B;
-	puint32	C;
-	puint32	D;
-	puint32	E;
+	puint32 W[16];
+	puint32 A;
+	puint32 B;
+	puint32 C;
+	puint32 D;
+	puint32 E;
 
 	if (P_UNLIKELY (ctx == NULL))
 		return;
@@ -227,7 +222,7 @@ p_crypto_hash_sha1_reset (PHashSHA1 *ctx)
 {
 	memset (ctx->buf.buf, 0, 64);
 
-	ctx->len_low = 0;
+	ctx->len_low  = 0;
 	ctx->len_high = 0;
 
 	ctx->hash[0] = 0x67452301;
@@ -251,14 +246,12 @@ p_crypto_hash_sha1_new (void)
 }
 
 void
-p_crypto_hash_sha1_update (PHashSHA1	*ctx,
-			   const puchar	*data,
-			   psize	len)
+p_crypto_hash_sha1_update (PHashSHA1 *ctx, const puchar *data, psize len)
 {
-	puint32	left;
-	puint32	to_fill;
+	puint32 left;
+	puint32 to_fill;
 
-	left = ctx->len_low & 0x3F;
+	left	= ctx->len_low & 0x3F;
 	to_fill = 64 - left;
 
 	ctx->len_low += (puint32) len;
@@ -292,17 +285,16 @@ p_crypto_hash_sha1_update (PHashSHA1	*ctx,
 void
 p_crypto_hash_sha1_finish (PHashSHA1 *ctx)
 {
-	puint32	high;
-	puint32	low;
+	puint32 high;
+	puint32 low;
 	pint	left;
 	pint	last;
 
 	left = ctx->len_low & 0x3F;
 	last = (left < 56) ? (56 - left) : (120 - left);
 
-	low = ctx->len_low << 3;
-	high = ctx->len_high << 3
-	     | ctx->len_low >> 29;
+	low  = ctx->len_low << 3;
+	high = ctx->len_high << 3 | ctx->len_low >> 29;
 
 	if (last > 0)
 		p_crypto_hash_sha1_update (ctx, pp_crypto_hash_sha1_pad, (psize) last);

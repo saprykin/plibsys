@@ -40,15 +40,15 @@
 
 struct PShm_ {
 	pboolean	is_owner;
-	pchar		*platform_key;
+	pchar	       *platform_key;
 	ppointer	addr;
 	psize		size;
-	PSemaphore	*sem;
-	PShmAccessPerms	perms;
+	PSemaphore     *sem;
+	PShmAccessPerms perms;
 };
 
 static PErrorIPC pp_shm_get_ipc_error (puint32 err_code);
-static pboolean pp_shm_create_handle (PShm *shm, PError **error);
+static pboolean	 pp_shm_create_handle (PShm *shm, PError **error);
 
 static PErrorIPC
 pp_shm_get_ipc_error (puint32 err_code)
@@ -66,18 +66,14 @@ pp_shm_get_ipc_error (puint32 err_code)
 }
 
 static pboolean
-pp_shm_create_handle (PShm	*shm,
-		      PError	**error)
+pp_shm_create_handle (PShm *shm, PError **error)
 {
-	ppointer	mem_area;
-	puint32		err_code;
-	pboolean	is_exists;
+	ppointer mem_area;
+	puint32	 err_code;
+	pboolean is_exists;
 
 	if (P_UNLIKELY (shm == NULL || shm->platform_key == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -89,22 +85,23 @@ pp_shm_create_handle (PShm	*shm,
 		mem_area = IExec->AllocNamedMemoryTags (shm->size + P_SHM_PRIV_SIZE,
 							P_SHM_NAMESPACE,
 							shm->platform_key,
-							ANMT_Error, &err_code,
+							ANMT_Error,
+							&err_code,
 							TAG_END);
 
 		if (P_UNLIKELY (mem_area == NULL)) {
 			IExec->Permit ();
 			p_error_set_error_p (error,
-				     (pint) pp_shm_get_ipc_error (err_code),
-				     (pint) err_code,
-				     "Failed to call AllocNamedMemoryTags() to create memory segment");
+					     (pint) pp_shm_get_ipc_error (err_code),
+					     (pint) err_code,
+					     "Failed to call AllocNamedMemoryTags() to create memory segment");
 			return FALSE;
 		}
 
 		memset (mem_area, 0, shm->size + P_SHM_PRIV_SIZE);
 
 		/* Set size and counter */
-		*((psize *) mem_area)     = shm->size;
+		*((psize *) mem_area)	  = shm->size;
 		*((psize *) mem_area + 1) = 1;
 
 		is_exists = FALSE;
@@ -117,7 +114,8 @@ pp_shm_create_handle (PShm	*shm,
 
 	shm->addr = ((pchar *) mem_area) + P_SHM_PRIV_SIZE;
 
-	if (P_UNLIKELY ((shm->sem = p_semaphore_new (shm->platform_key, 1,
+	if (P_UNLIKELY ((shm->sem = p_semaphore_new (shm->platform_key,
+						     1,
 						     is_exists ? P_SEM_ACCESS_OPEN : P_SEM_ACCESS_CREATE,
 						     error)) == NULL)) {
 		IExec->FreeNamedMemory (P_SHM_NAMESPACE, shm->platform_key);
@@ -131,19 +129,13 @@ pp_shm_create_handle (PShm	*shm,
 }
 
 P_LIB_API PShm *
-p_shm_new (const pchar		*name,
-	   psize		size,
-	   PShmAccessPerms	perms,
-	   PError		**error)
+p_shm_new (const pchar *name, psize size, PShmAccessPerms perms, PError **error)
 {
-	PShm	*ret;
-	pchar	*new_name;
+	PShm  *ret;
+	pchar *new_name;
 
 	if (P_UNLIKELY (name == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -168,8 +160,8 @@ p_shm_new (const pchar		*name,
 	strcat (new_name, P_SHM_SUFFIX);
 
 	ret->platform_key = p_ipc_get_platform_key (new_name, FALSE);
-	ret->perms        = perms;
-	ret->size         = size;
+	ret->perms	  = perms;
+	ret->size	  = size;
 
 	p_free (new_name);
 
@@ -209,7 +201,7 @@ p_shm_free (PShm *shm)
 			p_semaphore_free (shm->sem);
 			shm->sem = NULL;
 
-			IExec->FreeNamedMemory (P_SHM_NAMESPACE, shm->platform_key);			
+			IExec->FreeNamedMemory (P_SHM_NAMESPACE, shm->platform_key);
 		}
 
 		IExec->Permit ();
@@ -226,14 +218,10 @@ p_shm_free (PShm *shm)
 }
 
 P_LIB_API pboolean
-p_shm_lock (PShm	*shm,
-	    PError	**error)
+p_shm_lock (PShm *shm, PError **error)
 {
 	if (P_UNLIKELY (shm == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -241,14 +229,10 @@ p_shm_lock (PShm	*shm,
 }
 
 P_LIB_API pboolean
-p_shm_unlock (PShm	*shm,
-	      PError	**error)
+p_shm_unlock (PShm *shm, PError **error)
 {
 	if (P_UNLIKELY (shm == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 

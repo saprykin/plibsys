@@ -53,44 +53,37 @@ typedef sem_t psem_hdl;
 #endif
 
 struct PSemaphore_ {
-	pboolean		sem_created;
-	pchar			*platform_key;
+	pboolean sem_created;
+	pchar	*platform_key;
 #if defined (P_OS_VMS) && (PLIBSYS_SIZEOF_VOID_P == 4)
 #  pragma __pointer_size 64
 #endif
-	psem_hdl		*sem_hdl;
+	psem_hdl *sem_hdl;
 #if defined (P_OS_VMS) && (PLIBSYS_SIZEOF_VOID_P == 4)
 #  pragma __pointer_size 32
 #endif
-	PSemaphoreAccessMode	mode;
-	pint			init_val;
+	PSemaphoreAccessMode mode;
+	pint		     init_val;
 };
 
 static pboolean pp_semaphore_create_handle (PSemaphore *sem, PError **error);
-static void pp_semaphore_clean_handle (PSemaphore *sem);
+static void	pp_semaphore_clean_handle (PSemaphore *sem);
 
 static pboolean
-pp_semaphore_create_handle (PSemaphore	*sem,
-			    PError	**error)
+pp_semaphore_create_handle (PSemaphore *sem, PError **error)
 {
 	pint init_val;
 
 	if (P_UNLIKELY (sem == NULL || sem->platform_key == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
 	init_val = sem->init_val;
 
 	/* Solaris may interrupt sem_open() call */
-	while ((sem->sem_hdl = sem_open (sem->platform_key,
-					 O_CREAT | O_EXCL,
-					 0660,
-					 init_val)) == P_SEM_INVALID_HDL &&
-		p_error_get_last_system () == EINTR)
+	while ((sem->sem_hdl = sem_open (sem->platform_key, O_CREAT | O_EXCL, 0660, init_val)) == P_SEM_INVALID_HDL &&
+	       p_error_get_last_system () == EINTR)
 		;
 
 	if (sem->sem_hdl == P_SEM_INVALID_HDL) {
@@ -100,11 +93,8 @@ pp_semaphore_create_handle (PSemaphore	*sem,
 			else
 				init_val = 0;
 
-			while ((sem->sem_hdl = sem_open (sem->platform_key,
-							 0,
-							 0,
-							 init_val)) == P_SEM_INVALID_HDL &&
-				p_error_get_last_system () == EINTR)
+			while ((sem->sem_hdl = sem_open (sem->platform_key, 0, 0, init_val)) == P_SEM_INVALID_HDL &&
+			       p_error_get_last_system () == EINTR)
 				;
 		}
 	} else
@@ -125,33 +115,24 @@ pp_semaphore_create_handle (PSemaphore	*sem,
 static void
 pp_semaphore_clean_handle (PSemaphore *sem)
 {
-	if (P_UNLIKELY (sem->sem_hdl != P_SEM_INVALID_HDL &&
-			sem_close (sem->sem_hdl) == -1))
+	if (P_UNLIKELY (sem->sem_hdl != P_SEM_INVALID_HDL && sem_close (sem->sem_hdl) == -1))
 		P_ERROR ("PSemaphore::pp_semaphore_clean_handle: sem_close() failed");
 
-	if (sem->sem_hdl != P_SEM_INVALID_HDL &&
-	    sem->sem_created == TRUE &&
-	    sem_unlink (sem->platform_key) == -1)
+	if (sem->sem_hdl != P_SEM_INVALID_HDL && sem->sem_created == TRUE && sem_unlink (sem->platform_key) == -1)
 		P_ERROR ("PSemaphore::pp_semaphore_clean_handle: sem_unlink() failed");
 
 	sem->sem_created = FALSE;
-	sem->sem_hdl = P_SEM_INVALID_HDL;
+	sem->sem_hdl	 = P_SEM_INVALID_HDL;
 }
 
 P_LIB_API PSemaphore *
-p_semaphore_new (const pchar		*name,
-		 pint			init_val,
-		 PSemaphoreAccessMode	mode,
-		 PError			**error)
+p_semaphore_new (const pchar *name, pint init_val, PSemaphoreAccessMode mode, PError **error)
 {
-	PSemaphore	*ret;
-	pchar		*new_name;
+	PSemaphore *ret;
+	pchar	   *new_name;
 
 	if (P_UNLIKELY (name == NULL || init_val < 0)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return NULL;
 	}
 
@@ -182,7 +163,7 @@ p_semaphore_new (const pchar		*name,
 	ret->platform_key = p_ipc_get_platform_key (new_name, TRUE);
 #endif
 	ret->init_val = init_val;
-	ret->mode = mode;
+	ret->mode     = mode;
 
 	p_free (new_name);
 
@@ -204,17 +185,13 @@ p_semaphore_take_ownership (PSemaphore *sem)
 }
 
 P_LIB_API pboolean
-p_semaphore_acquire (PSemaphore	*sem,
-		     PError	**error)
+p_semaphore_acquire (PSemaphore *sem, PError **error)
 {
-	pboolean	ret;
-	pint		res;
+	pboolean ret;
+	pint	 res;
 
 	if (P_UNLIKELY (sem == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
@@ -233,16 +210,12 @@ p_semaphore_acquire (PSemaphore	*sem,
 }
 
 P_LIB_API pboolean
-p_semaphore_release (PSemaphore	*sem,
-		     PError	**error)
+p_semaphore_release (PSemaphore *sem, PError **error)
 {
 	pboolean ret;
 
 	if (P_UNLIKELY (sem == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IPC_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IPC_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 

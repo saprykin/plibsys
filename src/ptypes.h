@@ -70,17 +70,17 @@
 P_BEGIN_DECLS
 
 /** Type for signed 8 bit.	*/
-typedef signed char		pint8;
+typedef signed char	 pint8;
 /** Type for unsigned 8 bit.	*/
-typedef unsigned char		puint8;
+typedef unsigned char	 puint8;
 /** Type for signed 16 bit.	*/
-typedef signed short		pint16;
+typedef signed short	 pint16;
 /** Type for unsigned 16 bit.	*/
-typedef unsigned short		puint16;
+typedef unsigned short	 puint16;
 /** Type for signed 32 bit.	*/
-typedef signed int		pint32;
+typedef signed int	 pint32;
 /** Type for unsigned 32 bit.	*/
-typedef unsigned int		puint32;
+typedef unsigned int	 puint32;
 
 /**
   * @var pint64
@@ -93,47 +93,47 @@ typedef unsigned int		puint32;
   */
 
 #if defined (P_OS_WIN) && (defined (P_CC_MSVC) || defined (P_CC_BORLAND))
-  typedef signed __int64	pint64;
-  typedef unsigned __int64	puint64;
+typedef signed __int64	 pint64;
+typedef unsigned __int64 puint64;
 #else
 #  if PLIBSYS_SIZEOF_LONG == 8
-     typedef signed long	pint64;
-     typedef unsigned long	puint64;
+typedef signed long   pint64;
+typedef unsigned long puint64;
 #  else
-     typedef signed long long	pint64;
-     typedef unsigned long long	puint64;
+typedef signed long long   pint64;
+typedef unsigned long long puint64;
 #  endif
 #endif
 
 /** Type for a pointer.		*/
-typedef void *		ppointer;
+typedef void	      *ppointer;
 /** Type for a const pointer.	*/
-typedef const void *	pconstpointer;
+typedef const void    *pconstpointer;
 
 /** Type for a bool.	*/
-typedef signed int	pboolean;
+typedef signed int     pboolean;
 /** Type for a char.	*/
-typedef char		pchar;
+typedef char	       pchar;
 /** Type for a short.	*/
-typedef short		pshort;
+typedef short	       pshort;
 /** Type for an int.	*/
-typedef int		pint;
+typedef int	       pint;
 /** Type for a long.	*/
-typedef long		plong;
+typedef long	       plong;
 
 /** Type for an unsigned char.	*/
-typedef unsigned char	puchar;
+typedef unsigned char  puchar;
 /** Type for an unsigned short.	*/
-typedef unsigned short	pushort;
+typedef unsigned short pushort;
 /** Type for an unsigned int.	*/
-typedef unsigned int	puint;
+typedef unsigned int   puint;
 /** Type for an unsigned long.	*/
-typedef unsigned long	pulong;
+typedef unsigned long  pulong;
 
 /** Type for a float.			*/
-typedef float		pfloat;
+typedef float	       pfloat;
 /** Type for a double precision float.	*/
-typedef double		pdouble;
+typedef double	       pdouble;
 
 /**
   * @var pssize
@@ -190,8 +190,8 @@ typedef double		pdouble;
 
 #if PLIBSYS_SIZEOF_SIZE_T == 8
 #  if defined (P_OS_WIN) && (defined (P_CC_MSVC) || defined (P_CC_BORLAND))
-     typedef signed __int64	pssize;
-     typedef unsigned __int64	psize;
+typedef signed __int64	 pssize;
+typedef unsigned __int64 psize;
      #define PSIZE_MODIFIER	"I64"
      #define PSSIZE_FORMAT	"I64d"
      #define PSIZE_FORMAT	"I64u"
@@ -200,8 +200,8 @@ typedef double		pdouble;
      #define P_MAXSSIZE		P_MAXINT64
 #  else
 #    if PLIBSYS_SIZEOF_LONG == 8
-       typedef long			pssize;
-       typedef unsigned long		psize;
+typedef long	      pssize;
+typedef unsigned long psize;
        #define PSIZE_MODIFIER		"l"
        #define PSSIZE_FORMAT		"li"
        #define PSIZE_FORMAT		"lu"
@@ -209,8 +209,8 @@ typedef double		pdouble;
        #define P_MINSSIZE		P_MINLONG
        #define P_MAXSSIZE		P_MAXLONG
 #    else
-       typedef long long		pssize;
-       typedef unsigned long long	psize;
+typedef long long	   pssize;
+typedef unsigned long long psize;
        #define PSIZE_MODIFIER		"ll"
        #define PSSIZE_FORMAT		"lli"
        #define PSIZE_FORMAT		"llu"
@@ -220,8 +220,8 @@ typedef double		pdouble;
 #    endif
 #  endif
 #else
-  typedef signed int		pssize;
-  typedef unsigned int		psize;
+typedef signed int   pssize;
+typedef unsigned int psize;
   #define PSIZE_MODIFIER	""
   #define PSSIZE_FORMAT		"i"
   #define PSIZE_FORMAT		"u"
@@ -264,29 +264,29 @@ typedef double		pdouble;
 
 #if PLIBSYS_SIZEOF_VOID_P == 8
 #  if defined (P_OS_WIN) && (defined (P_CC_MSVC) || defined (P_CC_BORLAND))
-     typedef signed __int64	pintptr;
-     typedef unsigned __int64	puintptr;
+typedef signed __int64	 pintptr;
+typedef unsigned __int64 puintptr;
      #define PINTPTR_MODIFIER	"I64"
      #define PINTPTR_FORMAT	"I64i"
      #define PUINTPTR_FORMAT	"I64u"
 #  else
 #    if PLIBSYS_SIZEOF_LONG == 8
-       typedef long			pintptr;
-       typedef unsigned long		puintptr;
+typedef long	      pintptr;
+typedef unsigned long puintptr;
        #define PINTPTR_MODIFIER		"l"
        #define PINTPTR_FORMAT		"li"
        #define PUINTPTR_FORMAT		"lu"
 #    else
-       typedef long long		pintptr;
-       typedef unsigned long long	puintptr;
+typedef long long	   pintptr;
+typedef unsigned long long puintptr;
        #define PINTPTR_MODIFIER		"ll"
        #define PINTPTR_FORMAT		"lli"
        #define PUINTPTR_FORMAT		"llu"
 #    endif
 #  endif
 #else
-  typedef signed int		pintptr;
-  typedef unsigned int		puintptr;
+typedef signed int   pintptr;
+typedef unsigned int puintptr;
   #define PINTPTR_MODIFIER	""
   #define PINTPTR_FORMAT	"i"
   #define PUINTPTR_FORMAT	"u"
@@ -335,7 +335,7 @@ typedef pint64 poffset;
  * @since 0.0.1
  */
 
- /**
+/**
   * @def PPOINTER_TO_UINT
   * @brief Casts a #ppointer to a #pint value.
   * @param p #ppointer to cast.
@@ -343,7 +343,7 @@ typedef pint64 poffset;
   * @since 0.0.1
   */
 
- /**
+/**
   * @def PINT_TO_POINTER
   * @brief Casts a #pint value to a #ppointer.
   * @param i #pint to cast.
@@ -351,7 +351,7 @@ typedef pint64 poffset;
   * @since 0.0.1
   */
 
- /**
+/**
   * @def PUINT_TO_POINTER
   * @brief Casts a #puint value to a #ppointer.
   * @param u #puint to cast.
@@ -853,7 +853,6 @@ typedef pint64 poffset;
  */
 #define PUINT16_FROM_BE(val)	(PUINT16_TO_BE (val))
 
-
 /**
  * @brief Swaps a 32-bit int from the little endian byte order to the host one.
  * @param val Value to swap.
@@ -1067,7 +1066,7 @@ typedef pint64 poffset;
 /**
  * @brief Platform independent system handle.
  */
-typedef void * P_HANDLE;
+typedef void	*P_HANDLE;
 
 /**
  * @brief Function to traverse through a key-value container.
@@ -1077,9 +1076,7 @@ typedef void * P_HANDLE;
  * @return FALSE to continue traversing, TRUE to stop it.
  * @since 0.0.1
  */
-typedef pboolean (*PTraverseFunc) (ppointer key,
-				   ppointer value,
-				   ppointer user_data);
+typedef pboolean (*PTraverseFunc) (ppointer key, ppointer value, ppointer user_data);
 
 /**
  * @brief General purpose function.
@@ -1087,14 +1084,14 @@ typedef pboolean (*PTraverseFunc) (ppointer key,
  * @param user_data Additional (maybe NULL) user-provided data.
  * @since 0.0.1
  */
-typedef void (*PFunc) (ppointer data, ppointer user_data);
+typedef void	 (*PFunc) (ppointer data, ppointer user_data);
 
 /**
  * @brief Object destroy notification function.
  * @param data Pointer to an object to be destroyed.
  * @since 0.0.1
  */
-typedef void (*PDestroyFunc) (ppointer data);
+typedef void	 (*PDestroyFunc) (ppointer data);
 
 /**
  * @brief Compares two values.
@@ -1104,7 +1101,7 @@ typedef void (*PDestroyFunc) (ppointer data);
  * is greater than the second, 0 otherwise.
  * @since 0.0.1
  */
-typedef pint (*PCompareFunc) (pconstpointer a, pconstpointer b);
+typedef pint	 (*PCompareFunc) (pconstpointer a, pconstpointer b);
 
 /**
  * @brief Compares two values with additional data.
@@ -1115,7 +1112,7 @@ typedef pint (*PCompareFunc) (pconstpointer a, pconstpointer b);
  * is greater than the second, 0 otherwise.
  * @since 0.0.1
  */
-typedef pint (*PCompareDataFunc) (pconstpointer a, pconstpointer b, ppointer data);
+typedef pint	 (*PCompareDataFunc) (pconstpointer a, pconstpointer b, ppointer data);
 
 P_END_DECLS
 

@@ -43,7 +43,7 @@
 typedef ppointer plibrary_handle;
 
 struct PLibraryLoader_ {
-	plibrary_handle	handle;
+	plibrary_handle handle;
 };
 
 static void pp_library_loader_clean_handle (plibrary_handle handle);
@@ -58,8 +58,8 @@ pp_library_loader_clean_handle (plibrary_handle handle)
 P_LIB_API PLibraryLoader *
 p_library_loader_new (const pchar *path)
 {
-	PLibraryLoader	*loader = NULL;
-	plibrary_handle	handle;
+	PLibraryLoader *loader = NULL;
+	plibrary_handle handle;
 	pint		flags;
 #if defined (P_OS_FREEBSD) || defined (P_OS_DRAGONFLY)
 	struct stat	stat_buf;
@@ -134,8 +134,8 @@ p_library_loader_free (PLibraryLoader *loader)
 P_LIB_API pchar *
 p_library_loader_get_last_error (PLibraryLoader *loader)
 {
-	pchar		*res = NULL;
-	const pchar	*msg;
+	pchar	    *res = NULL;
+	const pchar *msg;
 
 	P_UNUSED (loader);
 

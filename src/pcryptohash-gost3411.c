@@ -30,10 +30,10 @@
 #include <stdlib.h>
 
 struct PHashGOST3411_ {
-	puint32	buf[8];  /* Buffer to handle incoming data. */
-	puint32	hash[8]; /* State of calculated hash.       */
-	puint32	len[8];  /* Length of hashed data, in bits. */
-	puint32	sum[8];  /* 256-bit sum of hashed data.     */
+	puint32 buf[8];	 /* Buffer to handle incoming data. */
+	puint32 hash[8]; /* State of calculated hash.       */
+	puint32 len[8];	 /* Length of hashed data, in bits. */
+	puint32 sum[8];	 /* 256-bit sum of hashed data.     */
 };
 
 static void pp_crypto_hash_gost3411_swap_bytes (puint32 *data, puint words);
@@ -64,17 +64,16 @@ static void pp_crypto_hash_gost3411_process (PHashGOST3411 *ctx, const puint32 d
 		{0x1, 0xF, 0xD, 0x0, 0x5, 0x7, 0xA, 0x4, 0x9, 0x2, 0x3, 0xE, 0x6, 0xB, 0x8, 0xC}
 }; */
 
- /* K block data id-GostR3411-94-CryptoProParamSet (see RFC 4357, sec. 11.2) */
-  static const puchar pp_crypto_hash_gost3411_K_block[8][16] = {
-		{0xA, 0x4, 0x5, 0x6, 0x8, 0x1, 0x3, 0x7, 0xD, 0xC, 0xE, 0x0, 0x9, 0x2, 0xB, 0xF},
-		{0x5, 0xF, 0x4, 0x0, 0x2, 0xD, 0xB, 0x9, 0x1, 0x7, 0x6, 0x3, 0xC, 0xE, 0xA, 0x8},
-		{0x7, 0xF, 0xC, 0xE, 0x9, 0x4, 0x1, 0x0, 0x3, 0xB, 0x5, 0x2, 0x6, 0xA, 0x8, 0xD},
-		{0x4, 0xA, 0x7, 0xC, 0x0, 0xF, 0x2, 0x8, 0xE, 0x1, 0x6, 0x5, 0xD, 0xB, 0x9, 0x3},
-		{0x7, 0x6, 0x4, 0xB, 0x9, 0xC, 0x2, 0xA, 0x1, 0x8, 0x0, 0xE, 0xF, 0xD, 0x3, 0x5},
-		{0x7, 0x6, 0x2, 0x4, 0xD, 0x9, 0xF, 0x0, 0xA, 0x1, 0x5, 0xB, 0x8, 0xE, 0xC, 0x3},
-		{0xD, 0xE, 0x4, 0x1, 0x7, 0x0, 0x5, 0xA, 0x3, 0xC, 0x8, 0xF, 0x6, 0x2, 0x9, 0xB},
-		{0x1, 0x3, 0xA, 0x9, 0x5, 0xB, 0x4, 0xF, 0x8, 0x6, 0x7, 0xE, 0xD, 0x0, 0x2, 0xC}
- };
+/* K block data id-GostR3411-94-CryptoProParamSet (see RFC 4357, sec. 11.2) */
+static const puchar pp_crypto_hash_gost3411_K_block[8][16] = {
+	{0xA, 0x4, 0x5, 0x6, 0x8, 0x1, 0x3, 0x7, 0xD, 0xC, 0xE, 0x0, 0x9, 0x2, 0xB, 0xF},
+	{0x5, 0xF, 0x4, 0x0, 0x2, 0xD, 0xB, 0x9, 0x1, 0x7, 0x6, 0x3, 0xC, 0xE, 0xA, 0x8},
+	{0x7, 0xF, 0xC, 0xE, 0x9, 0x4, 0x1, 0x0, 0x3, 0xB, 0x5, 0x2, 0x6, 0xA, 0x8, 0xD},
+	{0x4, 0xA, 0x7, 0xC, 0x0, 0xF, 0x2, 0x8, 0xE, 0x1, 0x6, 0x5, 0xD, 0xB, 0x9, 0x3},
+	{0x7, 0x6, 0x4, 0xB, 0x9, 0xC, 0x2, 0xA, 0x1, 0x8, 0x0, 0xE, 0xF, 0xD, 0x3, 0x5},
+	{0x7, 0x6, 0x2, 0x4, 0xD, 0x9, 0xF, 0x0, 0xA, 0x1, 0x5, 0xB, 0x8, 0xE, 0xC, 0x3},
+	{0xD, 0xE, 0x4, 0x1, 0x7, 0x0, 0x5, 0xA, 0x3, 0xC, 0x8, 0xF, 0x6, 0x2, 0x9, 0xB},
+	{0x1, 0x3, 0xA, 0x9, 0x5, 0xB, 0x4, 0xF, 0x8, 0x6, 0x7, 0xE, 0xD, 0x0, 0x2, 0xC}};
 
 /* GOST 28147-89 transformation to generate keys */
 #define P_GOST_28147_ROUND(N, key)							\
@@ -182,8 +181,7 @@ static void pp_crypto_hash_gost3411_process (PHashGOST3411 *ctx, const puint32 d
 }
 
 static void
-pp_crypto_hash_gost3411_swap_bytes (puint32	*data,
-				    puint	words)
+pp_crypto_hash_gost3411_swap_bytes (puint32 *data, puint words)
 {
 #ifndef PLIBSYS_IS_BIGENDIAN
 	P_UNUSED (data);
@@ -198,30 +196,29 @@ pp_crypto_hash_gost3411_swap_bytes (puint32	*data,
 
 /* 256-bit sum */
 static void
-pp_crypto_hash_gost3411_sum_256 (puint32	a[8],
-				 const puint32	b[8])
+pp_crypto_hash_gost3411_sum_256 (puint32 a[8], const puint32 b[8])
 {
-	puint		i;
-	puint32		old;
-	pboolean	carry;
+	puint	 i;
+	puint32	 old;
+	pboolean carry;
 
 	carry = FALSE;
 	for (i = 0; i < 8; ++i) {
-		old = a[i];
-		a[i] = a[i] + b[i] + (carry ? 1 : 0);
+		old   = a[i];
+		a[i]  = a[i] + b[i] + (carry ? 1 : 0);
 		carry = (a[i] < old || a[i] < b[i]) ? TRUE : FALSE;
 	}
 }
 
 /* Core GOST R 34.11-94 transformation */
-static void pp_crypto_hash_gost3411_process (PHashGOST3411	*ctx,
-					     const puint32	data[8])
+static void
+pp_crypto_hash_gost3411_process (PHashGOST3411 *ctx, const puint32 data[8])
 {
-	puint32	U[8];
-	puint32	V[8];
-	puint32	W[8];
-	puint32	S[8];
-	puint32	K[4][8];
+	puint32 U[8];
+	puint32 V[8];
+	puint32 W[8];
+	puint32 S[8];
+	puint32 K[4][8];
 
 	memcpy (U, ctx->hash, 32);
 	memcpy (V, data, 32);
@@ -285,10 +282,10 @@ static void pp_crypto_hash_gost3411_process (PHashGOST3411	*ctx,
 	P_GOST_3411_P (W, K[3])
 
 	/* Perform GOST 28147-89 encryption */
-	P_GOST_28147_E (ctx->hash,      K[0], S)
-	P_GOST_28147_E (ctx->hash + 2,  K[1], S + 2)
-	P_GOST_28147_E (ctx->hash + 4,  K[2], S + 4)
-	P_GOST_28147_E (ctx->hash + 6,  K[3], S + 6)
+	P_GOST_28147_E (ctx->hash, K[0], S)
+	P_GOST_28147_E (ctx->hash + 2, K[1], S + 2)
+	P_GOST_28147_E (ctx->hash + 4, K[2], S + 4)
+	P_GOST_28147_E (ctx->hash + 6, K[3], S + 6)
 
 	/* Step hash function: H (M, Hprev) = PSI^61 (Hprev xor PSI (M xor PSI^12 (S))) */
 
@@ -297,41 +294,27 @@ static void pp_crypto_hash_gost3411_process (PHashGOST3411	*ctx,
 
 	U[1] = data[1] ^ S[7];
 
-	U[2] = data[2] ^ (S[0] & 0x0000FFFF)	^ (S[0] >> 16) ^ (S[0] << 16)
-		       ^ (S[1] & 0x0000FFFF)	^ (S[1] >> 16) ^ (S[2] << 16)
-		       ^ (S[7] & 0xFFFF0000)	^ (S[6] << 16) ^ (S[7] >> 16)
-		       ^  S[6];
+	U[2] = data[2] ^ (S[0] & 0x0000FFFF) ^ (S[0] >> 16) ^ (S[0] << 16) ^ (S[1] & 0x0000FFFF) ^ (S[1] >> 16) ^
+	       (S[2] << 16) ^ (S[7] & 0xFFFF0000) ^ (S[6] << 16) ^ (S[7] >> 16) ^ S[6];
 
-	U[3] = data[3] ^ (S[0] & 0x0000FFFF)	^ (S[0] << 16) ^ (S[2] << 16)
-		       ^ (S[1] & 0x0000FFFF)	^ (S[1] << 16) ^ (S[1] >> 16)
-		       ^ (S[7] & 0x0000FFFF)	^ (S[2] >> 16) ^ (S[3] << 16)
-		       ^ (S[6] << 16)		^ (S[6] >> 16) ^ (S[7] << 16)
-		       ^ (S[7] >> 16)		^ S[6];
+	U[3] = data[3] ^ (S[0] & 0x0000FFFF) ^ (S[0] << 16) ^ (S[2] << 16) ^ (S[1] & 0x0000FFFF) ^ (S[1] << 16) ^
+	       (S[1] >> 16) ^ (S[7] & 0x0000FFFF) ^ (S[2] >> 16) ^ (S[3] << 16) ^ (S[6] << 16) ^ (S[6] >> 16) ^
+	       (S[7] << 16) ^ (S[7] >> 16) ^ S[6];
 
-	U[4] = data[4] ^ (S[0] & 0xFFFF0000)	^ (S[0] << 16) ^ (S[0] >> 16)
-		       ^ (S[1] & 0xFFFF0000)	^ (S[1] >> 16) ^ (S[2] << 16)
-		       ^ (S[7] & 0x0000FFFF)	^ (S[3] << 16) ^ (S[3] >> 16)
-		       ^ (S[4] << 16)		^ (S[6] << 16) ^ (S[6] >> 16)
-		       ^ (S[2] >> 16)		^ (S[7] << 16) ^ (S[7] >> 16);
+	U[4] = data[4] ^ (S[0] & 0xFFFF0000) ^ (S[0] << 16) ^ (S[0] >> 16) ^ (S[1] & 0xFFFF0000) ^ (S[1] >> 16) ^
+	       (S[2] << 16) ^ (S[7] & 0x0000FFFF) ^ (S[3] << 16) ^ (S[3] >> 16) ^ (S[4] << 16) ^ (S[6] << 16) ^
+	       (S[6] >> 16) ^ (S[2] >> 16) ^ (S[7] << 16) ^ (S[7] >> 16);
 
-	U[5] = data[5] ^ (S[0] & 0xFFFF0000)	^ (S[0] >> 16) ^ (S[0] << 16)
-		       ^ (S[1] & 0x0000FFFF)	^ (S[7] >> 16) ^ (S[2] >> 16)
-		       ^ (S[7] & 0xFFFF0000)	^ (S[3] >> 16) ^ (S[4] << 16)
-		       ^ (S[4] >> 16)		^ (S[5] << 16) ^ (S[6] << 16)
-		       ^ (S[6] >> 16)		^ (S[3] << 16) ^ (S[7] << 16)
-		       ^ S[2];
+	U[5] = data[5] ^ (S[0] & 0xFFFF0000) ^ (S[0] >> 16) ^ (S[0] << 16) ^ (S[1] & 0x0000FFFF) ^ (S[7] >> 16) ^
+	       (S[2] >> 16) ^ (S[7] & 0xFFFF0000) ^ (S[3] >> 16) ^ (S[4] << 16) ^ (S[4] >> 16) ^ (S[5] << 16) ^
+	       (S[6] << 16) ^ (S[6] >> 16) ^ (S[3] << 16) ^ (S[7] << 16) ^ S[2];
 
-	U[6] = data[6] ^ (S[4] >> 16)		^ (S[1] >> 16) ^ (S[2] << 16)
-		       ^ (S[7] << 16)		^ (S[3] >> 16) ^ (S[4] << 16)
-		       ^ (S[5] << 16)		^ (S[5] >> 16) ^ (S[6] << 16)
-		       ^ (S[6] >> 16)		^ S[6]	       ^ S[0]
-		       ^ S[3];
+	U[6] = data[6] ^ (S[4] >> 16) ^ (S[1] >> 16) ^ (S[2] << 16) ^ (S[7] << 16) ^ (S[3] >> 16) ^ (S[4] << 16) ^
+	       (S[5] << 16) ^ (S[5] >> 16) ^ (S[6] << 16) ^ (S[6] >> 16) ^ S[6] ^ S[0] ^ S[3];
 
-	U[7] = data[7] ^ (S[0] & 0xFFFF0000)	^ (S[0] << 16) ^ (S[1] << 16)
-		       ^ (S[1] & 0x0000FFFF)	^ (S[2] >> 16) ^ (S[3] << 16)
-		       ^ (S[7] & 0x0000FFFF)	^ (S[4] >> 16) ^ (S[5] << 16)
-		       ^ (S[5] >> 16)		^ (S[6] >> 16) ^ (S[7] << 16)
-		       ^ (S[7] >> 16)		^ S[4];
+	U[7] = data[7] ^ (S[0] & 0xFFFF0000) ^ (S[0] << 16) ^ (S[1] << 16) ^ (S[1] & 0x0000FFFF) ^ (S[2] >> 16) ^
+	       (S[3] << 16) ^ (S[7] & 0x0000FFFF) ^ (S[4] >> 16) ^ (S[5] << 16) ^ (S[5] >> 16) ^ (S[6] >> 16) ^
+	       (S[7] << 16) ^ (S[7] >> 16) ^ S[4];
 
 	/* (1 round of LFSR) xor Hprev */
 	V[0] = ctx->hash[0] ^ (U[1] << 16) ^ (U[0] >> 16);
@@ -341,54 +324,31 @@ static void pp_crypto_hash_gost3411_process (PHashGOST3411	*ctx,
 	V[4] = ctx->hash[4] ^ (U[5] << 16) ^ (U[4] >> 16);
 	V[5] = ctx->hash[5] ^ (U[6] << 16) ^ (U[5] >> 16);
 	V[6] = ctx->hash[6] ^ (U[7] << 16) ^ (U[6] >> 16);
-	V[7] = ctx->hash[7] ^ (U[7] >> 16)
-	     ^ (U[0] << 16) ^ (U[1] & 0xFFFF0000)
-	     ^ (U[1] << 16) ^ (U[7] & 0xFFFF0000)
-	     ^ (U[6] << 16) ^ (U[0] & 0xFFFF0000);
+	V[7] = ctx->hash[7] ^ (U[7] >> 16) ^ (U[0] << 16) ^ (U[1] & 0xFFFF0000) ^ (U[1] << 16) ^ (U[7] & 0xFFFF0000) ^
+	       (U[6] << 16) ^ (U[0] & 0xFFFF0000);
 
 	/* Final 61 rounds of LFSR */
-	ctx->hash[0] = (V[0] & 0xFFFF0000)	^ (V[0] << 16)	^ (V[0] >> 16)
-		     ^ (V[1] & 0xFFFF0000)	^ (V[1] >> 16)	^ (V[2] << 16)
-		     ^ (V[7] & 0x0000FFFF)	^ (V[3] >> 16)	^ (V[4] << 16)
-		     ^ (V[5] >> 16)		^ (V[6] >> 16)	^ (V[7] << 16)
-		     ^ (V[7] >> 16)		^ V[5];
-	ctx->hash[1] = (V[0] & 0xFFFF0000)	^ (V[0] << 16)	^ (V[0] >> 16)
-		     ^ (V[1] & 0x0000FFFF)	^ (V[2] >> 16)	^ (V[3] << 16)
-		     ^ (V[7] & 0xFFFF0000)	^ (V[4] >> 16)	^ (V[5] << 16)
-		     ^ (V[6] << 16)		^ (V[7] >> 16)	^ V[6]
-		     ^ V[2] ;
-	ctx->hash[2] = (V[0] & 0x0000FFFF)	^ (V[0] << 16)	^ (V[1] << 16)
-		     ^ (V[7] & 0x0000FFFF)	^ (V[1] >> 16)	^ (V[2] << 16)
-		     ^ (V[1] & 0xFFFF0000)	^ (V[3] >> 16)  ^ (V[4] << 16)
-		     ^ (V[5] >> 16)		^ (V[6] >> 16)	^ (V[7] << 16)
-		     ^ (V[7] >> 16)		^ V[3]		^ V[6];
-	ctx->hash[3] = (V[0] & 0xFFFF0000)	^ (V[0] << 16)	^ (V[0] >> 16)
-		     ^ (V[1] & 0xFFFF0000)	^ (V[1] >> 16)	^ (V[2] << 16)
-		     ^ (V[7] & 0x0000FFFF)	^ (V[2] >> 16)	^ (V[3] << 16)
-		     ^ (V[4] >> 16)		^ (V[5] << 16)	^ (V[6] << 16)
-		     ^ (V[7] >> 16)		^ V[2]		^ V[4];
-	ctx->hash[4] = (V[0] >> 16)		^ (V[1] << 16)  ^ (V[2] >> 16)
-		     ^ (V[3] << 16)		^ (V[3] >> 16)	^ (V[4] << 16)
-		     ^ (V[5] >> 16)		^ (V[6] << 16)	^ (V[6] >> 16)
-		     ^ (V[7] << 16)		^ V[1]		^ V[2]
-		     ^ V[3]			^ V[5];
-	ctx->hash[5] = (V[0] & 0xFFFF0000)	^ (V[0] << 16)	^ (V[1] << 16)
-		     ^ (V[1] & 0xFFFF0000) 	^ (V[1] >> 16)	^ (V[2] << 16)
-		     ^ (V[7] & 0xFFFF0000)	^ (V[3] >> 16)  ^ (V[4] << 16)
-		     ^ (V[4] >> 16)		^ (V[5] << 16)	^ (V[6] << 16)
-		     ^ (V[6] >> 16)		^ (V[7] << 16)	^ (V[7] >> 16)
-		     ^ V[2]			^ V[3]		^ V[4]
-		     ^ V[6];
-	ctx->hash[6] = (V[2] >> 16)		^ (V[3] << 16)	^ (V[4] >> 16)
-		     ^ (V[5] << 16)		^ (V[5] >> 16)	^ (V[6] << 16)
-		     ^ (V[6] >> 16)		^ (V[7] << 16)	^ V[7]
-		     ^ V[0]			^ V[2]		^ V[3]
-		     ^ V[4]			^ V[5]		^ V[6];
-	ctx->hash[7] = (V[0] >> 16)		^ (V[1] << 16)	^ (V[1] >> 16)
-		     ^ (V[2] << 16)		^ (V[3] >> 16)	^ (V[4] << 16)
-		     ^ (V[5] >> 16)		^ (V[6] << 16)	^ (V[6] >> 16)
-		     ^ (V[7] << 16)		^ V[7]		^ V[0]
-		     ^ V[3]			^ V[4]		^ V[5];
+	ctx->hash[0] = (V[0] & 0xFFFF0000) ^ (V[0] << 16) ^ (V[0] >> 16) ^ (V[1] & 0xFFFF0000) ^ (V[1] >> 16) ^
+		       (V[2] << 16) ^ (V[7] & 0x0000FFFF) ^ (V[3] >> 16) ^ (V[4] << 16) ^ (V[5] >> 16) ^ (V[6] >> 16) ^
+		       (V[7] << 16) ^ (V[7] >> 16) ^ V[5];
+	ctx->hash[1] = (V[0] & 0xFFFF0000) ^ (V[0] << 16) ^ (V[0] >> 16) ^ (V[1] & 0x0000FFFF) ^ (V[2] >> 16) ^
+		       (V[3] << 16) ^ (V[7] & 0xFFFF0000) ^ (V[4] >> 16) ^ (V[5] << 16) ^ (V[6] << 16) ^ (V[7] >> 16) ^
+		       V[6] ^ V[2];
+	ctx->hash[2] = (V[0] & 0x0000FFFF) ^ (V[0] << 16) ^ (V[1] << 16) ^ (V[7] & 0x0000FFFF) ^ (V[1] >> 16) ^
+		       (V[2] << 16) ^ (V[1] & 0xFFFF0000) ^ (V[3] >> 16) ^ (V[4] << 16) ^ (V[5] >> 16) ^ (V[6] >> 16) ^
+		       (V[7] << 16) ^ (V[7] >> 16) ^ V[3] ^ V[6];
+	ctx->hash[3] = (V[0] & 0xFFFF0000) ^ (V[0] << 16) ^ (V[0] >> 16) ^ (V[1] & 0xFFFF0000) ^ (V[1] >> 16) ^
+		       (V[2] << 16) ^ (V[7] & 0x0000FFFF) ^ (V[2] >> 16) ^ (V[3] << 16) ^ (V[4] >> 16) ^ (V[5] << 16) ^
+		       (V[6] << 16) ^ (V[7] >> 16) ^ V[2] ^ V[4];
+	ctx->hash[4] = (V[0] >> 16) ^ (V[1] << 16) ^ (V[2] >> 16) ^ (V[3] << 16) ^ (V[3] >> 16) ^ (V[4] << 16) ^
+		       (V[5] >> 16) ^ (V[6] << 16) ^ (V[6] >> 16) ^ (V[7] << 16) ^ V[1] ^ V[2] ^ V[3] ^ V[5];
+	ctx->hash[5] = (V[0] & 0xFFFF0000) ^ (V[0] << 16) ^ (V[1] << 16) ^ (V[1] & 0xFFFF0000) ^ (V[1] >> 16) ^
+		       (V[2] << 16) ^ (V[7] & 0xFFFF0000) ^ (V[3] >> 16) ^ (V[4] << 16) ^ (V[4] >> 16) ^ (V[5] << 16) ^
+		       (V[6] << 16) ^ (V[6] >> 16) ^ (V[7] << 16) ^ (V[7] >> 16) ^ V[2] ^ V[3] ^ V[4] ^ V[6];
+	ctx->hash[6] = (V[2] >> 16) ^ (V[3] << 16) ^ (V[4] >> 16) ^ (V[5] << 16) ^ (V[5] >> 16) ^ (V[6] << 16) ^
+		       (V[6] >> 16) ^ (V[7] << 16) ^ V[7] ^ V[0] ^ V[2] ^ V[3] ^ V[4] ^ V[5] ^ V[6];
+	ctx->hash[7] = (V[0] >> 16) ^ (V[1] << 16) ^ (V[1] >> 16) ^ (V[2] << 16) ^ (V[3] >> 16) ^ (V[4] << 16) ^
+		       (V[5] >> 16) ^ (V[6] << 16) ^ (V[6] >> 16) ^ (V[7] << 16) ^ V[7] ^ V[0] ^ V[3] ^ V[4] ^ V[5];
 }
 
 PHashGOST3411 *
@@ -405,15 +365,13 @@ p_crypto_hash_gost3411_new (void)
 }
 
 void
-p_crypto_hash_gost3411_update (PHashGOST3411	*ctx,
-			       const puchar	*data,
-			       psize		len)
+p_crypto_hash_gost3411_update (PHashGOST3411 *ctx, const puchar *data, psize len)
 {
-	puint32	left;
-	puint32	to_fill;
-	puint32	len256[8];
+	puint32 left;
+	puint32 to_fill;
+	puint32 len256[8];
 
-	left = (ctx->len[0] & 0xFF) >> 3;
+	left	= (ctx->len[0] & 0xFF) >> 3;
 	to_fill = 32 - left;
 
 	memset (len256, 0, 32);
@@ -450,8 +408,8 @@ p_crypto_hash_gost3411_update (PHashGOST3411	*ctx,
 void
 p_crypto_hash_gost3411_finish (PHashGOST3411 *ctx)
 {
-	puint32	left;
-	puint32	last;
+	puint32 left;
+	puint32 last;
 
 	left = ctx->len[0] & 0xFF;
 	last = 32 - (left >> 3);

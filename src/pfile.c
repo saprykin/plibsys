@@ -51,16 +51,12 @@ p_file_is_exists (const pchar *file)
 }
 
 P_LIB_API pboolean
-p_file_remove (const pchar	*file,
-	       PError		**error)
+p_file_remove (const pchar *file, PError **error)
 {
 	pboolean result;
 
 	if (P_UNLIKELY (file == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_INVALID_ARGUMENT,
-				     0,
-				     "Invalid input argument");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
 		return FALSE;
 	}
 
