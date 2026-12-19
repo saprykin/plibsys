@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  * Some workarounds have been used from Glib (comments are kept)
  *
  * Permission is hereby granted, free of charge, to any person obtaining
@@ -211,6 +211,12 @@ pp_socket_set_details_from_fd (PSocket *socket, PError **error)
 		break;
 #endif
 
+#ifdef SOCK_RAW
+	case SOCK_RAW:
+		socket->type = P_SOCKET_TYPE_RAW;
+		break;
+#endif
+
 	default:
 		socket->type = P_SOCKET_TYPE_UNKNOWN;
 		break;
@@ -268,6 +274,9 @@ pp_socket_set_details_from_fd (PSocket *socket, PError **error)
 			break;
 		case P_SOCKET_TYPE_SEQPACKET:
 			socket->protocol = P_SOCKET_PROTOCOL_SCTP;
+			break;
+		case P_SOCKET_TYPE_RAW:
+			socket->protocol = P_SOCKET_PROTOCOL_RAW;
 			break;
 		case P_SOCKET_TYPE_UNKNOWN:
 			break;
@@ -433,6 +442,18 @@ p_socket_new (PSocketFamily family, PSocketType type, PSocketProtocol protocol, 
 	case P_SOCKET_TYPE_SEQPACKET:
 		native_type = SOCK_SEQPACKET;
 		break;
+#endif
+
+	case P_SOCKET_TYPE_RAW:
+#ifdef SOCK_RAW
+		native_type = SOCK_RAW;
+		break;
+#else
+		p_error_set_error_p (error,
+				     (pint) P_ERROR_IO_NOT_SUPPORTED,
+				     0,
+				     "Raw sockets are not supported on this platform");
+		return NULL;
 #endif
 
 	default:
