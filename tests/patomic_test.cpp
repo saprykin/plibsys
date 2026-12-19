@@ -30,18 +30,17 @@ P_TEST_MODULE_INIT ();
 
 #define PATOMIC_ORDER_ROUNDS 20000
 
-PMutex *        fence_mutex      = NULL;
-PCondVariable * fence_cond       = NULL;
-pint            fence_arrived    = 0;
-pint            fence_generation = 0;
-pint            buf_values[2]    = {0};
-pint            buf_results[2]   = {0};
-ppointer        buf_pvalues[2]   = {0};
-ppointer        buf_presults[2]  = {0};
-pint            violations[4]    = {0};
+PMutex	      *fence_mutex	= NULL;
+PCondVariable *fence_cond	= NULL;
+pint	       fence_arrived	= 0;
+pint	       fence_generation = 0;
+pint	       buf_values[2]	= {0};
+pint	       buf_results[2]	= {0};
+ppointer       buf_pvalues[2]	= {0};
+ppointer       buf_presults[2]	= {0};
+pint	       violations[4]	= {0};
 
-static void
-test_order_barrier (void)
+static void    test_order_barrier (void)
 {
 	pint generation;
 
@@ -60,12 +59,11 @@ test_order_barrier (void)
 	P_TEST_REQUIRE (p_mutex_unlock (fence_mutex) == TRUE);
 }
 
-static void *
-test_order_thread (void *data)
+static void *test_order_thread (void *data)
 {
-	pint		index = PPOINTER_TO_INT (data);
-	pint		other = 1 - index;
-	ppointer	one   = PINT_TO_POINTER (1);
+	pint	 index = PPOINTER_TO_INT (data);
+	pint	 other = 1 - index;
+	ppointer one   = PINT_TO_POINTER (1);
 
 	for (pint i = 0; i < PATOMIC_ORDER_ROUNDS; ++i) {
 		if (index == 0) {
@@ -206,10 +204,7 @@ P_TEST_CASE_BEGIN (patomic_order_test)
 	P_TEST_REQUIRE (fence_cond != NULL);
 
 	for (pint i = 0; i < 2; ++i) {
-		threads[i] = p_uthread_create ((PUThreadFunc) test_order_thread,
-					       PINT_TO_POINTER (i),
-					       TRUE,
-					       NULL);
+		threads[i] = p_uthread_create ((PUThreadFunc) test_order_thread, PINT_TO_POINTER (i), TRUE, NULL);
 		P_TEST_REQUIRE (threads[i] != NULL);
 	}
 
