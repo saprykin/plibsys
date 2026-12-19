@@ -56,7 +56,7 @@ jobs:
               echo "Unknown operating system of runner"
               exit 1
           fi
-          pip install codecov-cli
+          pip install --only-binary :all: codecov-cli
       - name: coverage-run
         if: ${{ success() && matrix.USE_COV == '1' && github.ref == 'refs/heads/coverage' }}
         run: |
@@ -81,7 +81,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: install-clang-format
-        run: pip install clang-format==22.1.8
+        run: pip install --only-binary :all: clang-format==22.1.8
       - name: config
         run: |
           pwd
