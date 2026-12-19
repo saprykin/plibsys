@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2013-2017 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2013-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -26,10 +26,90 @@
 #include "plibsys.h"
 #include "ptestmacros.h"
 
-/* Actually we couldn't test the work of the atomic operations across the
- * threads, but at least we can test the sanity of operations */
-
 P_TEST_MODULE_INIT ();
+
+#define PATOMIC_ORDER_ROUNDS 20000
+
+PMutex	      *fence_mutex	= NULL;
+PCondVariable *fence_cond	= NULL;
+pint	       fence_arrived	= 0;
+pint	       fence_generation = 0;
+pint	       buf_values[2]	= {0};
+pint	       buf_results[2]	= {0};
+ppointer       buf_pvalues[2]	= {0};
+ppointer       buf_presults[2]	= {0};
+pint	       violations[4]	= {0};
+
+static void    test_order_barrier (void)
+{
+	pint generation;
+
+	P_TEST_REQUIRE (p_mutex_lock (fence_mutex) == TRUE);
+	generation = fence_generation;
+
+	if (++fence_arrived == 2) {
+		fence_arrived = 0;
+		++fence_generation;
+		P_TEST_REQUIRE (p_cond_variable_broadcast (fence_cond) == TRUE);
+	} else {
+		while (generation == fence_generation)
+			P_TEST_REQUIRE (p_cond_variable_wait (fence_cond, fence_mutex) == TRUE);
+	}
+
+	P_TEST_REQUIRE (p_mutex_unlock (fence_mutex) == TRUE);
+}
+
+static void *test_order_thread (void *data)
+{
+	pint	 index = PPOINTER_TO_INT (data);
+	pint	 other = 1 - index;
+	ppointer one   = PINT_TO_POINTER (1);
+
+	for (pint i = 0; i < PATOMIC_ORDER_ROUNDS; ++i) {
+		if (index == 0) {
+			p_atomic_int_set (&buf_values[0], 0);
+			p_atomic_int_set (&buf_values[1], 0);
+			p_atomic_pointer_set (&buf_pvalues[0], NULL);
+			p_atomic_pointer_set (&buf_pvalues[1], NULL);
+		}
+
+		test_order_barrier ();
+
+		if ((i & 1) == 0) {
+			/* Store buffering (SB): both loads returning zero is forbidden. */
+			p_atomic_int_set (&buf_values[index], 1);
+			buf_results[index] = p_atomic_int_get (&buf_values[other]);
+			p_atomic_pointer_set (&buf_pvalues[index], one);
+			buf_presults[index] = p_atomic_pointer_get (&buf_pvalues[other]);
+		} else {
+			/* Load buffering (LB): both loads returning one is forbidden. */
+			buf_results[index] = p_atomic_int_get (&buf_values[other]);
+			p_atomic_int_set (&buf_values[index], 1);
+			buf_presults[index] = p_atomic_pointer_get (&buf_pvalues[other]);
+			p_atomic_pointer_set (&buf_pvalues[index], one);
+		}
+
+		test_order_barrier ();
+
+		if (index == 0) {
+			if ((i & 1) == 0) {
+				if (buf_results[0] == 0 && buf_results[1] == 0)
+					++violations[0];
+				if (buf_presults[0] == NULL && buf_presults[1] == NULL)
+					++violations[1];
+			} else {
+				if (buf_results[0] == 1 && buf_results[1] == 1)
+					++violations[2];
+				if (buf_presults[0] == one && buf_presults[1] == one)
+					++violations[3];
+			}
+		}
+	}
+
+	p_uthread_exit (0);
+
+	return NULL;
+}
 
 P_TEST_CASE_BEGIN (patomic_general_test)
 {
@@ -111,8 +191,42 @@ P_TEST_CASE_BEGIN (patomic_general_test)
 }
 P_TEST_CASE_END ()
 
+P_TEST_CASE_BEGIN (patomic_order_test)
+{
+	PUThread *threads[2];
+
+	p_libsys_init ();
+
+	fence_mutex = p_mutex_new ();
+	fence_cond  = p_cond_variable_new ();
+
+	P_TEST_REQUIRE (fence_mutex != NULL);
+	P_TEST_REQUIRE (fence_cond != NULL);
+
+	for (pint i = 0; i < 2; ++i) {
+		threads[i] = p_uthread_create ((PUThreadFunc) test_order_thread, PINT_TO_POINTER (i), TRUE, NULL);
+		P_TEST_REQUIRE (threads[i] != NULL);
+	}
+
+	for (pint i = 0; i < 2; ++i) {
+		P_TEST_CHECK (p_uthread_join (threads[i]) == 0);
+		p_uthread_unref (threads[i]);
+	}
+
+	P_TEST_CHECK (violations[0] == 0); /* Integer SB */
+	P_TEST_CHECK (violations[1] == 0); /* Pointer SB */
+	P_TEST_CHECK (violations[2] == 0); /* Integer LB */
+	P_TEST_CHECK (violations[3] == 0); /* Pointer LB */
+
+	p_cond_variable_free (fence_cond);
+	p_mutex_free (fence_mutex);
+	p_libsys_shutdown ();
+}
+P_TEST_CASE_END ()
+
 P_TEST_SUITE_BEGIN()
 {
 	P_TEST_SUITE_RUN_CASE (patomic_general_test);
+	P_TEST_SUITE_RUN_CASE (patomic_order_test);
 }
 P_TEST_SUITE_END()

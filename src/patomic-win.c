@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -121,13 +121,19 @@ ppInterlockedXor (LONG volatile *atomic, LONG val)
 P_LIB_API pint
 p_atomic_int_get (const volatile pint *atomic)
 {
+	pint ret;
+
 	MemoryBarrier ();
-	return *atomic;
+	ret = *atomic;
+	MemoryBarrier ();
+
+	return ret;
 }
 
 P_LIB_API void
 p_atomic_int_set (volatile pint *atomic, pint val)
 {
+	MemoryBarrier ();
 	*atomic = val;
 	MemoryBarrier ();
 }
@@ -178,9 +184,13 @@ P_LIB_API ppointer
 p_atomic_pointer_get (const volatile void *atomic)
 {
 	const volatile ppointer *ptr = (const volatile ppointer *) atomic;
+	ppointer		 ret;
 
 	MemoryBarrier ();
-	return *ptr;
+	ret = *ptr;
+	MemoryBarrier ();
+
+	return ret;
 }
 
 P_LIB_API void
@@ -188,6 +198,7 @@ p_atomic_pointer_set (volatile void *atomic, ppointer val)
 {
 	volatile ppointer *ptr = (volatile ppointer *) atomic;
 
+	MemoryBarrier ();
 	*ptr = val;
 	MemoryBarrier ();
 }
