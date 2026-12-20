@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2013-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2013-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -52,7 +52,7 @@ P_TEST_CASE_BEGIN (psocketaddress_nomem_test)
 {
 	p_libsys_init ();
 
-	PSocketAddress *sock_addr = p_socket_address_new ("192.168.0.1", 1058);
+	PSocketAddress *sock_addr = p_socket_address_new ("192.0.2.1", 1058);
 	P_TEST_CHECK (sock_addr != NULL);
 
 	psize native_size = p_socket_address_get_native_size (sock_addr);
@@ -70,7 +70,7 @@ P_TEST_CASE_BEGIN (psocketaddress_nomem_test)
 	ppointer	addr_buf6;
 
 	if (p_socket_address_is_ipv6_supported ()) {
-		sock_addr6 = p_socket_address_new ("2001:cdba:345f:24ab:fe45:5423:3257:9652", 1058);
+		sock_addr6 = p_socket_address_new ("2001:db8:8e16:b941:d278:6a18:81ce:be86", 1058);
 		P_TEST_CHECK (sock_addr6 != NULL);
 
 		native_size6 = p_socket_address_get_native_size (sock_addr6);
@@ -92,7 +92,7 @@ P_TEST_CASE_BEGIN (psocketaddress_nomem_test)
 
 	P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
 
-	P_TEST_CHECK (p_socket_address_new ("192.168.0.1", 1058) == NULL);
+	P_TEST_CHECK (p_socket_address_new ("192.0.2.1", 1058) == NULL);
 	P_TEST_CHECK (p_socket_address_new_any (P_SOCKET_FAMILY_INET, 1058) == NULL);
 	P_TEST_CHECK (p_socket_address_new_loopback (P_SOCKET_FAMILY_INET, 1058) == NULL);
 	P_TEST_CHECK (p_socket_address_new_from_native (addr_buf, native_size) == NULL);
@@ -147,7 +147,7 @@ P_TEST_CASE_BEGIN (psocketaddress_general_test)
 	p_libsys_init ();
 
 	/* Test IPv4 LAN address */
-	PSocketAddress *addr = p_socket_address_new ("192.168.0.1", 2345);
+	PSocketAddress *addr = p_socket_address_new ("192.0.2.1", 2345);
 
 	P_TEST_REQUIRE (addr != NULL);
 	P_TEST_CHECK (p_socket_address_is_loopback (addr) == FALSE);
@@ -161,14 +161,14 @@ P_TEST_CASE_BEGIN (psocketaddress_general_test)
 	pchar *addr_str = p_socket_address_get_address (addr);
 
 	P_TEST_REQUIRE (addr_str != NULL);
-	P_TEST_CHECK (strcmp (addr_str, "192.168.0.1") == 0);
+	P_TEST_CHECK (strcmp (addr_str, "192.0.2.1") == 0);
 
 	p_free (addr_str);
 	p_socket_address_free (addr);
 
 	if (p_socket_address_is_ipv6_supported ()) {
 		/* Test IPv6 LAN address */
-		addr = p_socket_address_new ("2001:cdba:345f:24ab:fe45:5423:3257:9652", 2345);
+		addr = p_socket_address_new ("2001:db8:8e16:b941:d278:6a18:81ce:be86", 2345);
 
 		P_TEST_REQUIRE (addr != NULL);
 		P_TEST_CHECK (p_socket_address_is_loopback (addr) == FALSE);
@@ -182,7 +182,7 @@ P_TEST_CASE_BEGIN (psocketaddress_general_test)
 		addr_str = p_socket_address_get_address (addr);
 
 		P_TEST_REQUIRE (addr_str != NULL);
-		P_TEST_CHECK (strcmp (addr_str, "2001:cdba:345f:24ab:fe45:5423:3257:9652") == 0);
+		P_TEST_CHECK (strcmp (addr_str, "2001:db8:8e16:b941:d278:6a18:81ce:be86") == 0);
 
 		p_free (addr_str);
 		p_socket_address_free (addr);
@@ -238,7 +238,7 @@ P_TEST_CASE_BEGIN (psocketaddress_general_test)
 	ppointer native_buf = p_malloc0 (native_size);
 	P_TEST_CHECK (native_buf != NULL);
 	P_TEST_CHECK (p_socket_address_new_from_native (native_buf, native_size) == NULL);
-	addr = p_socket_address_new ("192.168.0.2", 2345);
+	addr = p_socket_address_new ("192.0.2.1", 2345);
 	P_TEST_REQUIRE (addr != NULL);
 
 	p_socket_address_set_flow_info (addr, 1);
@@ -261,7 +261,7 @@ P_TEST_CASE_BEGIN (psocketaddress_general_test)
 	addr_str = p_socket_address_get_address (addr);
 
 	P_TEST_REQUIRE (addr_str != NULL);
-	P_TEST_CHECK (strcmp (addr_str, "192.168.0.2") == 0);
+	P_TEST_CHECK (strcmp (addr_str, "192.0.2.1") == 0);
 
 	p_free (native_buf);
 	p_free (addr_str);
@@ -288,7 +288,7 @@ P_TEST_CASE_BEGIN (psocketaddress_general_test)
 		native_buf = p_malloc0 (native_size);
 		P_TEST_CHECK (native_buf != NULL);
 		P_TEST_CHECK (p_socket_address_new_from_native (native_buf, native_size) == NULL);
-		addr = p_socket_address_new ("2001:cdba:345f:24ab:fe45:5423:3257:9652", 2345);
+		addr = p_socket_address_new ("2001:db8:8e16:b941:d278:6a18:81ce:be86", 2345);
 		P_TEST_REQUIRE (addr != NULL);
 
 		p_socket_address_set_flow_info (addr, 1);
@@ -315,7 +315,7 @@ P_TEST_CASE_BEGIN (psocketaddress_general_test)
 		addr_str = p_socket_address_get_address (addr);
 
 		P_TEST_REQUIRE (addr_str != NULL);
-		P_TEST_CHECK (strcmp (addr_str, "2001:cdba:345f:24ab:fe45:5423:3257:9652") == 0);
+		P_TEST_CHECK (strcmp (addr_str, "2001:db8:8e16:b941:d278:6a18:81ce:be86") == 0);
 
 		p_free (native_buf);
 		p_free (addr_str);
