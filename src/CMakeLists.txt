@@ -1018,7 +1018,7 @@ SET (PLIBSYS_SUMMARY
 "
         == Build configuration ==
 
-        Platfrom:               ${PLIBSYS_TARGET_OS}
+        Platform:               ${PLIBSYS_TARGET_OS}
         Compiler:               ${PLIBSYS_C_COMPILER}
         Address model:          ${PLIBSYS_ADDRESS_MODEL}
 
