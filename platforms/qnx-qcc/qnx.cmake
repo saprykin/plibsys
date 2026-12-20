@@ -1,0 +1,43 @@
+set (CMAKE_SYSTEM_NAME QNX)
+set (CMAKE_SYSTEM_VERSION 8.0.0)
+
+if (NOT QNX_ARCH)
+        set (QNX_ARCH x86_64)
+endif()
+
+if (QNX_ARCH STREQUAL "x86_64")
+        set (CMAKE_SYSTEM_PROCESSOR x86_64)
+        set (QNX_QCC_TARGET gcc_ntox86_64)
+elseif (QNX_ARCH STREQUAL "aarch64le")
+        set (CMAKE_SYSTEM_PROCESSOR aarch64)
+        set (QNX_QCC_TARGET gcc_ntoaarch64le)
+else()
+        message (FATAL_ERROR "Unsupported QNX_ARCH '${QNX_ARCH}', use x86_64 or aarch64le")
+endif()
+
+if (CMAKE_HOST_WIN32)
+        set (HOST_EXECUTABLE_SUFFIX .exe)
+        file (TO_CMAKE_PATH "$ENV{QNX_HOST}" QNX_HOST)
+        file (TO_CMAKE_PATH "$ENV{QNX_TARGET}" QNX_TARGET)
+else()
+        set (HOST_EXECUTABLE_SUFFIX "")
+        set (QNX_HOST "$ENV{QNX_HOST}")
+        set (QNX_TARGET "$ENV{QNX_TARGET}")
+endif()
+
+if (NOT QNX_HOST OR NOT QNX_TARGET)
+        message (FATAL_ERROR "Source qnxsdp-env.sh (or qnxsdp-env.bat) first (QNX_HOST/QNX_TARGET not set)")
+endif()
+
+set (CMAKE_C_COMPILER "${QNX_HOST}/usr/bin/qcc${HOST_EXECUTABLE_SUFFIX}")
+set (CMAKE_C_COMPILER_TARGET "${QNX_QCC_TARGET}")
+set (CMAKE_CXX_COMPILER "${QNX_HOST}/usr/bin/q++${HOST_EXECUTABLE_SUFFIX}")
+set (CMAKE_CXX_COMPILER_TARGET "${QNX_QCC_TARGET}_cxx")
+
+set (CMAKE_SYSROOT "${QNX_TARGET}")
+
+set (CMAKE_FIND_ROOT_PATH "${QNX_TARGET}" "${QNX_TARGET}/${QNX_ARCH}")
+set (CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set (CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set (CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set (CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
