@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2013-2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2013-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -38,15 +38,17 @@ typedef puint64 (*PPOSIXTicksFunc) (void);
 
 static PPOSIXTicksFunc pp_time_profiler_ticks_func = NULL;
 
+/* clang-format off */
 #if (_POSIX_MONOTONIC_CLOCK >= 0) || defined (P_OS_IRIX)
-static puint64	       pp_time_profiler_get_ticks_clock ();
+static puint64 pp_time_profiler_get_ticks_clock (void);
 #endif
 
-static puint64 pp_time_profiler_get_ticks_gtod ();
+static puint64 pp_time_profiler_get_ticks_gtod (void);
+/* clang-format on */
 
 #if (_POSIX_MONOTONIC_CLOCK >= 0) || defined (P_OS_IRIX)
 static puint64
-pp_time_profiler_get_ticks_clock ()
+pp_time_profiler_get_ticks_clock (void)
 {
 	struct timespec ts;
 
@@ -63,7 +65,7 @@ pp_time_profiler_get_ticks_clock ()
 #endif
 
 static puint64
-pp_time_profiler_get_ticks_gtod ()
+pp_time_profiler_get_ticks_gtod (void)
 {
 	struct timeval tv;
 
@@ -76,7 +78,7 @@ pp_time_profiler_get_ticks_gtod ()
 }
 
 puint64
-p_time_profiler_get_ticks_internal ()
+p_time_profiler_get_ticks_internal (void)
 {
 	return pp_time_profiler_ticks_func ();
 }
