@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -35,10 +35,13 @@
 
 P_BEGIN_DECLS
 
+void p_sys_close_init (void);
+void p_sys_close_shutdown (void);
+
 /**
  * @brief Safely closes a file descriptor.
  * @param fd File descriptor to close.
- * @return -1 in case of success, 0 otherwise.
+ * @return 0 on success, -1 on failure.
  */
 pint p_sys_close (pint fd);
 

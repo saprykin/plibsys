@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -24,6 +24,18 @@
  */
 
 #include "psysclose-private.h"
+
+void
+p_sys_close_init (void)
+{
+	/* Not required */
+}
+
+void
+p_sys_close_shutdown (void)
+{
+	/* Not required */
+}
 
 pint
 p_sys_close (pint fd)

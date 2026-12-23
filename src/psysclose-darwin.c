@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -51,43 +51,45 @@
  * file implements an alternative: to use the $NOCANCEL variant of close (thus
  * preventing it from being a pthread cancellation point) without affecting
  * any other system calls.
- *
- * This file operates by providing a close function with the non-$NOCANCEL
- * symbol name expected for the compilation environment as set by <unistd.h>
- * and <sys/cdefs.h> (the DARWIN_ALIAS_C macro). That function calls the
- * $NOCANCEL variant, which is resolved from libsyscall. By linking with this
- * version of close prior to the libsyscall version, close's implementation is
- * overridden.
  */
 
-#include <sys/cdefs.h>
-
-/* If the non-cancelable variants of all system calls have already been chosen,
- * do nothing. */
-#if !__DARWIN_NON_CANCELABLE
-#  if __DARWIN_UNIX03 && !__DARWIN_ONLY_UNIX_CONFORMANCE
-/* When there's a choice between UNIX2003 and pre-UNIX2003 and UNIX2003 has
- * been chosen. */
-extern int close$NOCANCEL$UNIX2003 (int fd);
-#    define PLIBSYS_CLOSE_INTERFACE close$NOCANCEL$UNIX2003
-#  elif !__DARWIN_UNIX03 && !__DARWIN_ONLY_UNIX_CONFORMANCE
-/* When there's a choice between UNIX2003 and pre-UNIX2003 and pre-UNIX2003
- * has been chosen. There's no close$NOCANCEL symbol in this case, so use
- * close$NOCANCEL$UNIX2003 as the implementation. It does the same thing that
- * close$NOCANCEL would do. */
-extern int close$NOCANCEL$UNIX2003 (int fd);
-#    define PLIBSYS_CLOSE_INTERFACE close$NOCANCEL$UNIX2003
-#  else
-/* When only UNIX2003 is supported. */
-extern int close$NOCANCEL (int fd);
-#    define PLIBSYS_CLOSE_INTERFACE close$NOCANCEL
-#  endif
-#endif
-
 #include "psysclose-private.h"
+
+#include <dlfcn.h>
+#include <string.h>
+#include <unistd.h>
+
+static int (*pp_sys_close_func) (int) = close;
+
+void
+p_sys_close_init (void)
+{
+	void *sym;
+
+	/* Leopard lacks __DARWIN_ONLY_UNIX_CONFORMANCE. Try the modern and
+	 * 64-bit symbol first, then the legacy 32-bit symbol (including PPC).
+	 * If neither exists, ordinary close retains its EINTR limitation. */
+	sym = dlsym (RTLD_DEFAULT, "close$NOCANCEL");
+
+	if (sym == NULL) {
+		dlerror ();
+		sym = dlsym (RTLD_DEFAULT, "close$NOCANCEL$UNIX2003");
+	}
+
+	if (sym != NULL)
+		memcpy (&pp_sys_close_func, &sym, sizeof (pp_sys_close_func));
+	else
+		dlerror ();
+}
+
+void
+p_sys_close_shutdown (void)
+{
+	pp_sys_close_func = close;
+}
 
 pint
 p_sys_close (pint fd)
 {
-	return PLIBSYS_CLOSE_INTERFACE (fd);
+	return pp_sys_close_func (fd);
 }

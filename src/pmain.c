@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -23,8 +23,9 @@
  * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#include "pmem.h"
 #include "pmain.h"
+#include "pmem.h"
+#include "psysclose-private.h"
 
 extern void p_mem_init (void);
 extern void p_mem_shutdown (void);
@@ -56,6 +57,7 @@ p_libsys_init (void)
 
 	p_mem_init ();
 	p_atomic_thread_init ();
+	p_sys_close_init ();
 	p_socket_init_once ();
 	p_uthread_init ();
 	p_cond_variable_init ();
@@ -87,6 +89,7 @@ p_libsys_shutdown (void)
 	p_cond_variable_shutdown ();
 	p_uthread_shutdown ();
 	p_socket_close_once ();
+	p_sys_close_shutdown ();
 	p_atomic_thread_shutdown ();
 	p_mem_shutdown ();
 }
