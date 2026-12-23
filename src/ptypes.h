@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -103,6 +103,31 @@ typedef unsigned long puint64;
 typedef signed long long   pint64;
 typedef unsigned long long puint64;
 #  endif
+#endif
+
+/**
+  * @def P_INT64_C
+  * @brief Expands an integer literal to a constant of type #pint64.
+  * @param v Unsuffixed integer literal.
+  * @since 1.0.0
+  */
+
+/**
+  * @def P_UINT64_C
+  * @brief Expands an integer literal to a constant of type #puint64.
+  * @param v Unsuffixed integer literal.
+  * @since 1.0.0
+  */
+
+#if defined (P_OS_WIN) && (defined (P_CC_MSVC) || defined (P_CC_BORLAND))
+#  define P_INT64_C(v)  (v##i64)
+#  define P_UINT64_C(v) (v##ui64)
+#elif PLIBSYS_SIZEOF_LONG == 8
+#  define P_INT64_C(v)  (v##L)
+#  define P_UINT64_C(v) (v##UL)
+#else
+#  define P_INT64_C(v)  (v##LL)
+#  define P_UINT64_C(v) (v##ULL)
 #endif
 
 /** Type for a pointer.		*/
@@ -296,8 +321,8 @@ typedef unsigned int puintptr;
 typedef pint64 poffset;
 
 #if PLIBSYS_SIZEOF_VOID_P == 8
-#  define P_INT_TO_POINTER(i)	((void *)	(long long) (i))
-#  define P_POINTER_TO_INT(p)	((int)		(long long) (p))
+#  define P_INT_TO_POINTER(i)	((void *)	(pintptr) (i))
+#  define P_POINTER_TO_INT(p)	((int)		(pintptr) (p))
 #  define PPOINTER_TO_INT(p)	((pint)		((pint64) (p)))
 #  define PPOINTER_TO_UINT(p)	((puint)	((puint64) (p)))
 #  define PINT_TO_POINTER(i)	((ppointer)	(pint64) (i))
@@ -386,11 +411,11 @@ typedef pint64 poffset;
 #define P_MAXUINT32	((puint32) 0xFFFFFFFF)
 
 /** Min value for a 64-bit int.			*/
-#define P_MININT64	((pint64)  0x8000000000000000LL)
+#define P_MININT64	((pint64)  P_UINT64_C (0x8000000000000000))
 /** Max value for a 64-bit int.			*/
-#define P_MAXINT64	((pint64)  0x7FFFFFFFFFFFFFFFLL)
+#define P_MAXINT64	((pint64)  P_INT64_C (0x7FFFFFFFFFFFFFFF))
 /** Max value for a 64-bit unsigned int.	*/
-#define P_MAXUINT64	((puint64) 0xFFFFFFFFFFFFFFFFULL)
+#define P_MAXUINT64	((puint64) P_UINT64_C (0xFFFFFFFFFFFFFFFF))
 
 /**
  * @def PINT16_MODIFIER
@@ -809,12 +834,12 @@ typedef pint64 poffset;
  */
 #define PUINT64_SWAP_BYTES(val) ((puint64) (					\
 	(((puint64) (val))  >> 56) |						\
-	((((puint64) (val)) << 40) & ((puint64) 0x00FF000000000000ULL)) |	\
-	((((puint64) (val)) << 24) & ((puint64) 0x0000FF0000000000ULL)) |	\
-	((((puint64) (val)) <<  8) & ((puint64) 0x000000FF00000000ULL)) |	\
-	((((puint64) (val)) >>  8) & ((puint64) 0x00000000FF000000ULL)) |	\
-	((((puint64) (val)) >> 24) & ((puint64) 0x0000000000FF0000ULL)) |	\
-	((((puint64) (val)) >> 40) & ((puint64) 0x000000000000FF00ULL)) |	\
+	((((puint64) (val)) << 40) & P_UINT64_C (0x00FF000000000000)) |		\
+	((((puint64) (val)) << 24) & P_UINT64_C (0x0000FF0000000000)) |		\
+	((((puint64) (val)) <<  8) & P_UINT64_C (0x000000FF00000000)) |		\
+	((((puint64) (val)) >>  8) & P_UINT64_C (0x00000000FF000000)) |		\
+	((((puint64) (val)) >> 24) & P_UINT64_C (0x0000000000FF0000)) |		\
+	((((puint64) (val)) >> 40) & P_UINT64_C (0x000000000000FF00)) |		\
 	(((puint64) (val))  << 56)))
 
 /* Functions, similar to ?_TO_? functions */
