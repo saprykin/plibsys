@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2017 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2017-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -30,13 +30,6 @@
 #define INCL_DOSERRORS
 #include <os2.h>
 
-#if PLIBSYS_HAS_LLDIV
-#  ifdef P_CC_GNU
-#    define __USE_ISOC99
-#  endif
-#  include <stdlib.h>
-#endif
-
 static puint64 pp_time_profiler_freq = 1;
 
 puint64
@@ -59,9 +52,6 @@ puint64
 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
 {
 	puint64 ticks;
-#if PLIBSYS_HAS_LLDIV
-	lldiv_t ldres;
-#endif
 	puint64 quot;
 	puint64 rem;
 
@@ -74,17 +64,10 @@ p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
 
 	ticks -= profiler->counter;
 
-#if PLIBSYS_HAS_LLDIV
-	ldres = lldiv ((long long) ticks, (long long) pp_time_profiler_freq);
-
-	quot = ldres.quot;
-	rem  = ldres.rem;
-#else
 	quot = ticks / pp_time_profiler_freq;
 	rem  = ticks % pp_time_profiler_freq;
-#endif
 
-	return (puint64) (quot * 1000000LL + (rem * 1000000LL) / pp_time_profiler_freq);
+	return quot * 1000000 + (rem * 1000000) / pp_time_profiler_freq;
 }
 
 void
