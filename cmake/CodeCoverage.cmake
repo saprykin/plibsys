@@ -36,7 +36,7 @@ function (plibsys_detect_coverage result)
         set (PLIBSYS_SAVED_CMAKE_REQUIRED_FLAGS "${CMAKE_REQUIRED_FLAGS}")
         set (CMAKE_REQUIRED_FLAGS "${CMAKE_REQUIRED_FLAGS} ${COVERAGE_FLAG}")
         check_c_source_compiles (
-                "int main () {
+                "int main (void) {
                         return 0;
                 }"
                 PLIBSYS_HAS_COVERAGE
