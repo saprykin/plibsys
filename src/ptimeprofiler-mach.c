@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2013-2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2013-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -32,7 +32,7 @@ static puint64 pp_time_profiler_freq_num   = 0;
 static puint64 pp_time_profiler_freq_denom = 0;
 
 puint64
-p_time_profiler_get_ticks_internal ()
+p_time_profiler_get_ticks_internal (void)
 {
 	puint64 val = mach_absolute_time ();
 
