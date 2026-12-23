@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2017-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2017-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -86,7 +86,7 @@ p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
 	if (P_UNLIKELY (value < profiler->counter))
 		value += (((puint64) 1) << 32) * pp_time_profiler_freq;
 
-	return (value - profiler->counter) * 1000000ULL / pp_time_profiler_freq;
+	return (value - profiler->counter) * 1000000 / pp_time_profiler_freq;
 }
 
 void
