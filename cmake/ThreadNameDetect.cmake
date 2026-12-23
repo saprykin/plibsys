@@ -1,6 +1,6 @@
 # The MIT License
 #
-# Copyright (C) 2019 Alexander Saprykin <saprykin.spb@gmail.com>
+# Copyright (C) 2019-2026 Alexander Saprykin <saprykin.spb@gmail.com>
 #
 # Permission is hereby granted, free of charge, to any person obtaining
 # a copy of this software and associated documentation files (the
@@ -34,7 +34,7 @@ function (plibsys_detect_thread_name has_pthread_np_h result)
                 check_c_source_compiles ("
                      ${PTHREAD_HEADERS}
 
-                     int main () {
+                     int main (void) {
                         pthread_setname_np (\"thread_name\");
                         return 0;
                      }"
@@ -52,7 +52,7 @@ function (plibsys_detect_thread_name has_pthread_np_h result)
                 check_c_source_compiles ("
                      ${PTHREAD_HEADERS}
 
-                     int main () {
+                     int main (void) {
                         pthread_setname_np ((pthread_t) 0, \"thread_name\");
                         return 0;
                      }"
@@ -70,7 +70,7 @@ function (plibsys_detect_thread_name has_pthread_np_h result)
                 check_c_source_compiles ("
                      ${PTHREAD_HEADERS}
 
-                     int main () {
+                     int main (void) {
                         pthread_setname_np ((pthread_t) 0, \"thread_name\", 0);
                         return 0;
                      }"
@@ -88,7 +88,7 @@ function (plibsys_detect_thread_name has_pthread_np_h result)
                 check_c_source_compiles ("
                      ${PTHREAD_HEADERS}
 
-                     int main () {
+                     int main (void) {
                         pthread_set_name_np ((pthread_t) 0, \"thread_name\");
                         return 0;
                      }"
@@ -107,7 +107,7 @@ function (plibsys_detect_thread_name has_pthread_np_h result)
                      #include <sys/prctl.h>
                      #include <linux/prctl.h>
 
-                     int main () {
+                     int main (void) {
                         prctl (PR_SET_NAME, \"thread_name\", NULL, NULL, NULL);
                         return 0;
                      }"
