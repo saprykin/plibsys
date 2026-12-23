@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2012-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2012-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -54,9 +54,9 @@ struct PIniFile_ {
 };
 
 static PIniParameter *pp_ini_file_parameter_new (const pchar *name, const pchar *val);
-static void	      pp_ini_file_parameter_free (PIniParameter *param);
+static void	      pp_ini_file_parameter_free (ppointer data, ppointer user_data);
 static PIniSection   *pp_ini_file_section_new (const pchar *name);
-static void	      pp_ini_file_section_free (PIniSection *section);
+static void	      pp_ini_file_section_free (ppointer data, ppointer user_data);
 static pchar	     *pp_ini_file_find_parameter (const PIniFile *file, const pchar *section, const pchar *key);
 
 static PIniParameter *
@@ -82,8 +82,12 @@ pp_ini_file_parameter_new (const pchar *name, const pchar *val)
 }
 
 static void
-pp_ini_file_parameter_free (PIniParameter *param)
+pp_ini_file_parameter_free (ppointer data, ppointer user_data)
 {
+	PIniParameter *param = data;
+
+	P_UNUSED (user_data);
+
 	p_free (param->name);
 	p_free (param->value);
 	p_free (param);
@@ -106,9 +110,13 @@ pp_ini_file_section_new (const pchar *name)
 }
 
 static void
-pp_ini_file_section_free (PIniSection *section)
+pp_ini_file_section_free (ppointer data, ppointer user_data)
 {
-	p_list_foreach (section->keys, (PFunc) pp_ini_file_parameter_free, NULL);
+	PIniSection *section = data;
+
+	P_UNUSED (user_data);
+
+	p_list_foreach (section->keys, pp_ini_file_parameter_free, NULL);
 	p_list_free (section->keys);
 	p_free (section->name);
 	p_free (section);
@@ -163,7 +171,7 @@ p_ini_file_free (PIniFile *file)
 	if (P_UNLIKELY (file == NULL))
 		return;
 
-	p_list_foreach (file->sections, (PFunc) pp_ini_file_section_free, NULL);
+	p_list_foreach (file->sections, pp_ini_file_section_free, NULL);
 	p_list_free (file->sections);
 	p_free (file->path);
 	p_free (file);
@@ -242,7 +250,7 @@ p_ini_file_parse (PIniFile *file, PError **error)
 
 				if (section != NULL) {
 					if (section->keys == NULL)
-						pp_ini_file_section_free (section);
+						pp_ini_file_section_free (section, NULL);
 					else
 						file->sections = p_list_prepend (file->sections, section);
 				}
@@ -284,7 +292,7 @@ p_ini_file_parse (PIniFile *file, PError **error)
 
 	if (section != NULL) {
 		if (section->keys == NULL)
-			pp_ini_file_section_free (section);
+			pp_ini_file_section_free (section, NULL);
 		else
 			file->sections = p_list_append (file->sections, section);
 	}

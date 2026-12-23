@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2013-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2013-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -54,6 +54,12 @@ extern "C" void pmem_free (ppointer block)
 	P_UNUSED (block);
 }
 
+static void free_list_item (ppointer data, ppointer user_data)
+{
+	P_UNUSED (user_data);
+	p_free (data);
+}
+
 static bool create_test_ini_file (bool last_empty_section)
 {
 	FILE *file = fopen ("." P_DIR_SEPARATOR "p_ini_test_file.ini", "w");
@@ -78,6 +84,9 @@ static bool create_test_ini_file (bool last_empty_section)
 	fprintf (file, "; Yet another comment line\n");
 	fprintf (file, "float_parameter_1 = 3.24\n");
 	fprintf (file, "float_parameter_2 = 0.15\n");
+
+	/* Empty middle section */
+	fprintf (file, "[empty_middle_section]\n");
 
 	/* String section */
 	fprintf (file, "[string_section]\n");
@@ -147,7 +156,7 @@ P_TEST_CASE_BEGIN (pinifile_nomem_test)
 	P_TEST_CHECK (section_list != NULL);
 	P_TEST_CHECK (p_list_length (section_list) == 4);
 
-	p_list_foreach (section_list, (PFunc) p_free, NULL);
+	p_list_foreach (section_list, free_list_item, NULL);
 	p_list_free (section_list);
 	p_ini_file_free (ini);
 
@@ -183,8 +192,6 @@ P_TEST_CASE_BEGIN (pinifile_bad_input_test)
 	P_TEST_CHECK (p_ini_file_parse (ini, NULL) == FALSE);
 	p_ini_file_free (ini);
 
-	P_TEST_REQUIRE (create_test_ini_file (true));
-
 	p_libsys_shutdown ();
 }
 P_TEST_CASE_END ()
@@ -192,6 +199,8 @@ P_TEST_CASE_END ()
 P_TEST_CASE_BEGIN (pinifile_read_test)
 {
 	p_libsys_init ();
+
+	P_TEST_REQUIRE (create_test_ini_file (true));
 
 	PIniFile *ini = p_ini_file_new ("." P_DIR_SEPARATOR "p_ini_test_file.ini");
 	P_TEST_REQUIRE (ini != NULL);
@@ -207,17 +216,18 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 	P_TEST_CHECK (list != NULL);
 	P_TEST_CHECK (p_list_length (list) == 4);
 
-	p_list_foreach (list, (PFunc) p_free, NULL);
+	p_list_foreach (list, free_list_item, NULL);
 	p_list_free (list);
 
-	/* Test empty section */
-	list = p_ini_file_keys (ini, "empty_section");
-	P_TEST_CHECK (list == NULL);
+	/* Empty sections are discarded both before a new section and at EOF. */
+	P_TEST_CHECK (p_ini_file_keys (ini, "empty_section") == NULL);
+	P_TEST_CHECK (p_ini_file_keys (ini, "empty_middle_section") == NULL);
+	P_TEST_CHECK (p_ini_file_keys (ini, "empty_section_2") == NULL);
 
 	/* Test numeric section */
 	list = p_ini_file_keys (ini, "numeric_section");
 	P_TEST_CHECK (p_list_length (list) == 5);
-	p_list_foreach (list, (PFunc) p_free, NULL);
+	p_list_foreach (list, free_list_item, NULL);
 	p_list_free (list);
 
 	P_TEST_CHECK (p_ini_file_parameter_list (ini, "numeric_section", "int_parameter_1") == NULL);
@@ -241,7 +251,7 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 	/* Test string section */
 	list = p_ini_file_keys (ini, "string_section");
 	P_TEST_CHECK (p_list_length (list) == 8);
-	p_list_foreach (list, (PFunc) p_free, NULL);
+	p_list_foreach (list, free_list_item, NULL);
 	p_list_free (list);
 
 	pchar *str = p_ini_file_parameter_string (ini, "string_section", "string_parameter_1", NULL);
@@ -291,7 +301,7 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 	/* Test boolean section */
 	list = p_ini_file_keys (ini, "boolean_section");
 	P_TEST_CHECK (p_list_length (list) == 4);
-	p_list_foreach (list, (PFunc) p_free, NULL);
+	p_list_foreach (list, free_list_item, NULL);
 	p_list_free (list);
 
 	P_TEST_CHECK (p_ini_file_parameter_boolean (ini, "boolean_section", "boolean_parameter_1", FALSE) == TRUE);
@@ -303,7 +313,7 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 	/* Test list section */
 	list = p_ini_file_keys (ini, "list_section");
 	P_TEST_CHECK (p_list_length (list) == 3);
-	p_list_foreach (list, (PFunc) p_free, NULL);
+	p_list_foreach (list, free_list_item, NULL);
 	p_list_free (list);
 
 	/* -- First list parameter */
@@ -316,7 +326,7 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 		int_sum += atoi ((const pchar *) (iter->data));
 
 	P_TEST_CHECK (int_sum == 18);
-	p_list_foreach (list_val, (PFunc) p_free, NULL);
+	p_list_foreach (list_val, free_list_item, NULL);
 	p_list_free (list_val);
 
 	/* -- Second list parameter */
@@ -329,7 +339,7 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 		flt_sum += atof ((const pchar *) (iter->data));
 
 	P_TEST_CHECK_CLOSE (flt_sum, 10.0, 0.0001);
-	p_list_foreach (list_val, (PFunc) p_free, NULL);
+	p_list_foreach (list_val, free_list_item, NULL);
 	p_list_free (list_val);
 
 	/* -- Third list parameter */
@@ -342,7 +352,7 @@ P_TEST_CASE_BEGIN (pinifile_read_test)
 		bool_sum = bool_sum && atoi ((const pchar *) (iter->data));
 
 	P_TEST_CHECK (bool_sum == FALSE);
-	p_list_foreach (list_val, (PFunc) p_free, NULL);
+	p_list_foreach (list_val, free_list_item, NULL);
 	p_list_free (list_val);
 
 	/* -- False list parameter */
