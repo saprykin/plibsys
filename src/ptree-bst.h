@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2015-2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2015-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -36,20 +36,18 @@
 
 P_BEGIN_DECLS
 
-pboolean p_tree_bst_insert (PTreeBaseNode  **root_node,
-			    PCompareDataFunc compare_func,
-			    ppointer	     data,
-			    PDestroyFunc     key_destroy_func,
-			    PDestroyFunc     value_destroy_func,
-			    ppointer	     key,
-			    ppointer	     value);
+pboolean p_tree_bst_insert (PTreeBaseNode     **root_node,
+			    const PTreeCompare *compare,
+			    PDestroyFunc	key_destroy_func,
+			    PDestroyFunc	value_destroy_func,
+			    ppointer		key,
+			    ppointer		value);
 
-pboolean p_tree_bst_remove (PTreeBaseNode  **root_node,
-			    PCompareDataFunc compare_func,
-			    ppointer	     data,
-			    PDestroyFunc     key_destroy_func,
-			    PDestroyFunc     value_destroy_func,
-			    pconstpointer    key);
+pboolean p_tree_bst_remove (PTreeBaseNode     **root_node,
+			    const PTreeCompare *compare,
+			    PDestroyFunc	key_destroy_func,
+			    PDestroyFunc	value_destroy_func,
+			    pconstpointer	key);
 
 void	 p_tree_bst_node_free (PTreeBaseNode *node);
 

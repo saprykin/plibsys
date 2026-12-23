@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -42,6 +42,21 @@ typedef struct PTreeBaseNode_ {
 	ppointer	       key;   /**< Node key.	*/
 	ppointer	       value; /**< Node value.	*/
 } PTreeBaseNode;
+
+/** Exactly one comparator is set, even when the user data is NULL. */
+typedef struct PTreeCompare_ {
+	PCompareFunc	 simple_func;
+	PCompareDataFunc data_func;
+	ppointer	 data;
+} PTreeCompare;
+
+static pint pp_tree_compare (const PTreeCompare *compare, pconstpointer a, pconstpointer b)
+{
+	if (compare->simple_func != NULL)
+		return compare->simple_func (a, b);
+
+	return compare->data_func (a, b, compare->data);
+}
 
 P_END_DECLS
 

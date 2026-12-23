@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2015-2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2015-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -27,13 +27,12 @@
 #include "ptree-bst.h"
 
 pboolean
-p_tree_bst_insert (PTreeBaseNode  **root_node,
-		   PCompareDataFunc compare_func,
-		   ppointer	    data,
-		   PDestroyFunc	    key_destroy_func,
-		   PDestroyFunc	    value_destroy_func,
-		   ppointer	    key,
-		   ppointer	    value)
+p_tree_bst_insert (PTreeBaseNode     **root_node,
+		   const PTreeCompare *compare,
+		   PDestroyFunc	       key_destroy_func,
+		   PDestroyFunc	       value_destroy_func,
+		   ppointer	       key,
+		   ppointer	       value)
 {
 	PTreeBaseNode **cur_node;
 	pint		cmp_result;
@@ -41,7 +40,7 @@ p_tree_bst_insert (PTreeBaseNode  **root_node,
 	cur_node = root_node;
 
 	while (*cur_node != NULL) {
-		cmp_result = compare_func (key, (*cur_node)->key, data);
+		cmp_result = pp_tree_compare (compare, key, (*cur_node)->key);
 
 		if (cmp_result < 0)
 			cur_node = &(*cur_node)->left;
@@ -74,12 +73,11 @@ p_tree_bst_insert (PTreeBaseNode  **root_node,
 }
 
 pboolean
-p_tree_bst_remove (PTreeBaseNode  **root_node,
-		   PCompareDataFunc compare_func,
-		   ppointer	    data,
-		   PDestroyFunc	    key_destroy_func,
-		   PDestroyFunc	    value_destroy_func,
-		   pconstpointer    key)
+p_tree_bst_remove (PTreeBaseNode     **root_node,
+		   const PTreeCompare *compare,
+		   PDestroyFunc	       key_destroy_func,
+		   PDestroyFunc	       value_destroy_func,
+		   pconstpointer       key)
 {
 	PTreeBaseNode  *cur_node;
 	PTreeBaseNode  *prev_node;
@@ -90,7 +88,7 @@ p_tree_bst_remove (PTreeBaseNode  **root_node,
 	node_pointer = root_node;
 
 	while (cur_node != NULL) {
-		cmp_result = compare_func (key, cur_node->key, data);
+		cmp_result = pp_tree_compare (compare, key, cur_node->key);
 
 		if (cmp_result < 0) {
 			node_pointer = &cur_node->left;
