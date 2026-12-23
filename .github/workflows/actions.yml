@@ -73,6 +73,31 @@ jobs:
           codecovcli -v create-report -t ${{ secrets.CODECOV_TOKEN }}
           codecovcli -v do-upload --dir ../plibsys-build --name github-${{ env.CODECOV_OS }} -t ${{ secrets.CODECOV_TOKEN }}
 
+  compliance:
+    runs-on: ubuntu-latest
+    env:
+      CC: gcc
+      CXX: g++
+    steps: &compliance-steps
+      - uses: actions/checkout@v5
+      - name: Build and test strict C89 and C99
+        run: |
+          for mode in c89 c99; do
+            build="$RUNNER_TEMP/plibsys-$mode"
+            cmake -S . -B "$build" -DPLIBSYS_BUILD_DOC=OFF -DPLIBSYS_TESTS=ON \
+              "-DCMAKE_C_FLAGS=-std=$mode -pedantic-errors -Wall -Wextra"
+            cmake --build "$build" -j 8
+            (cd "$build" && ctest --output-on-failure)
+          done
+
+  compliance-macos:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: macos-latest
+    env:
+      CC: /usr/bin/clang
+      CXX: /usr/bin/clang++
+    steps: *compliance-steps
+
   format-check:
     runs-on: ubuntu-latest
     steps:
