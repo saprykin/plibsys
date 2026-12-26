@@ -1,0 +1,3 @@
+[submodule "3dparty/doxygen-awesome-css"]
+	path = 3dparty/doxygen-awesome-css
+	url = https://github.com/jothepro/doxygen-awesome-css.git

@@ -66,6 +66,13 @@ if (PLIBSYS_BUILD_DOC)
         find_package (Doxygen)
 
         if (DOXYGEN_FOUND)
+                set (DOXYGEN_AWESOME_DIR "${PROJECT_SOURCE_DIR}/3dparty/doxygen-awesome-css")
+
+                if (NOT EXISTS "${DOXYGEN_AWESOME_DIR}/doxygen-awesome.css")
+                        message (FATAL_ERROR "Doxygen Awesome theme not found at ${DOXYGEN_AWESOME_DIR}. "
+                                "Initialize the git submodule with: git submodule update --init --recursive")
+                endif()
+
                 configure_file (${PROJECT_SOURCE_DIR}/Doxyfile.in ${PROJECT_BINARY_DIR}/Doxyfile)
 
                 add_custom_target (doc ALL
