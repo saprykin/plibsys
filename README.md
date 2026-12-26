@@ -115,6 +115,9 @@ Code style and formatting are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
 Documentation for the latest stable verison is avaialble through the
 [GitHub Pages](http://saprykin.github.io/plibsys-docs).
 
+Building the API documentation requires Doxygen 1.9.1 or newer and
+initialized Git submodules: `git submodule update --init --recursive`.
+
 ## License
 
 plibsys is distributed under the terms of MIT license.
