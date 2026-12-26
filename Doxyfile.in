@@ -94,11 +94,11 @@ IGNORE_PREFIX          =
 #---------------------------------------------------------------------------
 GENERATE_HTML          = YES
 HTML_OUTPUT            = 
-HTML_HEADER            = 
+HTML_HEADER            = @top_srcdir@/doc/DoxygenHeader.html
 HTML_FOOTER            = 
 HTML_STYLESHEET        = 
 HTML_EXTRA_STYLESHEET  = "@DOXYGEN_AWESOME_DIR@/doxygen-awesome.css"
-HTML_EXTRA_FILES       = 
+HTML_EXTRA_FILES       = "@DOXYGEN_AWESOME_DIR@/doxygen-awesome-darkmode-toggle.js"
 HTML_COLORSTYLE        = LIGHT
 GENERATE_HTMLHELP      = NO
 GENERATE_CHI           = NO
@@ -178,4 +178,4 @@ DOT_CLEANUP            = YES
 #---------------------------------------------------------------------------
 # Configuration::addtions related to the search engine   
 #---------------------------------------------------------------------------
-SEARCHENGINE           = NO
+SEARCHENGINE           = YES
