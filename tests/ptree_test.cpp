@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2015-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2015-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -96,6 +96,8 @@ static pint compare_keys (pconstpointer a, pconstpointer b)
 	int p1 = PPOINTER_TO_INT (a);
 	int p2 = PPOINTER_TO_INT (b);
 
+	tree_data.cmp_counter++;
+
 	if (p1 < p2)
 		return -1;
 	else if (p1 > p2)
@@ -106,18 +108,14 @@ static pint compare_keys (pconstpointer a, pconstpointer b)
 
 static pint compare_keys_data (pconstpointer a, pconstpointer b, ppointer data)
 {
-	int p1 = PPOINTER_TO_INT (a);
-	int p2 = PPOINTER_TO_INT (b);
+	P_TEST_CHECK (data == &tree_data);
+	return compare_keys (a, b);
+}
 
-	if (data != NULL)
-		((TreeData *) data)->cmp_counter++;
-
-	if (p1 < p2)
-		return -1;
-	else if (p1 > p2)
-		return 1;
-	else
-		return 0;
+static pint compare_keys_null_data (pconstpointer a, pconstpointer b, ppointer data)
+{
+	P_TEST_CHECK (data == NULL);
+	return compare_keys (a, b);
 }
 
 static void key_destroy_notify (ppointer data)
@@ -165,7 +163,7 @@ static bool check_tree_data_is_zero ()
 	       tree_data.last_key == 0 && tree_data.key_order_errors == 0;
 }
 
-static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool check_notify)
+static void general_tree_test (PTree *tree, PTreeType type, bool check_notify)
 {
 	memset (&tree_data, 0, sizeof (tree_data));
 
@@ -177,12 +175,16 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 
 	p_tree_insert (tree, NULL, PINT_TO_POINTER (10));
 	P_TEST_CHECK (p_tree_get_nnodes (tree) == 1);
+	P_TEST_CHECK (tree_data.cmp_counter == 0);
 	P_TEST_CHECK (p_tree_lookup (tree, NULL) == PINT_TO_POINTER (10));
+	P_TEST_CHECK (tree_data.cmp_counter == 1);
 	P_TEST_CHECK (p_tree_lookup (tree, PINT_TO_POINTER (2)) == NULL);
+	P_TEST_CHECK (tree_data.cmp_counter == 2);
 	P_TEST_CHECK (p_tree_remove (tree, NULL) == TRUE);
+	P_TEST_CHECK (tree_data.cmp_counter == 3);
 	P_TEST_CHECK (p_tree_get_nnodes (tree) == 0);
 
-	p_tree_foreach (tree, (PTraverseFunc) tree_traverse, &tree_data);
+	p_tree_foreach (tree, tree_traverse, &tree_data);
 	P_TEST_CHECK (tree_data.traverse_counter == 0);
 	P_TEST_CHECK (tree_data.key_order_errors == 0);
 
@@ -214,13 +216,11 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 	p_tree_insert (tree, PINT_TO_POINTER (5), PINT_TO_POINTER (50));
 
 	P_TEST_CHECK (p_tree_get_nnodes (tree) == 6);
-
-	if (check_cmp)
-		P_TEST_CHECK (tree_data.cmp_counter > 0);
-	else
-		P_TEST_CHECK (tree_data.cmp_counter == 0);
+	P_TEST_CHECK (tree_data.cmp_counter > 0);
 
 	if (check_notify) {
+		P_TEST_CHECK (tree_data.key_destroy_counter == 4);
+		P_TEST_CHECK (tree_data.value_destroy_counter == 4);
 		P_TEST_CHECK (tree_data.key_sum == 12);
 		P_TEST_CHECK (tree_data.value_sum == 660);
 	} else {
@@ -233,7 +233,7 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 
 	memset (&tree_data, 0, sizeof (tree_data));
 
-	p_tree_foreach (tree, (PTraverseFunc) tree_traverse, &tree_data);
+	p_tree_foreach (tree, tree_traverse, &tree_data);
 	P_TEST_CHECK (p_tree_get_nnodes (tree) == 6);
 
 	P_TEST_CHECK (tree_data.cmp_counter == 0);
@@ -247,10 +247,7 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 	for (int i = 0; i < 7; ++i)
 		P_TEST_CHECK (p_tree_lookup (tree, PINT_TO_POINTER (i)) == PINT_TO_POINTER (i * 10));
 
-	if (check_cmp)
-		P_TEST_CHECK (tree_data.cmp_counter > 0);
-	else
-		P_TEST_CHECK (tree_data.cmp_counter == 0);
+	P_TEST_CHECK (tree_data.cmp_counter > 0);
 
 	P_TEST_CHECK (tree_data.key_sum == 0);
 	P_TEST_CHECK (tree_data.value_sum == 0);
@@ -259,11 +256,7 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 	tree_data.cmp_counter = 0;
 
 	P_TEST_CHECK (p_tree_remove (tree, PINT_TO_POINTER (7)) == FALSE);
-
-	if (check_cmp)
-		P_TEST_CHECK (tree_data.cmp_counter > 0 && tree_data.cmp_counter <= tree_complexity (tree));
-	else
-		P_TEST_CHECK (tree_data.cmp_counter == 0);
+	P_TEST_CHECK (tree_data.cmp_counter > 0 && tree_data.cmp_counter <= tree_complexity (tree));
 
 	if (check_notify) {
 		P_TEST_CHECK (tree_data.key_sum == 0);
@@ -275,11 +268,7 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 	for (int i = 0; i < 7; ++i)
 		P_TEST_CHECK (p_tree_lookup (tree, PINT_TO_POINTER (i)) == PINT_TO_POINTER (i * 10));
 
-	if (check_cmp)
-		P_TEST_CHECK (tree_data.cmp_counter > 0);
-	else
-		P_TEST_CHECK (tree_data.cmp_counter == 0);
-
+	P_TEST_CHECK (tree_data.cmp_counter > 0);
 	P_TEST_CHECK (tree_data.key_sum == 0);
 	P_TEST_CHECK (tree_data.value_sum == 0);
 	P_TEST_CHECK (tree_data.key_order_errors == 0);
@@ -288,7 +277,7 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 
 	tree_data.traverse_thres = 5;
 
-	p_tree_foreach (tree, (PTraverseFunc) tree_traverse_thres, &tree_data);
+	p_tree_foreach (tree, tree_traverse_thres, &tree_data);
 	P_TEST_CHECK (p_tree_get_nnodes (tree) == 6);
 
 	P_TEST_CHECK (tree_data.cmp_counter == 0);
@@ -301,7 +290,7 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 
 	tree_data.traverse_thres = 3;
 
-	p_tree_foreach (tree, (PTraverseFunc) tree_traverse_thres, &tree_data);
+	p_tree_foreach (tree, tree_traverse_thres, &tree_data);
 	P_TEST_CHECK (p_tree_get_nnodes (tree) == 6);
 
 	P_TEST_CHECK (tree_data.cmp_counter == 0);
@@ -317,10 +306,7 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 	P_TEST_CHECK (p_tree_lookup (tree, PINT_TO_POINTER (1)) == NULL);
 	P_TEST_CHECK (p_tree_lookup (tree, PINT_TO_POINTER (6)) == NULL);
 
-	if (check_cmp)
-		P_TEST_CHECK (tree_data.cmp_counter > 0);
-	else
-		P_TEST_CHECK (tree_data.cmp_counter == 0);
+	P_TEST_CHECK (tree_data.cmp_counter > 0);
 
 	if (check_notify) {
 		P_TEST_CHECK (tree_data.key_sum == 7);
@@ -335,10 +321,7 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 	for (int i = 2; i < 6; ++i)
 		P_TEST_CHECK (p_tree_lookup (tree, PINT_TO_POINTER (i)) == PINT_TO_POINTER (i * 10));
 
-	if (check_cmp)
-		P_TEST_CHECK (tree_data.cmp_counter > 0);
-	else
-		P_TEST_CHECK (tree_data.cmp_counter == 0);
+	P_TEST_CHECK (tree_data.cmp_counter > 0);
 
 	if (check_notify) {
 		P_TEST_CHECK (tree_data.key_sum == 7);
@@ -372,7 +355,9 @@ static bool general_tree_test (PTree *tree, PTreeType type, bool check_cmp, bool
 
 	P_TEST_CHECK (p_tree_get_nnodes (tree) == 0);
 
-	return true;
+	memset (&tree_data, 0, sizeof (tree_data));
+	p_tree_free (tree);
+	P_TEST_CHECK (check_tree_data_is_zero () == true);
 }
 
 static bool stress_tree_test (PTree *tree, int node_count)
@@ -426,7 +411,7 @@ static bool stress_tree_test (PTree *tree, int node_count)
 		tree_data.traverse_thres = i + 1;
 		tree_data.last_key	 = -1;
 
-		p_tree_foreach (tree, (PTraverseFunc) tree_traverse_thres, &tree_data);
+		p_tree_foreach (tree, tree_traverse_thres, &tree_data);
 
 		P_TEST_CHECK (tree_data.traverse_counter == i + 1);
 		P_TEST_CHECK (tree_data.key_order_errors == 0);
@@ -467,7 +452,7 @@ P_TEST_CASE_BEGIN (ptree_nomem_test)
 	PMemVTable vtable;
 
 	for (int i = (int) P_TREE_TYPE_BINARY; i <= (int) P_TREE_TYPE_AVL; ++i) {
-		PTree *tree = p_tree_new ((PTreeType) i, (PCompareFunc) compare_keys);
+		PTree *tree = p_tree_new ((PTreeType) i, compare_keys);
 		P_TEST_CHECK (tree != NULL);
 
 		vtable.f_free	 = pmem_free;
@@ -476,7 +461,7 @@ P_TEST_CASE_BEGIN (ptree_nomem_test)
 
 		P_TEST_CHECK (p_mem_set_vtable (&vtable) == TRUE);
 
-		P_TEST_CHECK (p_tree_new ((PTreeType) i, (PCompareFunc) compare_keys) == NULL);
+		P_TEST_CHECK (p_tree_new ((PTreeType) i, compare_keys) == NULL);
 		p_tree_insert (tree, PINT_TO_POINTER (1), PINT_TO_POINTER (10));
 		P_TEST_CHECK (p_tree_get_nnodes (tree) == 0);
 
@@ -496,16 +481,15 @@ P_TEST_CASE_BEGIN (ptree_invalid_test)
 	for (int i = (int) P_TREE_TYPE_BINARY; i <= (int) P_TREE_TYPE_AVL; ++i) {
 		/* Invalid usage */
 		P_TEST_CHECK (p_tree_new ((PTreeType) i, NULL) == NULL);
-		P_TEST_CHECK (p_tree_new ((PTreeType) -1, (PCompareFunc) compare_keys) == NULL);
+		P_TEST_CHECK (p_tree_new ((PTreeType) -1, compare_keys) == NULL);
 		P_TEST_CHECK (p_tree_new ((PTreeType) -1, NULL) == NULL);
 
 		P_TEST_CHECK (p_tree_new_with_data ((PTreeType) i, NULL, NULL) == NULL);
-		P_TEST_CHECK (p_tree_new_with_data ((PTreeType) -1, (PCompareDataFunc) compare_keys, NULL) == NULL);
+		P_TEST_CHECK (p_tree_new_with_data ((PTreeType) -1, compare_keys_data, NULL) == NULL);
 		P_TEST_CHECK (p_tree_new_with_data ((PTreeType) -1, NULL, NULL) == NULL);
 
 		P_TEST_CHECK (p_tree_new_full ((PTreeType) i, NULL, NULL, NULL, NULL) == NULL);
-		P_TEST_CHECK (p_tree_new_full ((PTreeType) -1, (PCompareDataFunc) compare_keys, NULL, NULL, NULL) ==
-			      NULL);
+		P_TEST_CHECK (p_tree_new_full ((PTreeType) -1, compare_keys_data, NULL, NULL, NULL) == NULL);
 		P_TEST_CHECK (p_tree_new_full ((PTreeType) -1, NULL, NULL, NULL, NULL) == NULL);
 
 		P_TEST_CHECK (p_tree_remove (NULL, NULL) == FALSE);
@@ -530,38 +514,22 @@ P_TEST_CASE_BEGIN (ptree_general_test)
 	p_libsys_init ();
 
 	for (int i = (int) P_TREE_TYPE_BINARY; i <= (int) P_TREE_TYPE_AVL; ++i) {
-		/* Test 1 */
-		tree = p_tree_new ((PTreeType) i, (PCompareFunc) compare_keys);
+		PTreeType type = (PTreeType) i;
 
-		P_TEST_CHECK (general_tree_test (tree, (PTreeType) i, false, false) == true);
+		tree = p_tree_new (type, compare_keys);
+		general_tree_test (tree, type, false);
 
-		memset (&tree_data, 0, sizeof (tree_data));
-		p_tree_free (tree);
+		tree = p_tree_new_with_data (type, compare_keys_data, &tree_data);
+		general_tree_test (tree, type, false);
 
-		P_TEST_CHECK (check_tree_data_is_zero () == true);
+		tree = p_tree_new_with_data (type, compare_keys_null_data, NULL);
+		general_tree_test (tree, type, false);
 
-		/* Test 2 */
-		tree = p_tree_new_with_data ((PTreeType) i, (PCompareDataFunc) compare_keys_data, &tree_data);
+		tree = p_tree_new_full (type, compare_keys_data, &tree_data, key_destroy_notify, value_destroy_notify);
+		general_tree_test (tree, type, true);
 
-		P_TEST_CHECK (general_tree_test (tree, (PTreeType) i, true, false) == true);
-
-		memset (&tree_data, 0, sizeof (tree_data));
-		p_tree_free (tree);
-
-		P_TEST_CHECK (check_tree_data_is_zero () == true);
-
-		/* Test 3 */
-		tree = p_tree_new_full ((PTreeType) i,
-					(PCompareDataFunc) compare_keys_data,
-					&tree_data,
-					(PDestroyFunc) key_destroy_notify,
-					(PDestroyFunc) value_destroy_notify);
-		P_TEST_CHECK (general_tree_test (tree, (PTreeType) i, true, true) == true);
-
-		memset (&tree_data, 0, sizeof (tree_data));
-		p_tree_free (tree);
-
-		P_TEST_CHECK (check_tree_data_is_zero () == true);
+		tree = p_tree_new_full (type, compare_keys_null_data, NULL, key_destroy_notify, value_destroy_notify);
+		general_tree_test (tree, type, true);
 	}
 
 	p_libsys_shutdown ();
@@ -576,10 +544,10 @@ P_TEST_CASE_BEGIN (ptree_stress_test)
 
 	for (int i = (int) P_TREE_TYPE_BINARY; i <= (int) P_TREE_TYPE_AVL; ++i) {
 		tree = p_tree_new_full ((PTreeType) i,
-					(PCompareDataFunc) compare_keys_data,
+					compare_keys_data,
 					&tree_data,
-					(PDestroyFunc) key_destroy_notify,
-					(PDestroyFunc) value_destroy_notify);
+					key_destroy_notify,
+					value_destroy_notify);
 
 		for (int j = 0; j < PTREE_STRESS_ITERATIONS; ++j)
 			P_TEST_CHECK (stress_tree_test (tree, PTREE_STRESS_NODES) == true);

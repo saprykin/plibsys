@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2015-2017 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2015-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -29,10 +29,6 @@
 #include "ptimeprofiler-private.h"
 
 #include <time.h>
-
-#if PLIBSYS_HAS_LLDIV
-#  include <stdlib.h>
-#endif
 
 typedef puint64 (WINAPI *PWin32TicksFunc) (void);
 typedef puint64 (*PWin32ElapsedFunc) (puint64 last_counter);
@@ -63,25 +59,15 @@ static puint64
 pp_time_profiler_elapsed_hr (puint64 last_counter)
 {
 	puint64 ticks;
-#ifdef PLIBSYS_HAS_LLDIV
-	lldiv_t ldres;
-#endif
 	puint64 quot;
 	puint64 rem;
 
 	ticks = pp_time_profiler_ticks_func () - last_counter;
 
-#ifdef PLIBSYS_HAS_LLDIV
-	ldres = lldiv ((long long) ticks, (long long) pp_time_profiler_freq);
-
-	quot = ldres.quot;
-	rem  = ldres.rem;
-#else
 	quot = ticks / pp_time_profiler_freq;
 	rem  = ticks % pp_time_profiler_freq;
-#endif
 
-	return (puint64) (quot * 1000000 + (rem * 1000000) / pp_time_profiler_freq);
+	return quot * 1000000 + (rem * 1000000) / pp_time_profiler_freq;
 }
 
 static puint64

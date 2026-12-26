@@ -297,7 +297,7 @@ if (NOT PLIBSYS_ATOMIC_MODEL)
         # GCC __sync* intinsics
         if (NOT PLIBSYS_ATOMIC_LOCK_FREE)
                 check_c_source_compiles (
-                                         "int main () {
+                                         "int main (void) {
                                                 int i;
                                                 __sync_synchronize ();
                                                 __sync_val_compare_and_swap (&i, 0, 1);
@@ -397,7 +397,7 @@ if (NOT PLIBSYS_NATIVE_WINDOWS)
         check_c_source_compiles (
                                  "#include <sys/types.h>
                                   #include <sys/mman.h>
-                                 int main () {
+                                 int main (void) {
                                         mmap (0, 1024, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
                                         return 0;
                                  }"
@@ -407,7 +407,7 @@ if (NOT PLIBSYS_NATIVE_WINDOWS)
         check_c_source_compiles (
                                  "#include <sys/types.h>
                                   #include <sys/mman.h>
-                                 int main () {
+                                 int main (void) {
                                         mmap (0, 1024, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
                                         return 0;
                                  }"
@@ -431,7 +431,7 @@ if (NOT PLIBSYS_NATIVE_WINDOWS)
 
         check_c_source_compiles (
                                  "#include <time.h>
-                                 int main () {
+                                 int main (void) {
                                         struct timespec time_sp = {0, 500000000L};
                                         clock_nanosleep (CLOCK_MONOTONIC, 0, &time_sp, NULL);
                                         return 0;
@@ -450,7 +450,7 @@ if (NOT PLIBSYS_NATIVE_WINDOWS)
 
         check_c_source_compiles (
                                  "#include <time.h>
-                                 int main () {
+                                 int main (void) {
                                         struct timespec time_sp = {0, 500000000L};
                                         nanosleep (&time_sp, NULL);
                                         return 0;
@@ -478,7 +478,7 @@ if (NOT PLIBSYS_NATIVE_WINDOWS)
         check_c_source_compiles (
                                  "#include <sys/socket.h>
                                   #include <netdb.h>
-                                 int main () {
+                                 int main (void) {
                                         getaddrinfo (0, 0, 0, 0);
                                         freeaddrinfo (0);
 
@@ -522,7 +522,7 @@ if (PLIBSYS_THREAD_MODEL STREQUAL posix)
                                   #include <pthread.h>
                                   #include <sched.h>
 
-                                 int main () {
+                                 int main (void) {
                                         #if ${PLIBSYS_SCHED_CHECK}
                                           sched_get_priority_min (0);
                                           sched_get_priority_max (0);
@@ -547,7 +547,7 @@ if (PLIBSYS_THREAD_MODEL STREQUAL posix)
         check_c_source_compiles (
                                  "#include <pthread.h>
 
-                                 int main () {
+                                 int main (void) {
                                         pthread_attr_t attr;
 
                                         pthread_attr_setstacksize (&attr, 0);
@@ -575,7 +575,7 @@ if (PLIBSYS_THREAD_MODEL STREQUAL posix AND
         check_c_source_compiles (
                                  "#include <pthread.h>
 
-                                 int main () {
+                                 int main (void) {
                                         pthread_rwlock_t rwl;
 
                                         pthread_rwlock_init (&rwl, 0);
@@ -600,7 +600,7 @@ check_c_source_compiles (
                          "#include <pthread.h>
                           #include <pthread_np.h>
 
-                         int main () {return 0;}"
+                         int main (void) {return 0;}"
                          PLIBSYS_HAS_PTHREAD_NP
                         )
 
@@ -640,7 +640,7 @@ message (STATUS "Checking whether socklen_t is defined")
 
 check_c_source_compiles (
                          "${PLIBSYS_SOCKET_INCLUDES}
-                          int main () {
+                          int main (void) {
                                 socklen_t len = sizeof (socklen_t);
                                 return len > 0 ? 0 : -1;
                           }"
@@ -659,7 +659,7 @@ message (STATUS "Checking whether struct sockaddr_storage is defined")
 
 check_c_source_compiles (
                          "${PLIBSYS_SOCKET_INCLUDES}
-                          int main () {
+                          int main (void) {
                                 struct sockaddr_storage sock_addr;
                                 sock_addr.ss_family = AF_INET;
 
@@ -680,7 +680,7 @@ message (STATUS "Checking whether struct sockaddr has sa_len")
 
 check_c_source_compiles (
                          "${PLIBSYS_SOCKET_INCLUDES}
-                          int main () {
+                          int main (void) {
                                 struct sockaddr sock_addr;
                                 sock_addr.sa_len = 0;
 
@@ -701,7 +701,7 @@ message (STATUS "Checking whether struct sockaddr_in6 has sin6_scope_id")
 
 check_c_source_compiles (
                          "${PLIBSYS_SOCKET_INCLUDES}
-                          int main () {
+                          int main (void) {
                                 struct sockaddr_in6 sock_addr;
                                 sock_addr.sin6_scope_id = 0;
 
@@ -722,7 +722,7 @@ message (STATUS "Checking whether struct sockaddr_in6 has sin6_flowinfo")
 
 check_c_source_compiles (
                          "${PLIBSYS_SOCKET_INCLUDES}
-                          int main () {
+                          int main (void) {
                                 struct sockaddr_in6 sock_addr;
                                 sock_addr.sin6_flowinfo = 0;
 
@@ -758,29 +758,6 @@ endif()
 check_type_size ("((struct sockaddr *) 0)->sa_family" PLIBSYS_SIZEOF_SAFAMILY_T LANGUAGE C)
 
 set (CMAKE_EXTRA_INCLUDE_FILES ${CMAKE_EXTRA_INCLUDE_FILES_OLD})
-
-# Check for lldiv() call
-message (STATUS "Checking whether lldiv() presents")
-
-check_c_source_compiles (
-                         "#define __USE_ISOC99
-                          #include <stdlib.h>
-                          int main () {
-                                lldiv_t res = lldiv (100LL, 13LL);
-                                res.quot = 0;
-                                res.rem = 0;
-
-                                return 0;
-                          }"
-                          PLIBSYS_HAS_LLDIV
-                        )
-
-if (PLIBSYS_HAS_LLDIV)
-        message (STATUS "Checking whether lldiv() presents - yes")
-        list (APPEND PLIBSYS_COMPILE_DEFS -DPLIBSYS_HAS_LLDIV)
-else()
-        message (STATUS "Checking whether lldiv() presents - no")
-endif()
 
 # Symbols visibility attributes
 if (PLIBSYS_VISIBILITY)
