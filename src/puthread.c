@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -28,7 +28,7 @@
 #  include "perror.h"
 #endif
 #include "pmem.h"
-#include "pspinlock.h"
+#include "pmutex.h"
 #include "pstring.h"
 #include "puthread.h"
 #include "puthread-private.h"
@@ -116,7 +116,7 @@ static pint pp_uthread_nanosleep (puint32 msec);
 #endif
 
 static PUThreadKey *pp_uthread_specific_data = NULL;
-static PSpinLock   *pp_uthread_new_spin	     = NULL;
+static PMutex	   *pp_uthread_new_mutex     = NULL;
 
 static void
 pp_uthread_cleanup (ppointer data)
@@ -131,8 +131,8 @@ pp_uthread_proxy (ppointer data)
 
 	p_uthread_set_local (pp_uthread_specific_data, data);
 
-	p_spinlock_lock (pp_uthread_new_spin);
-	p_spinlock_unlock (pp_uthread_new_spin);
+	p_mutex_lock (pp_uthread_new_mutex);
+	p_mutex_unlock (pp_uthread_new_mutex);
 
 	if (base_thread->name != NULL)
 		p_uthread_set_name_internal ((PUThread *) base_thread);
@@ -148,8 +148,8 @@ p_uthread_init (void)
 	if (P_LIKELY (pp_uthread_specific_data == NULL))
 		pp_uthread_specific_data = p_uthread_local_new ((PDestroyFunc) pp_uthread_cleanup);
 
-	if (P_LIKELY (pp_uthread_new_spin == NULL))
-		pp_uthread_new_spin = p_spinlock_new ();
+	if (P_LIKELY (pp_uthread_new_mutex == NULL))
+		pp_uthread_new_mutex = p_mutex_new ();
 
 	p_uthread_init_internal ();
 }
@@ -171,9 +171,9 @@ p_uthread_shutdown (void)
 		pp_uthread_specific_data = NULL;
 	}
 
-	if (P_LIKELY (pp_uthread_new_spin != NULL)) {
-		p_spinlock_free (pp_uthread_new_spin);
-		pp_uthread_new_spin = NULL;
+	if (P_LIKELY (pp_uthread_new_mutex != NULL)) {
+		p_mutex_free (pp_uthread_new_mutex);
+		pp_uthread_new_mutex = NULL;
 	}
 
 	p_uthread_shutdown_internal ();
@@ -192,7 +192,7 @@ p_uthread_create_full (PUThreadFunc	func,
 	if (P_UNLIKELY (func == NULL))
 		return NULL;
 
-	p_spinlock_lock (pp_uthread_new_spin);
+	p_mutex_lock (pp_uthread_new_mutex);
 
 	base_thread = (PUThreadBase *) p_uthread_create_internal (pp_uthread_proxy, joinable, prio, stack_size);
 
@@ -205,7 +205,7 @@ p_uthread_create_full (PUThreadFunc	func,
 		base_thread->name      = p_strdup (name);
 	}
 
-	p_spinlock_unlock (pp_uthread_new_spin);
+	p_mutex_unlock (pp_uthread_new_mutex);
 
 	return (PUThread *) base_thread;
 }
