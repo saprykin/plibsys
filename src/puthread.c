@@ -304,7 +304,7 @@ p_uthread_ideal_count (void)
 #elif defined (P_OS_IRIX)
 	pint cores;
 
-	cores = sysconf (_SC_NPROC_ONLN);
+	cores = (pint) sysconf (_SC_NPROC_ONLN);
 
 	if (P_UNLIKELY (cores < 0)) {
 		P_WARNING ("PUThread::p_uthread_ideal_count: failed to call sysconf(_SC_NPROC_ONLN)");
