@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -160,7 +160,7 @@ pp_uthread_get_unix_priority (PUThreadPriority prio, int *sched_policy, int *sch
 	if (P_UNLIKELY (prio_min == -1 || prio_max == -1))
 		return FALSE;
 
-	native_prio = ((pint) prio - lowBound) * (prio_max - prio_min) / upperBound + prio_min;
+	native_prio = ((pint) prio - lowBound) * (prio_max - prio_min) / (upperBound - lowBound) + prio_min;
 
 	if (P_UNLIKELY (native_prio > prio_max))
 		native_prio = prio_max;
