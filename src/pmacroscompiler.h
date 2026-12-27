@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2017-2024 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2017-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -231,13 +231,14 @@
 #  define P_CC_CLANG
 #elif defined(__HP_cc) || defined(__HP_aCC)
 #  define P_CC_HP
-#elif defined (__DECC) || defined(__DECCXX)
+#elif defined(__DECC) || defined(__DECCXX)
 #  define P_CC_DEC
 #elif defined(__VMS) && defined(__clang__)
 # define P_CC_DEC
 # define P_CC_CLANG
 #elif (defined(__sgi) || defined(sgi)) && \
-      (defined(_COMPILER_VERSION) || defined(_SGI_COMPILER_VERSION))
+      (defined(_COMPILER_VERSION) || defined(_SGI_COMPILER_VERSION) || \
+      (defined(_MIPS_SIM) && defined(_ABIO32) && (_MIPS_SIM == _ABIO32)))
 #  define P_CC_MIPS
 #elif defined(__USLC__) && defined(__SCO_VERSION__)
 #  define P_CC_USLC
