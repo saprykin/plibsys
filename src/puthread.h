@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2019 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -58,6 +58,14 @@
  * systems may require administrative privileges to change the thread priority
  * (i.e. Linux). Windows always respects thread priorities.
  *
+ * Explicit priority levels represent relative scheduling priorities mapped
+ * onto the native priority range. The actual scheduling behavior depends on the
+ * operating system, scheduling policy and available privileges. Moreover,
+ * different priority levels may map to the same native priority. The normal
+ * priority does not necessarily correspond to the default native thread
+ * priority. Use #P_UTHREAD_PRIORITY_INHERIT to inherit the scheduling priority
+ * of the creating thread.
+ *
  * To put the current thread (even if it was not created using the #PUThread
  * routines) in a sleep state use p_uthread_sleep().
  *
@@ -85,6 +93,11 @@
  * Thread names are used on most of operating systems for debugging purposes,
  * thereby some limitations for long name can be applied and too long names
  * will be truncated automatically.
+ *
+ * @note On IRIX, the default native pthread priority may correspond to the
+ * minimum supported priority. Therefore, explicitly requesting
+ * #P_UTHREAD_PRIORITY_NORMAL may increase the thread priority compared to an
+ * ordinary pthread.
  */
 
 #if !defined (PLIBSYS_H_INSIDE) && !defined (PLIBSYS_COMPILATION)
@@ -114,7 +127,7 @@ typedef enum PUThreadPriority_ {
 	P_UTHREAD_PRIORITY_IDLE		= 1, /**< Scheduled only when no other threads are running.		*/
 	P_UTHREAD_PRIORITY_LOWEST	= 2, /**< Scheduled less often than #P_UTHREAD_PRIORITY_LOW.		*/
 	P_UTHREAD_PRIORITY_LOW		= 3, /**< Scheduled less often than #P_UTHREAD_PRIORITY_NORMAL.		*/
-	P_UTHREAD_PRIORITY_NORMAL	= 4, /**< Operating system's default priority.				*/
+	P_UTHREAD_PRIORITY_NORMAL	= 4, /**< Normal relative scheduling priority.				*/
 	P_UTHREAD_PRIORITY_HIGH		= 5, /**< Scheduled more often than #P_UTHREAD_PRIORITY_NORMAL.		*/
 	P_UTHREAD_PRIORITY_HIGHEST	= 6, /**< Scheduled more often than #P_UTHREAD_PRIORITY_HIGH.		*/
 	P_UTHREAD_PRIORITY_TIMECRITICAL = 7  /**< Scheduled as often as possible.				*/
