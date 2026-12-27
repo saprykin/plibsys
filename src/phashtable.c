@@ -50,22 +50,12 @@ struct PHashTable_ {
 static puint	       pp_hash_table_calc_hash (pconstpointer pointer, psize modulo);
 static PHashTableNode *pp_hash_table_find_node (const PHashTable *table, pconstpointer key, puint hash);
 
-#if defined (P_CC_MIPS) && \
-    ((defined (_COMPILER_VERSION) && _COMPILER_VERSION >= 720) || \
-     (defined (_SGI_COMPILER_VERSION) && _SGI_COMPILER_VERSION >= 720))
-#  pragma set woff 3970
-#endif
 static puint
 pp_hash_table_calc_hash (pconstpointer pointer, psize modulo)
 {
 	/* As simple as we can :) */
 	return (puint) (((puintptr) pointer + 37U) % modulo);
 }
-#if defined (P_CC_MIPS) && \
-    ((defined (_COMPILER_VERSION) && _COMPILER_VERSION >= 720) || \
-     (defined (_SGI_COMPILER_VERSION) && _SGI_COMPILER_VERSION >= 720))
-#  pragma reset woff 3970
-#endif
 
 static PHashTableNode *
 pp_hash_table_find_node (const PHashTable *table, pconstpointer key, puint hash)
