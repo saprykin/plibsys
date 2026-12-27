@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2015-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2015-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -117,7 +117,9 @@ p_library_loader_get_symbol (PLibraryLoader *loader, const pchar *sym)
 	if (P_UNLIKELY (loader == NULL || sym == NULL || loader->handle == NULL))
 		return NULL;
 
-	return (PFuncAddr) dlsym (loader->handle, sym);
+	/* Avoid a direct object-to-function pointer cast in strict ISO C.
+	 * This relies on the POSIX target ABI preserving the address through puintptr. */
+	return (PFuncAddr) (puintptr) dlsym (loader->handle, sym);
 }
 
 P_LIB_API void

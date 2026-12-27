@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2015-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2015-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  * Illustrations have been taken from the Linux kernel rbtree.c
  *
  * Permission is hereby granted, free of charge, to any person obtaining
@@ -338,13 +338,12 @@ pp_tree_rb_balance_remove (PTreeRBNode *node, PTreeBaseNode **root)
 }
 
 pboolean
-p_tree_rb_insert (PTreeBaseNode	 **root_node,
-		  PCompareDataFunc compare_func,
-		  ppointer	   data,
-		  PDestroyFunc	   key_destroy_func,
-		  PDestroyFunc	   value_destroy_func,
-		  ppointer	   key,
-		  ppointer	   value)
+p_tree_rb_insert (PTreeBaseNode	    **root_node,
+		  const PTreeCompare *compare,
+		  PDestroyFunc	      key_destroy_func,
+		  PDestroyFunc	      value_destroy_func,
+		  ppointer	      key,
+		  ppointer	      value)
 {
 	PTreeBaseNode **cur_node;
 	PTreeBaseNode  *parent_node;
@@ -355,7 +354,7 @@ p_tree_rb_insert (PTreeBaseNode	 **root_node,
 
 	/* Find where to insert the node */
 	while (*cur_node != NULL) {
-		cmp_result = compare_func (key, (*cur_node)->key, data);
+		cmp_result = pp_tree_compare (compare, key, (*cur_node)->key);
 
 		if (cmp_result < 0) {
 			parent_node = *cur_node;
@@ -397,12 +396,11 @@ p_tree_rb_insert (PTreeBaseNode	 **root_node,
 }
 
 pboolean
-p_tree_rb_remove (PTreeBaseNode	 **root_node,
-		  PCompareDataFunc compare_func,
-		  ppointer	   data,
-		  PDestroyFunc	   key_destroy_func,
-		  PDestroyFunc	   value_destroy_func,
-		  pconstpointer	   key)
+p_tree_rb_remove (PTreeBaseNode	    **root_node,
+		  const PTreeCompare *compare,
+		  PDestroyFunc	      key_destroy_func,
+		  PDestroyFunc	      value_destroy_func,
+		  pconstpointer	      key)
 {
 	PTreeBaseNode *cur_node;
 	PTreeBaseNode *prev_node;
@@ -413,7 +411,7 @@ p_tree_rb_remove (PTreeBaseNode	 **root_node,
 	cur_node = *root_node;
 
 	while (cur_node != NULL) {
-		cmp_result = compare_func (key, cur_node->key, data);
+		cmp_result = pp_tree_compare (compare, key, cur_node->key);
 
 		if (cmp_result < 0)
 			cur_node = cur_node->left;

@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -31,7 +31,7 @@ extern puint64 p_time_profiler_get_ticks_internal (void);
 extern puint64 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler);
 
 P_LIB_API PTimeProfiler *
-p_time_profiler_new ()
+p_time_profiler_new (void)
 {
 	PTimeProfiler *ret;
 

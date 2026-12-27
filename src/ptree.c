@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2015-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2015-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -29,73 +29,60 @@
 #include "ptree-bst.h"
 #include "ptree-rb.h"
 
-typedef pboolean (*PTreeInsertNode) (PTreeBaseNode  **root_node,
-				     PCompareDataFunc compare_func,
-				     ppointer	      data,
-				     PDestroyFunc     key_destroy_func,
-				     PDestroyFunc     value_destroy_func,
-				     ppointer	      key,
-				     ppointer	      value);
+typedef pboolean (*PTreeInsertNode) (PTreeBaseNode     **root_node,
+				     const PTreeCompare *compare,
+				     PDestroyFunc	 key_destroy_func,
+				     PDestroyFunc	 value_destroy_func,
+				     ppointer		 key,
+				     ppointer		 value);
 
-typedef pboolean (*PTreeRemoveNode) (PTreeBaseNode  **root_node,
-				     PCompareDataFunc compare_func,
-				     ppointer	      data,
-				     PDestroyFunc     key_destroy_func,
-				     PDestroyFunc     value_destroy_func,
-				     pconstpointer    key);
+typedef pboolean (*PTreeRemoveNode) (PTreeBaseNode     **root_node,
+				     const PTreeCompare *compare,
+				     PDestroyFunc	 key_destroy_func,
+				     PDestroyFunc	 value_destroy_func,
+				     pconstpointer	 key);
 
 typedef void (*PTreeFreeNode) (PTreeBaseNode *node);
 
 struct PTree_ {
-	PTreeBaseNode	*root;
-	PTreeInsertNode	 insert_node_func;
-	PTreeRemoveNode	 remove_node_func;
-	PTreeFreeNode	 free_node_func;
-	PDestroyFunc	 key_destroy_func;
-	PDestroyFunc	 value_destroy_func;
-	PCompareDataFunc compare_func;
-	ppointer	 data;
-	PTreeType	 type;
-	pint		 nnodes;
+	PTreeBaseNode  *root;
+	PTreeInsertNode insert_node_func;
+	PTreeRemoveNode remove_node_func;
+	PTreeFreeNode	free_node_func;
+	PDestroyFunc	key_destroy_func;
+	PDestroyFunc	value_destroy_func;
+	PTreeCompare	compare;
+	PTreeType	type;
+	pint		nnodes;
 };
 
-P_LIB_API PTree *
-p_tree_new (PTreeType type, PCompareFunc func)
-{
-	return p_tree_new_full (type, (PCompareDataFunc) func, NULL, NULL, NULL);
-}
-
-P_LIB_API PTree *
-p_tree_new_with_data (PTreeType type, PCompareDataFunc func, ppointer data)
-{
-	return p_tree_new_full (type, func, data, NULL, NULL);
-}
-
-P_LIB_API PTree *
-p_tree_new_full (PTreeType	  type,
-		 PCompareDataFunc func,
-		 ppointer	  data,
-		 PDestroyFunc	  key_destroy,
-		 PDestroyFunc	  value_destroy)
+static PTree *
+pp_tree_new (PTreeType	      type,
+	     PCompareFunc     simple_func,
+	     PCompareDataFunc data_func,
+	     ppointer	      data,
+	     PDestroyFunc     key_destroy,
+	     PDestroyFunc     value_destroy)
 {
 	PTree *ret;
 
 	if (P_UNLIKELY (!((int) type >= (int) P_TREE_TYPE_BINARY && (int) type <= (int) P_TREE_TYPE_AVL)))
 		return NULL;
 
-	if (P_UNLIKELY (func == NULL))
+	if (P_UNLIKELY (simple_func == NULL && data_func == NULL))
 		return NULL;
 
 	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PTree))) == NULL)) {
-		P_ERROR ("PTree::p_tree_new_full: failed to allocate memory");
+		P_ERROR ("PTree::pp_tree_new: failed to allocate memory");
 		return NULL;
 	}
 
-	ret->type		= type;
-	ret->compare_func	= func;
-	ret->data		= data;
-	ret->key_destroy_func	= key_destroy;
-	ret->value_destroy_func = value_destroy;
+	ret->type		 = type;
+	ret->compare.simple_func = simple_func;
+	ret->compare.data_func	 = data_func;
+	ret->compare.data	 = data;
+	ret->key_destroy_func	 = key_destroy;
+	ret->value_destroy_func	 = value_destroy;
 
 	switch (type) {
 	case P_TREE_TYPE_BINARY:
@@ -118,6 +105,28 @@ p_tree_new_full (PTreeType	  type,
 	return ret;
 }
 
+P_LIB_API PTree *
+p_tree_new (PTreeType type, PCompareFunc func)
+{
+	return pp_tree_new (type, func, NULL, NULL, NULL, NULL);
+}
+
+P_LIB_API PTree *
+p_tree_new_with_data (PTreeType type, PCompareDataFunc func, ppointer data)
+{
+	return pp_tree_new (type, NULL, func, data, NULL, NULL);
+}
+
+P_LIB_API PTree *
+p_tree_new_full (PTreeType	  type,
+		 PCompareDataFunc func,
+		 ppointer	  data,
+		 PDestroyFunc	  key_destroy,
+		 PDestroyFunc	  value_destroy)
+{
+	return pp_tree_new (type, NULL, func, data, key_destroy, value_destroy);
+}
+
 P_LIB_API void
 p_tree_insert (PTree *tree, ppointer key, ppointer value)
 {
@@ -127,8 +136,7 @@ p_tree_insert (PTree *tree, ppointer key, ppointer value)
 		return;
 
 	result = tree->insert_node_func (&tree->root,
-					 tree->compare_func,
-					 tree->data,
+					 &tree->compare,
 					 tree->key_destroy_func,
 					 tree->value_destroy_func,
 					 key,
@@ -147,8 +155,7 @@ p_tree_remove (PTree *tree, pconstpointer key)
 		return FALSE;
 
 	result = tree->remove_node_func (&tree->root,
-					 tree->compare_func,
-					 tree->data,
+					 &tree->compare,
 					 tree->key_destroy_func,
 					 tree->value_destroy_func,
 					 key);
@@ -170,7 +177,7 @@ p_tree_lookup (PTree *tree, pconstpointer key)
 	cur_node = tree->root;
 
 	while (cur_node != NULL) {
-		cmp_result = tree->compare_func (key, cur_node->key, tree->data);
+		cmp_result = pp_tree_compare (&tree->compare, key, cur_node->key);
 
 		if (cmp_result < 0)
 			cur_node = cur_node->left;

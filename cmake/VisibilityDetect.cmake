@@ -29,7 +29,7 @@ function (plibsys_detect_visibility cflags ldflags)
         endif()
 
         # Check GCC
-        check_c_source_compiles ("int main () {
+        check_c_source_compiles ("int main (void) {
                                         #if (__GNUC__ < 4) || defined (_CRAYC)
                                         #  error Unsupported compiler
                                         #endif
@@ -70,7 +70,7 @@ function (plibsys_detect_visibility cflags ldflags)
         endif()
 
         # Check Sun Studio
-        check_c_source_compiles ("int main () {
+        check_c_source_compiles ("int main (void) {
                                         #if defined (__SUNPRO_C) && (__SUNPRO_C >= 0x550)
                                         return 0;
                                         #elif defined (__SUNPRO_CC) && (__SUNPRO_CC >= 0x5110)
@@ -89,7 +89,7 @@ function (plibsys_detect_visibility cflags ldflags)
         endif()
 
         # Check IBM XL C
-        check_c_source_compiles ("int main () {
+        check_c_source_compiles ("int main (void) {
                                         #if !defined (__xlC__) || (__xlC__ < 0x0D01)
                                         #  error Unsupported XL C compiler
                                         #endif
@@ -106,7 +106,7 @@ function (plibsys_detect_visibility cflags ldflags)
         endif()
 
         # Check HP C/aC++
-        check_c_source_compiles ("int main () {
+        check_c_source_compiles ("int main (void) {
                                         #if defined (__HP_cc) && (__HP_cc >= 0x061500)
                                         return 0;
                                         #elif defined (__HP_aCC) && (__HP_aCC >= 0x061500)
@@ -125,7 +125,7 @@ function (plibsys_detect_visibility cflags ldflags)
         endif()
 
         # Check Clang
-        check_c_source_compiles ("int main () {
+        check_c_source_compiles ("int main (void) {
                                         #if !defined (__has_attribute)
                                         #  error Unsupported compiler
                                         #elif !__has_attribute (visibility)
