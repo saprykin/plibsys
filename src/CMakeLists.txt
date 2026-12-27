@@ -252,6 +252,10 @@ set (PLIBSYS_PLATFORM_SRCS
 if (NOT PLIBSYS_IPC_MODEL STREQUAL none)
         list (APPEND PLIBSYS_PRIVATE_HDRS pipc-private.h)
         list (APPEND PLIBSYS_SRCS pipc.c)
+
+        if (PLIBSYS_IPC_MODEL STREQUAL sysv)
+                list (APPEND PLIBSYS_COMPILE_DEFS -DPLIBSYS_IPC_SYSV)
+        endif()
 endif()
 
 # Save compiler flags
