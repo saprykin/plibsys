@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2017 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -28,16 +28,19 @@
 #include "pstring.h"
 #include "psysclose-private.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #if !defined (P_OS_WIN) && !defined (P_OS_OS2) && !defined (P_OS_AMIGA)
-#  include <unistd.h>
-#  include <errno.h>
-#  include <fcntl.h>
-#  include <sys/stat.h>
-#  include <sys/types.h>
-#  include <sys/ipc.h>
+#  if defined (PLIBSYS_IPC_SYSV)
+#    include <unistd.h>
+#    include <errno.h>
+#    include <fcntl.h>
+#    include <sys/stat.h>
+#    include <sys/types.h>
+#    include <sys/ipc.h>
+#  endif /* PLIBSYS_IPC_SYSV */
 #endif
 
 #if !defined (P_OS_WIN) && !defined (P_OS_OS2) && !defined (P_OS_AMIGA)
@@ -81,6 +84,7 @@ p_ipc_unix_get_temp_dir (void)
 	return ret;
 }
 
+#  if defined (PLIBSYS_IPC_SYSV)
 /* Create file for System V IPC, if needed
  * Returns: -1 = error, 0 = file successfully created, 1 = file already exists */
 pint
@@ -111,7 +115,8 @@ p_ipc_unix_get_ftok_key (const pchar *file_name)
 
 	return ftok (file_name, 'P');
 }
-#endif /* !P_OS_WIN && !P_OS_OS2 && !P_OS_AMIGA */
+#  endif /* PLIBSYS_IPC_SYSV */
+#endif	 /* !P_OS_WIN && !P_OS_OS2 && !P_OS_AMIGA */
 
 /* Returns a platform-independent key for IPC usage, object name for Windows and
  * a file name to use with ftok () for UNIX-like systems */

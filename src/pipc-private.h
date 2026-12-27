@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016-2017 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -42,6 +42,7 @@ P_BEGIN_DECLS
  */
 pchar *p_ipc_unix_get_temp_dir (void);
 
+#  if defined (PLIBSYS_IPC_SYSV)
 /* Create file for System V IPC, if needed
  * Returns: -1 = error, 0 = file successfully created, 1 = file already exists */
 /**
@@ -58,7 +59,8 @@ pint   p_ipc_unix_create_key_file (const pchar *file_name);
  * @return Key in case of success, -1 otherwise.
  */
 pint   p_ipc_unix_get_ftok_key (const pchar *file_name);
-#endif /* !P_OS_WIN && !P_OS_OS2 */
+#  endif /* PLIBSYS_IPC_SYSV */
+#endif	 /* !P_OS_WIN && !P_OS_OS2 */
 
 /**
  * @brief Generates a platform independent key for IPC usage, an object name for
