@@ -1,6 +1,6 @@
 # The MIT License
 #
-# Copyright (C) 2018-2024 Alexander Saprykin <saprykin.spb@gmail.com>
+# Copyright (C) 2018-2026 Alexander Saprykin <saprykin.spb@gmail.com>
 #
 # Permission is hereby granted, free of charge, to any person obtaining
 # a copy of this software and associated documentation files (the
@@ -34,13 +34,21 @@ if (MSVC OR "x${CMAKE_CXX_SIMULATE_ID}" STREQUAL xMSVC)
         list (APPEND PLIBSYS_TEST_COMPILE_DEFS -D_CRT_SECURE_NO_WARNINGS)
 endif()
 
+if (CMAKE_CXX_COMPILER_ID STREQUAL "MIPSpro" AND
+    DEFINED CMAKE_CXX_COMPILER_VERSION AND
+    NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS "7.2")
+        set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -woff 3970")
+endif()
+
 macro (plibsys_add_test_executable TEST_NAME SRC_FILE)
         add_executable (${TEST_NAME} ${SRC_FILE})
         target_link_libraries (${TEST_NAME} plibsys)
         set_target_properties (${TEST_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_DIR})
 
-        # QNX and Tru64 require libm for sqrt() and friends
-        if ((PLIBSYS_TESTS_TARGET_OS STREQUAL qnx) OR (PLIBSYS_TESTS_TARGET_OS STREQUAL tru64))
+        # QNX, Tru64 and IRIX require libm for sqrt() and friends
+        if ((PLIBSYS_TESTS_TARGET_OS STREQUAL qnx) OR
+            (PLIBSYS_TESTS_TARGET_OS STREQUAL tru64) OR
+            (PLIBSYS_TESTS_TARGET_OS MATCHES "^irix"))
                 target_link_libraries (${TEST_NAME} m)
         endif()
 
