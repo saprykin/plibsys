@@ -97,6 +97,9 @@ cache:
         - c:\projects\open-watcom-c-win32-1.9.exe
         - c:\cygwin-setup-cache
 
+init:
+        - git submodule update --init --recursive
+
 install:
         - If "%USE_CYGWIN64%" == "1" (
                 c:\cygwin64\setup-x86_64.exe -gqnNdO -R c:\cygwin64 -s https://cygwin.mirror.constant.com `

@@ -63,20 +63,7 @@ if (PLIBSYS_TESTS)
 endif()
 
 if (PLIBSYS_BUILD_DOC)
-        find_package (Doxygen)
-
-        if (DOXYGEN_FOUND)
-                configure_file (${PROJECT_SOURCE_DIR}/Doxyfile.in ${PROJECT_BINARY_DIR}/Doxyfile)
-
-                add_custom_target (doc ALL
-                        COMMAND ${DOXYGEN_EXECUTABLE} Doxyfile
-                        WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
-                        COMMENT "Generating API documentation with Doxygen"
-                        VERBATIM
-                )
-
-                install (DIRECTORY ${PROJECT_BINARY_DIR}/doc/html DESTINATION share/doc)
-        endif()
+        include (cmake/Doxygen.cmake)
 endif()
 
 set (CPACK_PACKAGE_NAME ${PROJECT_NAME}-installer)
