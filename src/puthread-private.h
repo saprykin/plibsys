@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016-2019 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -33,6 +33,7 @@
 #include "pmacros.h"
 #include "ptypes.h"
 #include "puthread.h"
+#include "puthreadtls-private.h"
 
 P_BEGIN_DECLS
 
@@ -47,6 +48,19 @@ typedef struct PUThreadBase_ {
 	PUThreadPriority prio;	    /**< Thread priority.	*/
 	pchar		*name;	    /**< Thread name.		*/
 } PUThreadBase;
+
+/* Backend-provided functions (implemented by each src/puthread-*.c) */
+extern pboolean p_uthread_init_internal (void);
+extern void	p_uthread_shutdown_internal (void);
+extern void	p_uthread_exit_internal (void);
+extern void	p_uthread_wait_internal (PUThread *thread);
+extern void	p_uthread_free_internal (PUThread *thread);
+extern void	p_uthread_set_name_internal (PUThread *thread);
+extern PUThread *
+p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size);
+
+/* Core-provided callback (implemented by src/puthread.c, called by backends and src/puthreadtls.c) */
+extern void p_uthread_worker_finish (PUThread *thread);
 
 P_END_DECLS
 

@@ -178,6 +178,7 @@ set (PLIBSYS_PRIVATE_HDRS
         ptree-rb.h
         ptree-private.h
         puthread-private.h
+        puthreadtls-private.h
         ${CMAKE_CURRENT_BINARY_DIR}/plibsysconfig.h
 )
 
@@ -208,6 +209,7 @@ set (PLIBSYS_SRCS
         ptree-bst.c
         ptree-rb.c
         puthread.c
+        puthreadtls.c
 )
 
 if (PLIBSYS_NATIVE_WINDOWS)

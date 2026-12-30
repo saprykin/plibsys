@@ -59,8 +59,8 @@ p_libsys_init (void)
 	p_atomic_thread_init ();
 	p_sys_close_init ();
 	p_socket_init_once ();
-	p_uthread_init ();
 	p_cond_variable_init ();
+	p_uthread_init ();
 	p_rwlock_init ();
 	p_time_profiler_init ();
 	p_library_loader_init ();
@@ -83,11 +83,11 @@ p_libsys_shutdown (void)
 
 	pp_plibsys_inited = FALSE;
 
+	p_uthread_shutdown ();
 	p_library_loader_shutdown ();
 	p_time_profiler_shutdown ();
 	p_rwlock_shutdown ();
 	p_cond_variable_shutdown ();
-	p_uthread_shutdown ();
 	p_socket_close_once ();
 	p_sys_close_shutdown ();
 	p_atomic_thread_shutdown ();

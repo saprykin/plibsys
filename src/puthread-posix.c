@@ -24,13 +24,8 @@
  */
 
 #include "pmem.h"
-#include "patomic.h"
 #include "puthread.h"
 #include "puthread-private.h"
-
-#ifdef P_OS_SCO
-#  include "pmutex.h"
-#endif
 
 #include <unistd.h>
 #include <stdlib.h>
@@ -116,20 +111,12 @@ struct PUThread_ {
 	puthread_hdl hdl;
 };
 
-struct PUThreadKey_ {
-	pthread_key_t *key;
-	PDestroyFunc   free_func;
-};
-
-#ifdef P_OS_SCO
-static PMutex *pp_uthread_tls_mutex = NULL;
-#endif
+static pthread_key_t pp_uthread_tls_root_key;
+static pboolean	     pp_uthread_tls_root_inited = FALSE;
 
 #ifdef PLIBSYS_HAS_POSIX_SCHEDULING
 static pboolean pp_uthread_get_unix_priority (PUThreadPriority prio, int *sched_policy, int *sched_priority);
 #endif
-
-static pthread_key_t *pp_uthread_get_tls_key (PUThreadKey *key);
 
 #ifdef PLIBSYS_HAS_POSIX_SCHEDULING
 static pboolean
@@ -174,86 +161,67 @@ pp_uthread_get_unix_priority (PUThreadPriority prio, int *sched_policy, int *sch
 }
 #endif
 
-static pthread_key_t *
-pp_uthread_get_tls_key (PUThreadKey *key)
-{
-	pthread_key_t *thread_key;
-
-	thread_key = (pthread_key_t *) p_atomic_pointer_get ((ppointer) &key->key);
-
-	if (P_LIKELY (thread_key != NULL))
-		return thread_key;
-
-#ifdef P_OS_SCO
-	p_mutex_lock (pp_uthread_tls_mutex);
-
-	thread_key = key->key;
-
-	if (P_LIKELY (thread_key == NULL)) {
-#else
-	{
-#endif
-		if (P_UNLIKELY ((thread_key = p_malloc0 (sizeof (pthread_key_t))) == NULL)) {
-			P_ERROR ("PUThread::pp_uthread_get_tls_key: failed to allocate memory");
-#ifdef P_OS_SCO
-			p_mutex_unlock (pp_uthread_tls_mutex);
-#endif
-			return NULL;
-		}
-
-		if (P_UNLIKELY (pthread_key_create (thread_key, key->free_func) != 0)) {
-			P_ERROR ("PUThread::pp_uthread_get_tls_key: pthread_key_create() failed");
-			p_free (thread_key);
-#ifdef P_OS_SCO
-			p_mutex_unlock (pp_uthread_tls_mutex);
-#endif
-			return NULL;
-		}
-
-#ifndef P_OS_SCO
-		if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange ((ppointer) &key->key,
-								       NULL,
-								       (ppointer) thread_key) == FALSE)) {
-			if (P_UNLIKELY (pthread_key_delete (*thread_key) != 0)) {
-				P_ERROR ("PUThread::pp_uthread_get_tls_key: pthread_key_delete() failed");
-				p_free (thread_key);
-				return NULL;
-			}
-
-			p_free (thread_key);
-
-			thread_key = key->key;
-		}
-#else
-		key->key = thread_key;
-#endif
-	}
-
-#ifdef P_OS_SCO
-	p_mutex_unlock (pp_uthread_tls_mutex);
-#endif
-
-	return thread_key;
-}
-
-void
+pboolean
 p_uthread_init_internal (void)
 {
-#ifdef P_OS_SCO
-	if (P_LIKELY (pp_uthread_tls_mutex == NULL))
-		pp_uthread_tls_mutex = p_mutex_new ();
-#endif
+	if (P_LIKELY (pp_uthread_tls_root_inited == FALSE)) {
+		if (P_UNLIKELY (pthread_key_create (&pp_uthread_tls_root_key, p_uthread_tls_cb_native_dtor) != 0)) {
+			P_ERROR ("PUThread::p_uthread_init_internal: pthread_key_create() failed");
+			return FALSE;
+		}
+
+		pp_uthread_tls_root_inited = TRUE;
+	}
+
+	return TRUE;
 }
 
 void
 p_uthread_shutdown_internal (void)
 {
-#ifdef P_OS_SCO
-	if (P_LIKELY (pp_uthread_tls_mutex != NULL)) {
-		p_mutex_free (pp_uthread_tls_mutex);
-		pp_uthread_tls_mutex = NULL;
+#ifdef PLIBSYS_HAS_PTHREAD_KEY_DELETE
+	if (P_LIKELY (pp_uthread_tls_root_inited == TRUE)) {
+		if (P_UNLIKELY (pthread_key_delete (pp_uthread_tls_root_key) != 0))
+			P_ERROR ("PUThread::p_uthread_shutdown_internal: pthread_key_delete() failed");
+		else
+			pp_uthread_tls_root_inited = FALSE;
 	}
 #endif
+}
+
+ppointer
+p_uthread_tls_root_get (void)
+{
+#ifdef PLIBSYS_HAS_PTHREAD_GETSPECIFIC_2ARGS
+	ppointer value = NULL;
+#endif
+
+	if (P_UNLIKELY (pp_uthread_tls_root_inited == FALSE))
+		return p_uthread_tls_root_error ();
+
+#ifdef PLIBSYS_HAS_PTHREAD_GETSPECIFIC_2ARGS
+	if (P_UNLIKELY (pthread_getspecific (pp_uthread_tls_root_key, &value) != 0))
+		return p_uthread_tls_root_error ();
+
+	return value;
+#else
+	return pthread_getspecific (pp_uthread_tls_root_key);
+#endif
+}
+
+pboolean
+p_uthread_tls_root_set (ppointer value)
+{
+	if (P_UNLIKELY (pp_uthread_tls_root_inited == FALSE))
+		return FALSE;
+
+	return (pthread_setspecific (pp_uthread_tls_root_key, value) == 0) ? TRUE : FALSE;
+}
+
+pboolean
+p_uthread_tls_root_has_dtor (void)
+{
+	return TRUE;
 }
 
 void
@@ -486,96 +454,4 @@ P_LIB_API P_HANDLE
 p_uthread_current_id (void)
 {
 	return (P_HANDLE) ((psize) pthread_self ());
-}
-
-P_LIB_API PUThreadKey *
-p_uthread_local_new (PDestroyFunc free_func)
-{
-	PUThreadKey *ret;
-
-	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThreadKey))) == NULL)) {
-		P_ERROR ("PUThread::p_uthread_local_new: failed to allocate memory");
-		return NULL;
-	}
-
-	ret->free_func = free_func;
-
-	return ret;
-}
-
-P_LIB_API void
-p_uthread_local_free (PUThreadKey *key)
-{
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	p_free (key);
-}
-
-P_LIB_API ppointer
-p_uthread_get_local (PUThreadKey *key)
-{
-	pthread_key_t *tls_key;
-#ifdef P_OS_SCO
-	ppointer value;
-#endif
-
-	if (P_UNLIKELY (key == NULL))
-		return NULL;
-
-	if (P_UNLIKELY ((tls_key = pp_uthread_get_tls_key (key)) == NULL))
-		return NULL;
-
-#ifdef P_OS_SCO
-	if (P_UNLIKELY (pthread_getspecific (*tls_key, &value) != 0))
-		return NULL;
-
-	return value;
-#else
-	return pthread_getspecific (*tls_key);
-#endif
-}
-
-P_LIB_API void
-p_uthread_set_local (PUThreadKey *key, ppointer value)
-{
-	pthread_key_t *tls_key;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_LIKELY (tls_key != NULL)) {
-		if (P_UNLIKELY (pthread_setspecific (*tls_key, value) != 0))
-			P_ERROR ("PUThread::p_uthread_set_local: pthread_setspecific() failed");
-	}
-}
-
-P_LIB_API void
-p_uthread_replace_local (PUThreadKey *key, ppointer value)
-{
-	pthread_key_t *tls_key;
-	ppointer       old_value;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_UNLIKELY (tls_key == NULL))
-		return;
-
-#ifdef P_OS_SCO
-	if (P_UNLIKELY (pthread_getspecific (*tls_key, &old_value) != 0))
-		return;
-#else
-	old_value = pthread_getspecific (*tls_key);
-#endif
-
-	if (old_value != NULL && key->free_func != NULL)
-		key->free_func (old_value);
-
-	if (P_UNLIKELY (pthread_setspecific (*tls_key, value) != 0))
-		P_ERROR ("PUThread::p_uthread_replace_local: pthread_setspecific() failed");
 }
