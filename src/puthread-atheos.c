@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -24,7 +24,6 @@
  */
 
 #include "pmem.h"
-#include "patomic.h"
 #include "puthread.h"
 #include "puthread-private.h"
 
@@ -43,13 +42,9 @@ struct PUThread_ {
 	puthread_hdl hdl;
 };
 
-struct PUThreadKey_ {
-	pint	     key;
-	PDestroyFunc free_func;
-};
+static pint pp_uthread_tls_root_tld = -1;
 
 static pint pp_uthread_get_atheos_priority (PUThreadPriority prio);
-static pint pp_uthread_get_tls_key (PUThreadKey *key);
 
 static pint
 pp_uthread_get_atheos_priority (PUThreadPriority prio)
@@ -84,43 +79,57 @@ pp_uthread_get_atheos_priority (PUThreadPriority prio)
 	}
 }
 
-static pint
-pp_uthread_get_tls_key (PUThreadKey *key)
-{
-	pint thread_key;
-
-	thread_key = p_atomic_int_get ((const volatile pint *) &key->key);
-
-	if (P_LIKELY (thread_key >= 0))
-		return thread_key;
-
-	if (P_UNLIKELY ((thread_key = alloc_tld (key->free_func)) < 0)) {
-		P_ERROR ("PUThread::pp_uthread_get_tls_key: alloc_tld() failed");
-		return -1;
-	}
-
-	if (P_UNLIKELY (p_atomic_int_compare_and_exchange ((volatile pint *) &key->key, -1, thread_key) == FALSE)) {
-		if (P_UNLIKELY (free_tld (thread_key) != 0)) {
-			P_ERROR ("PUThread::pp_uthread_get_tls_key: free_tld() failed");
-			return -1;
-		}
-
-		thread_key = key->key;
-	}
-
-	return thread_key;
-}
-
-void
+pboolean
 p_uthread_init_internal (void)
 {
-	/* Not required */
+	if (P_LIKELY (pp_uthread_tls_root_tld < 0)) {
+		if (P_UNLIKELY ((pp_uthread_tls_root_tld = alloc_tld (p_uthread_tls_cb_native_dtor)) < 0)) {
+			P_ERROR ("PUThread::p_uthread_init_internal: alloc_tld() failed");
+			return FALSE;
+		}
+	}
+
+	return TRUE;
 }
 
 void
 p_uthread_shutdown_internal (void)
 {
-	/* Not required */
+	if (P_LIKELY (pp_uthread_tls_root_tld >= 0)) {
+		if (P_UNLIKELY (free_tld (pp_uthread_tls_root_tld) != 0))
+			P_ERROR ("PUThread::p_uthread_shutdown_internal: free_tld() failed");
+		else
+			pp_uthread_tls_root_tld = -1;
+	}
+}
+
+ppointer
+p_uthread_tls_root_get (void)
+{
+	if (P_UNLIKELY (pp_uthread_tls_root_tld < 0))
+		return p_uthread_tls_root_error ();
+
+	return get_tld (pp_uthread_tls_root_tld);
+}
+
+pboolean
+p_uthread_tls_root_set (ppointer value)
+{
+	if (P_UNLIKELY (pp_uthread_tls_root_tld < 0))
+		return FALSE;
+
+#ifdef PLIBSYS_HAS_SET_TLD_INT
+	return (set_tld (pp_uthread_tls_root_tld, value) == 0) ? TRUE : FALSE;
+#else
+	set_tld (pp_uthread_tls_root_tld, value);
+	return TRUE;
+#endif
+}
+
+pboolean
+p_uthread_tls_root_has_dtor (void)
+{
+	return TRUE;
 }
 
 void
@@ -228,81 +237,4 @@ P_LIB_API P_HANDLE
 p_uthread_current_id (void)
 {
 	return (P_HANDLE) ((psize) get_thread_id (NULL));
-}
-
-P_LIB_API PUThreadKey *
-p_uthread_local_new (PDestroyFunc free_func)
-{
-	PUThreadKey *ret;
-
-	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThreadKey))) == NULL)) {
-		P_ERROR ("PUThread::p_uthread_local_new: failed to allocate memory");
-		return NULL;
-	}
-
-	ret->key       = -1;
-	ret->free_func = free_func;
-
-	return ret;
-}
-
-P_LIB_API void
-p_uthread_local_free (PUThreadKey *key)
-{
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	p_free (key);
-}
-
-P_LIB_API ppointer
-p_uthread_get_local (PUThreadKey *key)
-{
-	pint tls_key;
-
-	if (P_UNLIKELY (key == NULL))
-		return NULL;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_LIKELY (tls_key >= 0))
-		return get_tld (tls_key);
-
-	return NULL;
-}
-
-P_LIB_API void
-p_uthread_set_local (PUThreadKey *key, ppointer value)
-{
-	pint tls_key;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (tls_key >= 0)
-		set_tld (tls_key, value);
-}
-
-P_LIB_API void
-p_uthread_replace_local (PUThreadKey *key, ppointer value)
-{
-	pint	 tls_key;
-	ppointer old_value;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_UNLIKELY (tls_key < 0))
-		return;
-
-	old_value = get_tld (tls_key);
-
-	if (old_value != NULL && key->free_func != NULL)
-		key->free_func (old_value);
-
-	set_tld (tls_key, value);
 }
