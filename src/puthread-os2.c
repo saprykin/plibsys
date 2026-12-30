@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2017-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2017-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -33,8 +33,6 @@
 #endif
 
 #include "pmem.h"
-#include "patomic.h"
-#include "pmutex.h"
 #include "puthread.h"
 #include "puthread-private.h"
 
@@ -48,28 +46,10 @@ struct PUThread_ {
 	PUThreadFunc proxy;
 };
 
-struct PUThreadKey_ {
-	PULONG	     key;
-	PDestroyFunc free_func;
-};
+static PULONG pp_uthread_tls_root_slot = NULL;
 
-typedef struct PUThreadDestructor_ PUThreadDestructor;
-
-struct PUThreadDestructor_ {
-	PULONG		    key;
-	PDestroyFunc	    free_func;
-	PUThreadDestructor *next;
-};
-
-/* clang-format off */
-static PUThreadDestructor *volatile pp_uthread_tls_destructors = NULL;
-static PMutex *			    pp_uthread_tls_mutex       = NULL;
-/* clang-format on */
-
-static void   pp_uthread_get_os2_priority (PUThreadPriority prio, PULONG thr_class, PLONG thr_level);
-static PULONG pp_uthread_get_tls_key (PUThreadKey *key);
-static void   pp_uthread_clean_destructors (void);
-static void   pp_uthread_os2_proxy (ppointer data);
+static void pp_uthread_get_os2_priority (PUThreadPriority prio, PULONG thr_class, PLONG thr_level);
+static void pp_uthread_os2_proxy (ppointer data);
 
 static void
 pp_uthread_get_os2_priority (PUThreadPriority prio, PULONG thr_class, PLONG thr_level)
@@ -135,137 +115,64 @@ pp_uthread_get_os2_priority (PUThreadPriority prio, PULONG thr_class, PLONG thr_
 	}
 }
 
-static PULONG
-pp_uthread_get_tls_key (PUThreadKey *key)
-{
-	PULONG thread_key;
-
-	thread_key = (PULONG) p_atomic_pointer_get ((ppointer) &key->key);
-
-	if (P_LIKELY (thread_key != NULL))
-		return thread_key;
-
-	p_mutex_lock (pp_uthread_tls_mutex);
-
-	thread_key = key->key;
-
-	if (P_LIKELY (thread_key == NULL)) {
-		PUThreadDestructor *destr = NULL;
-
-		if (key->free_func != NULL) {
-			if (P_UNLIKELY ((destr = p_malloc0 (sizeof (PUThreadDestructor))) == NULL)) {
-				P_ERROR ("PUThread::pp_uthread_get_tls_key: failed to allocate memory");
-				p_mutex_unlock (pp_uthread_tls_mutex);
-				return NULL;
-			}
-		}
-
-		if (P_UNLIKELY (DosAllocThreadLocalMemory (1, &thread_key) != NO_ERROR)) {
-			P_ERROR ("PUThread::pp_uthread_get_tls_key: DosAllocThreadLocalMemory() failed");
-			p_free (destr);
-			p_mutex_unlock (pp_uthread_tls_mutex);
-			return NULL;
-		}
-
-		if (destr != NULL) {
-			destr->key	 = thread_key;
-			destr->free_func = key->free_func;
-			destr->next	 = pp_uthread_tls_destructors;
-
-			/* At the same time thread exit could be performed at there is no
-			 * lock for the global destructor list */
-			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange (
-						(void *volatile *) &pp_uthread_tls_destructors,
-						(void *) destr->next,
-						(void *) destr) == FALSE)) {
-				P_ERROR (
-					"PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
-
-				if (P_UNLIKELY (DosFreeThreadLocalMemory (thread_key) != NO_ERROR))
-					P_ERROR ("PUThread::pp_uthread_get_tls_key: DosFreeThreadLocalMemory() failed");
-
-				p_free (destr);
-				p_mutex_unlock (pp_uthread_tls_mutex);
-				return NULL;
-			}
-		}
-
-		key->key = thread_key;
-	}
-
-	p_mutex_unlock (pp_uthread_tls_mutex);
-
-	return thread_key;
-}
-
-static void
-pp_uthread_clean_destructors (void)
-{
-	pboolean was_called;
-
-	do {
-		PUThreadDestructor *destr;
-
-		was_called = FALSE;
-
-		destr = (PUThreadDestructor *) p_atomic_pointer_get (
-			(const void *volatile *) &pp_uthread_tls_destructors);
-
-		while (destr != NULL) {
-			PULONG value;
-
-			value = destr->key;
-
-			if (value != NULL && ((ppointer) *value) != NULL && destr->free_func != NULL) {
-				*destr->key = (ULONG) NULL;
-				destr->free_func ((ppointer) *value);
-				was_called = TRUE;
-			}
-
-			destr = destr->next;
-		}
-	} while (was_called);
-}
-
 static void
 pp_uthread_os2_proxy (ppointer data)
 {
-	PUThread *thread = data;
+	PUThread *thread = (PUThread *) data;
 
 	thread->proxy (thread);
-
-	pp_uthread_clean_destructors ();
+	p_uthread_tls_cb_managed_exit ();
+	p_uthread_worker_finish (thread);
 }
 
-void
+pboolean
 p_uthread_init_internal (void)
 {
-	if (P_LIKELY (pp_uthread_tls_mutex == NULL))
-		pp_uthread_tls_mutex = p_mutex_new ();
+	if (P_LIKELY (pp_uthread_tls_root_slot == NULL)) {
+		if (P_UNLIKELY (DosAllocThreadLocalMemory (1, &pp_uthread_tls_root_slot) != NO_ERROR)) {
+			P_ERROR ("PUThread::p_uthread_init_internal: DosAllocThreadLocalMemory() failed");
+			return FALSE;
+		}
+	}
+
+	return TRUE;
 }
 
 void
 p_uthread_shutdown_internal (void)
 {
-	PUThreadDestructor *destr;
+	if (P_LIKELY (pp_uthread_tls_root_slot != NULL)) {
+		if (P_UNLIKELY (DosFreeThreadLocalMemory (pp_uthread_tls_root_slot) != NO_ERROR))
+			P_ERROR ("PUThread::p_uthread_shutdown_internal: DosFreeThreadLocalMemory() failed");
 
-	pp_uthread_clean_destructors ();
-
-	destr = pp_uthread_tls_destructors;
-
-	while (destr != NULL) {
-		PUThreadDestructor *next_destr = destr->next;
-
-		p_free (destr);
-		destr = next_destr;
+		pp_uthread_tls_root_slot = NULL;
 	}
+}
 
-	pp_uthread_tls_destructors = NULL;
+ppointer
+p_uthread_tls_root_get (void)
+{
+	if (P_UNLIKELY (pp_uthread_tls_root_slot == NULL))
+		return p_uthread_tls_root_error ();
 
-	if (P_LIKELY (pp_uthread_tls_mutex != NULL)) {
-		p_mutex_free (pp_uthread_tls_mutex);
-		pp_uthread_tls_mutex = NULL;
-	}
+	return (ppointer) (*pp_uthread_tls_root_slot);
+}
+
+pboolean
+p_uthread_tls_root_set (ppointer value)
+{
+	if (P_UNLIKELY (pp_uthread_tls_root_slot == NULL))
+		return FALSE;
+
+	*pp_uthread_tls_root_slot = (ULONG) value;
+
+	return TRUE;
+}
+
+pboolean
+p_uthread_tls_root_has_dtor (void)
+{
+	return FALSE;
 }
 
 void
@@ -305,7 +212,11 @@ p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriorit
 void
 p_uthread_exit_internal (void)
 {
-	pp_uthread_clean_destructors ();
+	PUThread *thread = p_uthread_tls_cb_managed_exit ();
+
+	if (P_LIKELY (thread != NULL))
+		p_uthread_worker_finish (thread);
+
 	_endthread ();
 }
 
@@ -373,78 +284,4 @@ P_LIB_API P_HANDLE
 p_uthread_current_id (void)
 {
 	return (P_HANDLE) (_gettid ());
-}
-
-P_LIB_API PUThreadKey *
-p_uthread_local_new (PDestroyFunc free_func)
-{
-	PUThreadKey *ret;
-
-	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThreadKey))) == NULL)) {
-		P_ERROR ("PUThread::p_uthread_local_new: failed to allocate memory");
-		return NULL;
-	}
-
-	ret->free_func = free_func;
-
-	return ret;
-}
-
-P_LIB_API void
-p_uthread_local_free (PUThreadKey *key)
-{
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	p_free (key);
-}
-
-P_LIB_API ppointer
-p_uthread_get_local (PUThreadKey *key)
-{
-	PULONG tls_key;
-
-	if (P_UNLIKELY (key == NULL))
-		return NULL;
-
-	if (P_UNLIKELY ((tls_key = pp_uthread_get_tls_key (key)) == NULL))
-		return NULL;
-
-	return (ppointer) *tls_key;
-}
-
-P_LIB_API void
-p_uthread_set_local (PUThreadKey *key, ppointer value)
-{
-	PULONG tls_key;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_LIKELY (tls_key != NULL))
-		*tls_key = (ULONG) value;
-}
-
-P_LIB_API void
-p_uthread_replace_local (PUThreadKey *key, ppointer value)
-{
-	PULONG	 tls_key;
-	ppointer old_value;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_UNLIKELY (tls_key == NULL))
-		return;
-
-	old_value = (ppointer) *tls_key;
-
-	if (old_value != NULL && key->free_func != NULL)
-		key->free_func (old_value);
-
-	*tls_key = (ULONG) value;
 }
