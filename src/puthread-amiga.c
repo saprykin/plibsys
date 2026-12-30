@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2017-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2017-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -23,35 +23,28 @@
  * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#include "pmem.h"
-#include "patomic.h"
 #include "pcondvariable.h"
-#include "plist.h"
+#include "pmem.h"
 #include "pmutex.h"
 #include "puthread.h"
 #include "puthread-private.h"
 
-#include <stdlib.h>
-#include <string.h>
 #include <setjmp.h>
+#include <stdlib.h>
 
 #include <proto/exec.h>
 #include <proto/dos.h>
 
-#define PUTHREAD_AMIGA_MAX_TLS_KEYS 128
-#define PUTHREAD_AMIGA_MIN_STACK    524288
-#define PUTHREAD_AMIGA_MAX_CLEANS   4
+#define PUTHREAD_AMIGA_MIN_STACK 524288
 
-typedef struct {
-	pboolean     in_use;
-	PDestroyFunc free_func;
-} PUThreadTLSKey;
-
-typedef struct {
-	pint	     id;
-	struct Task *task;
-	jmp_buf	     jmpbuf;
-	ppointer     tls_values[PUTHREAD_AMIGA_MAX_TLS_KEYS];
+typedef struct PUThreadInfo_ {
+	struct PUThreadInfo_ *next;
+	pint		      id;
+	struct Task	     *task;
+	jmp_buf		      jmpbuf;
+	ppointer	      tls_state;
+	pboolean	      is_managed;
+	pboolean	      has_id;
 } PUThreadInfo;
 
 struct PUThread_ {
@@ -59,27 +52,19 @@ struct PUThread_ {
 	PUThreadFunc   proxy;
 	PCondVariable *join_cond;
 	struct Task   *task;
+	pboolean       finished;
 };
 
-typedef pint puthread_key_t;
+static PMutex	    *pp_uthread_glob_mutex = NULL;
+static PUThreadInfo *pp_uthread_list	   = NULL;
+static pint	     pp_uthread_last_id	   = 0;
 
-struct PUThreadKey_ {
-	puthread_key_t key;
-	PDestroyFunc   free_func;
-};
-
-static PMutex *pp_uthread_glob_mutex = NULL;
-static PList  *pp_uthread_list	     = NULL;
-static pint    pp_uthread_last_id    = 0;
-
-static PUThreadTLSKey pp_uthread_tls_keys[PUTHREAD_AMIGA_MAX_TLS_KEYS];
-
-static pint	      pp_uthread_get_amiga_priority (PUThreadPriority prio);
-static puthread_key_t pp_uthread_get_tls_key (PUThreadKey *key);
-static pint	      pp_uthread_find_next_id (void);
-static PUThreadInfo  *pp_uthread_find_thread_info (const struct Task *task);
-static PUThreadInfo  *pp_uthread_find_or_create_thread_info (struct Task *task);
-static pint	      pp_uthread_amiga_proxy (void);
+static pint	     pp_uthread_get_amiga_priority (PUThreadPriority prio);
+static pint	     pp_uthread_find_next_id (void);
+static PUThreadInfo *pp_uthread_find_thread_info (const struct Task *task);
+static PUThreadInfo *pp_uthread_find_or_create_thread_info (struct Task *task, PUThreadInfo **unused_out);
+static void	     pp_uthread_unlink_thread_info (PUThreadInfo *target);
+static pint	     pp_uthread_amiga_proxy (void);
 
 static pint
 pp_uthread_get_amiga_priority (PUThreadPriority prio)
@@ -108,54 +93,11 @@ pp_uthread_get_amiga_priority (PUThreadPriority prio)
 	}
 }
 
-static puthread_key_t
-pp_uthread_get_tls_key (PUThreadKey *key)
-{
-	puthread_key_t thread_key;
-	pint	       key_idx;
-
-	thread_key = (puthread_key_t) p_atomic_int_get (&key->key);
-
-	if (P_LIKELY (thread_key >= 0))
-		return thread_key;
-
-	p_mutex_lock (pp_uthread_glob_mutex);
-
-	if (key->key >= 0) {
-		p_mutex_unlock (pp_uthread_glob_mutex);
-		return key->key;
-	}
-
-	/* Find free TLS key index */
-
-	for (key_idx = 0; key_idx < PUTHREAD_AMIGA_MAX_TLS_KEYS; ++key_idx) {
-		if (P_LIKELY (pp_uthread_tls_keys[key_idx].in_use == FALSE)) {
-			pp_uthread_tls_keys[key_idx].in_use    = TRUE;
-			pp_uthread_tls_keys[key_idx].free_func = key->free_func;
-
-			break;
-		}
-	}
-
-	if (key_idx == PUTHREAD_AMIGA_MAX_TLS_KEYS) {
-		p_mutex_unlock (pp_uthread_glob_mutex);
-		P_ERROR ("PUThread::pp_uthread_get_tls_key: all slots for TLS keys are used");
-		return -1;
-	}
-
-	key->key = key_idx;
-
-	p_mutex_unlock (pp_uthread_glob_mutex);
-
-	return key_idx;
-}
-
 /* Must be used only inside a protected critical region */
 
 static pint
 pp_uthread_find_next_id (void)
 {
-	PList		   *cur_list;
 	const PUThreadInfo *thread_info;
 	pboolean	    have_dup;
 	pboolean	    was_found  = FALSE;
@@ -169,9 +111,7 @@ pp_uthread_find_next_id (void)
 		if (cur_id == 0)
 			++of_counter;
 
-		for (cur_list = pp_uthread_list; cur_list != NULL; cur_list = cur_list->next) {
-			thread_info = (const PUThreadInfo *) cur_list->data;
-
+		for (thread_info = pp_uthread_list; thread_info != NULL; thread_info = thread_info->next) {
 			if (thread_info->id == cur_id) {
 				have_dup = TRUE;
 				break;
@@ -195,12 +135,9 @@ pp_uthread_find_next_id (void)
 static PUThreadInfo *
 pp_uthread_find_thread_info (const struct Task *task)
 {
-	PList	     *cur_list;
 	PUThreadInfo *thread_info;
 
-	for (cur_list = pp_uthread_list; cur_list != NULL; cur_list = cur_list->next) {
-		thread_info = (PUThreadInfo *) cur_list->data;
-
+	for (thread_info = pp_uthread_list; thread_info != NULL; thread_info = thread_info->next) {
 		if (thread_info->task == task)
 			return thread_info;
 	}
@@ -208,39 +145,73 @@ pp_uthread_find_thread_info (const struct Task *task)
 	return NULL;
 }
 
-/* Must be used only inside a protected critical region */
+/* Must be called and returns with pp_uthread_glob_mutex locked */
 
 static PUThreadInfo *
-pp_uthread_find_or_create_thread_info (struct Task *task)
+pp_uthread_find_or_create_thread_info (struct Task *task, PUThreadInfo **unused_out)
 {
 	PUThreadInfo *thread_info;
+	PUThreadInfo *candidate;
 	pint	      task_id;
 
 	thread_info = pp_uthread_find_thread_info (task);
 
-	if (thread_info == NULL) {
-		/* Call is from a forein thread */
+	if (thread_info != NULL)
+		return thread_info;
 
-		task_id = pp_uthread_find_next_id ();
+	p_mutex_unlock (pp_uthread_glob_mutex);
 
-		if (P_UNLIKELY (task_id == -1)) {
-			/* Beyond the limit of the number of threads */
-			P_ERROR ("PUThread::pp_uthread_find_or_create_thread_info: no free thread slots left");
-			return NULL;
-		}
+	candidate = p_malloc0 (sizeof (PUThreadInfo));
 
-		if (P_UNLIKELY ((thread_info = p_malloc0 (sizeof (PUThreadInfo))) == NULL)) {
-			P_ERROR ("PUThread::pp_uthread_find_or_create_thread_info: failed to allocate memory");
-			return NULL;
-		}
+	p_mutex_lock (pp_uthread_glob_mutex);
 
-		thread_info->id	  = task_id;
-		thread_info->task = task;
+	thread_info = pp_uthread_find_thread_info (task);
 
-		pp_uthread_list = p_list_append (pp_uthread_list, thread_info);
+	if (thread_info != NULL) {
+		*unused_out = candidate;
+		return thread_info;
 	}
 
-	return thread_info;
+	if (P_UNLIKELY (candidate == NULL)) {
+		P_ERROR ("PUThread::pp_uthread_find_or_create_thread_info: failed to allocate memory");
+		return NULL;
+	}
+
+	task_id = pp_uthread_find_next_id ();
+
+	if (P_UNLIKELY (task_id == -1)) {
+		*unused_out = candidate;
+		P_ERROR ("PUThread::pp_uthread_find_or_create_thread_info: no free thread slots left");
+		return NULL;
+	}
+
+	candidate->id	      = task_id;
+	candidate->task	      = task;
+	candidate->tls_state  = NULL;
+	candidate->is_managed = FALSE;
+	candidate->has_id     = FALSE;
+	candidate->next	      = pp_uthread_list;
+	pp_uthread_list	      = candidate;
+
+	return candidate;
+}
+
+/* Must be used only inside a protected critical region */
+
+static void
+pp_uthread_unlink_thread_info (PUThreadInfo *target)
+{
+	PUThreadInfo **link = &pp_uthread_list;
+
+	while (*link != NULL) {
+		if (*link == target) {
+			*link	     = target->next;
+			target->next = NULL;
+			return;
+		}
+
+		link = &(*link)->next;
+	}
 }
 
 static pint
@@ -249,11 +220,6 @@ pp_uthread_amiga_proxy (void)
 	PUThread     *thread;
 	PUThreadInfo *thread_info;
 	struct Task  *task;
-	PDestroyFunc  dest_func;
-	ppointer      dest_data;
-	pboolean      need_pass;
-	pint	      i;
-	pint	      clean_counter;
 
 	/* Wait for outer routine to finish data initialization */
 
@@ -270,122 +236,147 @@ pp_uthread_amiga_proxy (void)
 	if (!setjmp (thread_info->jmpbuf))
 		thread->proxy (thread);
 
-	/* Clean up TLS values */
+	/* Clean up managed TLS values and free thread info outside pp_uthread_glob_mutex */
+
+	p_uthread_tls_cb_managed_exit ();
 
 	p_mutex_lock (pp_uthread_glob_mutex);
-
-	need_pass     = TRUE;
-	clean_counter = 0;
-
-	while (need_pass && clean_counter < PUTHREAD_AMIGA_MAX_CLEANS) {
-		need_pass = FALSE;
-
-		for (i = 0; i < PUTHREAD_AMIGA_MAX_TLS_KEYS; ++i) {
-			if (pp_uthread_tls_keys[i].in_use == TRUE) {
-				dest_func = pp_uthread_tls_keys[i].free_func;
-				dest_data = thread_info->tls_values[i];
-
-				if (dest_func != NULL && dest_data != NULL) {
-					/* Destructor may do some trick with TLS as well */
-					thread_info->tls_values[i] = NULL;
-
-					p_mutex_unlock (pp_uthread_glob_mutex);
-					dest_func (dest_data);
-					p_mutex_lock (pp_uthread_glob_mutex);
-
-					need_pass = TRUE;
-				}
-			}
-		}
-
-		++clean_counter;
-	}
-
-	pp_uthread_list = p_list_remove (pp_uthread_list, thread_info);
+	pp_uthread_unlink_thread_info (thread_info);
+	p_mutex_unlock (pp_uthread_glob_mutex);
 
 	p_free (thread_info);
 
+	p_mutex_lock (pp_uthread_glob_mutex);
+	thread->finished = TRUE;
 	p_mutex_unlock (pp_uthread_glob_mutex);
 
-	/* Signal to possible waiter */
+	/* Signal possible waiter while thread is still alive */
 
 	p_cond_variable_broadcast (thread->join_cond);
+	p_uthread_worker_finish (thread);
+
+	return 0;
 }
 
-void
+pboolean
 p_uthread_init_internal (void)
 {
 	if (P_LIKELY (pp_uthread_glob_mutex == NULL)) {
 		pp_uthread_glob_mutex = p_mutex_new ();
-		pp_uthread_list	      = NULL;
-		pp_uthread_last_id    = 0;
 
-		memset (pp_uthread_tls_keys, 0, sizeof (PUThreadTLSKey) * PUTHREAD_AMIGA_MAX_TLS_KEYS);
+		if (P_UNLIKELY (pp_uthread_glob_mutex == NULL)) {
+			P_ERROR ("PUThread::p_uthread_init_internal: failed to allocate mutex");
+			return FALSE;
+		}
+
+		pp_uthread_list	   = NULL;
+		pp_uthread_last_id = 0;
 	}
+
+	return TRUE;
 }
 
 void
 p_uthread_shutdown_internal (void)
 {
-	PList	     *cur_list;
-	PUThreadInfo *thread_info;
-	PDestroyFunc  dest_func;
-	ppointer      dest_data;
-	pboolean      need_pass;
-	pint	      i;
-	pint	      clean_counter;
+	PMutex	     *mutex;
+	PUThreadInfo *list;
+	PUThreadInfo *next;
 
-	/* Perform destructors */
+	if (P_UNLIKELY (pp_uthread_glob_mutex == NULL))
+		return;
 
 	p_mutex_lock (pp_uthread_glob_mutex);
 
-	need_pass     = TRUE;
-	clean_counter = 0;
-
-	while (need_pass && clean_counter < PUTHREAD_AMIGA_MAX_CLEANS) {
-		need_pass = FALSE;
-
-		for (i = 0; i < PUTHREAD_AMIGA_MAX_TLS_KEYS; ++i) {
-			if (pp_uthread_tls_keys[i].in_use == FALSE)
-				continue;
-
-			dest_func = pp_uthread_tls_keys[i].free_func;
-
-			if (dest_func == NULL)
-				continue;
-
-			for (cur_list = pp_uthread_list; cur_list != NULL; cur_list = cur_list->next) {
-				thread_info = (PUThreadInfo *) cur_list->data;
-				dest_data   = thread_info->tls_values[i];
-
-				if (dest_data != NULL) {
-					/* Destructor may do some trick with TLS as well */
-
-					thread_info->tls_values[i] = NULL;
-
-					p_mutex_unlock (pp_uthread_glob_mutex);
-					dest_func (dest_data);
-					p_mutex_lock (pp_uthread_glob_mutex);
-
-					need_pass = TRUE;
-				}
-			}
-		}
-	}
-
-	/* Clean the list */
-
-	p_list_foreach (pp_uthread_list, (PFunc) p_free, NULL);
-	p_list_free (pp_uthread_list);
-
+	list		= pp_uthread_list;
 	pp_uthread_list = NULL;
 
 	p_mutex_unlock (pp_uthread_glob_mutex);
 
-	if (P_LIKELY (pp_uthread_glob_mutex != NULL)) {
-		p_mutex_free (pp_uthread_glob_mutex);
-		pp_uthread_glob_mutex = NULL;
+	mutex		      = pp_uthread_glob_mutex;
+	pp_uthread_glob_mutex = NULL;
+	p_mutex_free (mutex);
+
+	while (list != NULL) {
+		next = list->next;
+		p_free (list);
+		list = next;
 	}
+}
+
+ppointer
+p_uthread_tls_root_get (void)
+{
+	PUThreadInfo *thread_info;
+	ppointer      value = NULL;
+
+	if (P_UNLIKELY (pp_uthread_glob_mutex == NULL))
+		return p_uthread_tls_root_error ();
+
+	p_mutex_lock (pp_uthread_glob_mutex);
+
+	thread_info = pp_uthread_find_thread_info (IExec->FindTask (NULL));
+
+	if (P_LIKELY (thread_info != NULL))
+		value = thread_info->tls_state;
+
+	p_mutex_unlock (pp_uthread_glob_mutex);
+
+	return value;
+}
+
+pboolean
+p_uthread_tls_root_set (ppointer value)
+{
+	PUThreadInfo *thread_info;
+	PUThreadInfo *unused  = NULL;
+	PUThreadInfo *to_free = NULL;
+	pboolean      ret     = FALSE;
+
+	if (P_UNLIKELY (pp_uthread_glob_mutex == NULL))
+		return FALSE;
+
+	if (value != NULL) {
+		p_mutex_lock (pp_uthread_glob_mutex);
+
+		thread_info = pp_uthread_find_or_create_thread_info (IExec->FindTask (NULL), &unused);
+
+		if (P_LIKELY (thread_info != NULL)) {
+			thread_info->tls_state = value;
+			ret		       = TRUE;
+		}
+
+		p_mutex_unlock (pp_uthread_glob_mutex);
+
+		p_free (unused);
+
+		return ret;
+	}
+
+	p_mutex_lock (pp_uthread_glob_mutex);
+
+	thread_info = pp_uthread_find_thread_info (IExec->FindTask (NULL));
+
+	if (thread_info != NULL) {
+		thread_info->tls_state = NULL;
+
+		if (thread_info->is_managed == FALSE && thread_info->has_id == FALSE) {
+			pp_uthread_unlink_thread_info (thread_info);
+			to_free = thread_info;
+		}
+	}
+
+	p_mutex_unlock (pp_uthread_glob_mutex);
+
+	p_free (to_free);
+
+	return TRUE;
+}
+
+pboolean
+p_uthread_tls_root_has_dtor (void)
+{
+	return FALSE;
 }
 
 void
@@ -397,9 +388,7 @@ p_uthread_win32_thread_detach (void)
 void
 p_uthread_free_internal (PUThread *thread)
 {
-	if (thread->join_cond != NULL)
-		p_cond_variable_free (thread->join_cond);
-
+	p_cond_variable_free (thread->join_cond);
 	p_free (thread);
 }
 
@@ -465,10 +454,14 @@ p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriorit
 		return NULL;
 	}
 
-	thread_info->task = task;
-	thread_info->id	  = task_id;
+	thread_info->task	= task;
+	thread_info->id		= task_id;
+	thread_info->tls_state	= NULL;
+	thread_info->is_managed = TRUE;
+	thread_info->has_id	= FALSE;
+	thread_info->next	= pp_uthread_list;
 
-	pp_uthread_list = p_list_append (pp_uthread_list, thread_info);
+	pp_uthread_list = thread_info;
 
 	ret->task = task;
 
@@ -499,18 +492,19 @@ p_uthread_exit_internal (void)
 void
 p_uthread_wait_internal (PUThread *thread)
 {
-	const PUThreadInfo *thread_info;
+	if (P_UNLIKELY (pp_uthread_glob_mutex == NULL))
+		return;
 
 	p_mutex_lock (pp_uthread_glob_mutex);
 
-	thread_info = pp_uthread_find_thread_info (thread->task);
-
-	if (thread_info == NULL) {
-		p_mutex_unlock (pp_uthread_glob_mutex);
-		return;
+	while (thread->finished == FALSE) {
+		if (P_UNLIKELY (p_cond_variable_wait (thread->join_cond, pp_uthread_glob_mutex) == FALSE)) {
+			p_mutex_unlock (pp_uthread_glob_mutex);
+			p_uthread_yield ();
+			p_mutex_lock (pp_uthread_glob_mutex);
+		}
 	}
 
-	p_cond_variable_wait (thread->join_cond, pp_uthread_glob_mutex);
 	p_mutex_unlock (pp_uthread_glob_mutex);
 }
 
@@ -550,123 +544,29 @@ P_LIB_API P_HANDLE
 p_uthread_current_id (void)
 {
 	PUThreadInfo *thread_info;
+	PUThreadInfo *unused = NULL;
+	pint	      id     = 0;
+	pboolean      found  = FALSE;
+
+	if (P_UNLIKELY (pp_uthread_glob_mutex == NULL))
+		return (P_HANDLE) NULL;
 
 	p_mutex_lock (pp_uthread_glob_mutex);
 
-	thread_info = pp_uthread_find_or_create_thread_info (IExec->FindTask (NULL));
+	thread_info = pp_uthread_find_or_create_thread_info (IExec->FindTask (NULL), &unused);
+
+	if (P_LIKELY (thread_info != NULL)) {
+		thread_info->has_id = TRUE;
+		id		    = thread_info->id;
+		found		    = TRUE;
+	}
 
 	p_mutex_unlock (pp_uthread_glob_mutex);
 
-	if (P_UNLIKELY (thread_info == NULL))
+	p_free (unused);
+
+	if (P_UNLIKELY (found == FALSE))
 		P_WARNING ("PUThread::p_uthread_current_id: failed to integrate foreign thread");
 
-	return (thread_info == NULL) ? NULL : (P_HANDLE) ((psize) thread_info->id);
-}
-
-P_LIB_API PUThreadKey *
-p_uthread_local_new (PDestroyFunc free_func)
-{
-	PUThreadKey *ret;
-
-	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThreadKey))) == NULL)) {
-		P_ERROR ("PUThread::p_uthread_local_new: failed to allocate memory");
-		return NULL;
-	}
-
-	ret->key       = -1;
-	ret->free_func = free_func;
-
-	return ret;
-}
-
-P_LIB_API void
-p_uthread_local_free (PUThreadKey *key)
-{
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	p_free (key);
-}
-
-P_LIB_API ppointer
-p_uthread_get_local (PUThreadKey *key)
-{
-	PUThreadInfo  *thread_info;
-	puthread_key_t tls_key;
-	ppointer       value = NULL;
-
-	if (P_UNLIKELY (key == NULL))
-		return NULL;
-
-	if (P_UNLIKELY ((tls_key = pp_uthread_get_tls_key (key)) == -1))
-		return NULL;
-
-	p_mutex_lock (pp_uthread_glob_mutex);
-
-	thread_info = pp_uthread_find_thread_info (IExec->FindTask (NULL));
-
-	if (P_LIKELY (thread_info != NULL))
-		value = thread_info->tls_values[tls_key];
-
-	p_mutex_unlock (pp_uthread_glob_mutex);
-
-	return value;
-}
-
-P_LIB_API void
-p_uthread_set_local (PUThreadKey *key, ppointer value)
-{
-	PUThreadInfo  *thread_info;
-	puthread_key_t tls_key;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_LIKELY (tls_key != -1)) {
-		p_mutex_lock (pp_uthread_glob_mutex);
-
-		thread_info = pp_uthread_find_or_create_thread_info (IExec->FindTask (NULL));
-
-		if (P_LIKELY (thread_info != NULL)) {
-			if (P_LIKELY (pp_uthread_tls_keys[tls_key].in_use == TRUE))
-				thread_info->tls_values[tls_key] = value;
-		}
-
-		p_mutex_unlock (pp_uthread_glob_mutex);
-	}
-}
-
-P_LIB_API void
-p_uthread_replace_local (PUThreadKey *key, ppointer value)
-{
-	PUThreadInfo  *thread_info;
-	puthread_key_t tls_key;
-	ppointer       old_value;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_UNLIKELY (tls_key == -1))
-		return;
-
-	p_mutex_lock (pp_uthread_glob_mutex);
-
-	if (P_LIKELY (pp_uthread_tls_keys[tls_key].in_use == TRUE)) {
-		thread_info = pp_uthread_find_or_create_thread_info (IExec->FindTask (NULL));
-
-		if (P_LIKELY (thread_info != NULL)) {
-			old_value = thread_info->tls_values[tls_key];
-
-			if (old_value != NULL && key->free_func != NULL)
-				key->free_func (old_value);
-
-			thread_info->tls_values[tls_key] = value;
-		}
-	}
-
-	p_mutex_unlock (pp_uthread_glob_mutex);
+	return (found == FALSE) ? (P_HANDLE) NULL : (P_HANDLE) ((psize) id);
 }
