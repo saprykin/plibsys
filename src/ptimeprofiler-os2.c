@@ -30,36 +30,39 @@
 #define INCL_DOSERRORS
 #include <os2.h>
 
-static puint64 pp_time_profiler_freq = 1;
+static puint64 pp_time_profiler_freq = 0;
 
-puint64
-p_time_profiler_get_ticks_internal ()
+pboolean
+p_time_profiler_get_ticks_internal (puint64 *ticks)
 {
-	union {
-		puint64 ticks;
-		QWORD	tcounter;
-	} tick_time;
+	QWORD tcounter;
 
-	if (P_UNLIKELY (DosTmrQueryTime (&tick_time.tcounter) != NO_ERROR)) {
+	if (P_UNLIKELY (pp_time_profiler_freq == 0))
+		return FALSE;
+
+	if (P_UNLIKELY (DosTmrQueryTime (&tcounter) != NO_ERROR)) {
 		P_ERROR ("PTimeProfiler::p_time_profiler_get_ticks_internal: DosTmrQueryTime() failed");
-		return 0;
+		return FALSE;
 	}
 
-	return tick_time.ticks;
+	*ticks = (((puint64) tcounter.ulHi) << 32) | (puint64) tcounter.ulLo;
+
+	return TRUE;
 }
 
-puint64
-p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
+pboolean
+p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
 	puint64 ticks;
 	puint64 quot;
 	puint64 rem;
 
-	ticks = p_time_profiler_get_ticks_internal ();
+	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&ticks) == FALSE))
+		return FALSE;
 
-	if (ticks < profiler->counter) {
+	if (P_UNLIKELY (ticks < profiler->counter)) {
 		P_WARNING ("PTimeProfiler::p_time_profiler_elapsed_usecs_internal: negative jitter");
-		return 1;
+		return FALSE;
 	}
 
 	ticks -= profiler->counter;
@@ -67,7 +70,9 @@ p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
 	quot = ticks / pp_time_profiler_freq;
 	rem  = ticks % pp_time_profiler_freq;
 
-	return quot * 1000000 + (rem * 1000000) / pp_time_profiler_freq;
+	*usecs = quot * 1000000 + (rem * 1000000) / pp_time_profiler_freq;
+
+	return TRUE;
 }
 
 void
@@ -75,7 +80,7 @@ p_time_profiler_init (void)
 {
 	ULONG freq;
 
-	if (P_UNLIKELY (DosTmrQueryFreq (&freq) != NO_ERROR)) {
+	if (P_UNLIKELY (DosTmrQueryFreq (&freq) != NO_ERROR || freq == 0)) {
 		P_ERROR ("PTimeProfiler::p_time_profiler_init: DosTmrQueryFreq() failed");
 		return;
 	}
@@ -86,5 +91,5 @@ p_time_profiler_init (void)
 void
 p_time_profiler_shutdown (void)
 {
-	pp_time_profiler_freq = 1;
+	pp_time_profiler_freq = 0;
 }

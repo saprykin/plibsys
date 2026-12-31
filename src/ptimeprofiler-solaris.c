@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -26,20 +26,50 @@
 #include "ptimeprofiler.h"
 #include "ptimeprofiler-private.h"
 
-#include <unistd.h>
-#include <time.h>
 #include <sys/time.h>
 
-puint64
-p_time_profiler_get_ticks_internal ()
+pboolean
+p_time_profiler_get_ticks_internal (puint64 *ticks)
 {
-	return (puint64) gethrtime ();
+	hrtime_t val;
+
+	val = gethrtime ();
+
+#ifdef P_OS_HPUX
+	if (P_UNLIKELY (val == (hrtime_t) -1)) {
+		P_ERROR ("PTimeProfiler::p_time_profiler_get_ticks_internal: gethrtime() failed");
+		return FALSE;
+	}
+#endif
+
+	*ticks = (puint64) val;
+
+	return TRUE;
 }
 
-puint64
-p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
+pboolean
+p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
-	return (((puint64) gethrtime ()) - profiler->counter) / 1000;
+	puint64 now;
+	puint64 diff;
+
+	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&now) == FALSE))
+		return FALSE;
+
+	/*
+	 * Modular half-range delta preserves ordering across 0 on signed
+	 * hrtime_t and 2^63 wraparound, supporting forward intervals up to
+	 * P_MAXINT64 nsecs while rejecting backward clock steps / negative
+	 * jitter.
+	 */
+	diff = now - profiler->counter;
+
+	if (P_UNLIKELY (diff > (puint64) P_MAXINT64))
+		return FALSE;
+
+	*usecs = diff / 1000;
+
+	return TRUE;
 }
 
 void

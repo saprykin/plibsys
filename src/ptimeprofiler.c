@@ -27,9 +27,6 @@
 #include "ptimeprofiler.h"
 #include "ptimeprofiler-private.h"
 
-extern puint64 p_time_profiler_get_ticks_internal (void);
-extern puint64 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler);
-
 P_LIB_API PTimeProfiler *
 p_time_profiler_new (void)
 {
@@ -40,7 +37,7 @@ p_time_profiler_new (void)
 		return NULL;
 	}
 
-	ret->counter = p_time_profiler_get_ticks_internal ();
+	ret->valid = p_time_profiler_get_ticks_internal (&ret->counter);
 
 	return ret;
 }
@@ -48,19 +45,38 @@ p_time_profiler_new (void)
 P_LIB_API void
 p_time_profiler_reset (PTimeProfiler *profiler)
 {
+	puint64 counter;
+
 	if (P_UNLIKELY (profiler == NULL))
 		return;
 
-	profiler->counter = p_time_profiler_get_ticks_internal ();
+	if (P_LIKELY (p_time_profiler_get_ticks_internal (&counter) == TRUE)) {
+		profiler->counter = counter;
+		profiler->valid	  = TRUE;
+	} else {
+		profiler->counter = 0;
+		profiler->valid	  = FALSE;
+	}
+}
+
+pboolean
+p_time_profiler_try_elapsed_usecs (const PTimeProfiler *profiler, puint64 *usecs)
+{
+	if (P_UNLIKELY (profiler == NULL || usecs == NULL || profiler->valid == FALSE))
+		return FALSE;
+
+	return p_time_profiler_elapsed_usecs_internal (profiler, usecs);
 }
 
 P_LIB_API puint64
 p_time_profiler_elapsed_usecs (const PTimeProfiler *profiler)
 {
-	if (P_UNLIKELY (profiler == NULL))
+	puint64 usecs;
+
+	if (P_UNLIKELY (p_time_profiler_try_elapsed_usecs (profiler, &usecs) == FALSE))
 		return 0;
 
-	return p_time_profiler_elapsed_usecs_internal (profiler);
+	return usecs;
 }
 
 P_LIB_API void

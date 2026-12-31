@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2013-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2013-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -28,23 +28,45 @@
 
 #include <time.h>
 
-puint64
-p_time_profiler_get_ticks_internal ()
+pboolean
+p_time_profiler_get_ticks_internal (puint64 *ticks)
 {
-	pint64 val;
+	time_t val;
 
-	if (P_UNLIKELY ((val = (pint64) time (NULL)) == -1)) {
+	val = time (NULL);
+
+	if (P_UNLIKELY (val == (time_t) -1)) {
 		P_ERROR ("PTimeProfiler::p_time_profiler_get_ticks_internal: time() failed");
-		return 0;
+		return FALSE;
 	}
 
-	return (puint64) (val * 1000000);
+	*ticks = (puint64) val * 1000000;
+
+	return TRUE;
 }
 
-puint64
-p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
+pboolean
+p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
-	return p_time_profiler_get_ticks_internal () - profiler->counter;
+	puint64 ticks;
+	puint64 diff;
+
+	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&ticks) == FALSE))
+		return FALSE;
+
+	/*
+	 * Modular half-range delta preserves ordering across 0 on signed time_t
+	 * and 2^63 wraparound, supporting forward intervals up to P_MAXINT64
+	 * usecs while rejecting backward clock steps.
+	 */
+	diff = ticks - profiler->counter;
+
+	if (P_UNLIKELY (diff > (puint64) P_MAXINT64))
+		return FALSE;
+
+	*usecs = diff;
+
+	return TRUE;
 }
 
 void

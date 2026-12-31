@@ -31,24 +31,46 @@
 static puint64 pp_time_profiler_freq_num   = 0;
 static puint64 pp_time_profiler_freq_denom = 0;
 
-puint64
-p_time_profiler_get_ticks_internal (void)
+pboolean
+p_time_profiler_get_ticks_internal (puint64 *ticks)
 {
-	puint64 val = mach_absolute_time ();
+	if (P_UNLIKELY (pp_time_profiler_freq_denom == 0 || pp_time_profiler_freq_num == 0))
+		return FALSE;
 
-	/* To prevent overflow */
-	val /= 1000;
+	*ticks = mach_absolute_time ();
 
-	val *= pp_time_profiler_freq_num;
-	val /= pp_time_profiler_freq_denom;
-
-	return val;
+	return TRUE;
 }
 
-puint64
-p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
+pboolean
+p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
-	return p_time_profiler_get_ticks_internal () - profiler->counter;
+	puint64 now;
+	puint64 ticks;
+	puint64 quot;
+	puint64 rem;
+
+	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&now) == FALSE))
+		return FALSE;
+
+	if (P_UNLIKELY (now < profiler->counter))
+		return FALSE;
+
+	/*
+	 * Scale raw ticks to microseconds via quotient/remainder split so
+	 * sub-millisecond precision is preserved and intermediates stay in
+	 * 64 bits (numer and denom are widened from 32-bit values).
+	 */
+	ticks = now - profiler->counter;
+	quot  = ticks / pp_time_profiler_freq_denom;
+	rem   = ticks % pp_time_profiler_freq_denom;
+
+	*usecs = (quot / 1000) * pp_time_profiler_freq_num +
+		 ((quot % 1000) * pp_time_profiler_freq_num +
+		  (rem * pp_time_profiler_freq_num) / pp_time_profiler_freq_denom) /
+			 1000;
+
+	return TRUE;
 }
 
 void
@@ -56,7 +78,7 @@ p_time_profiler_init (void)
 {
 	mach_timebase_info_data_t tb;
 
-	if (P_UNLIKELY (mach_timebase_info (&tb) != KERN_SUCCESS || tb.denom == 0)) {
+	if (P_UNLIKELY (mach_timebase_info (&tb) != KERN_SUCCESS || tb.numer == 0 || tb.denom == 0)) {
 		P_ERROR ("PTimeProfiler::p_time_profiler_init: mach_timebase_info() failed");
 		return;
 	}
