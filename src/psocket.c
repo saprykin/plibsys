@@ -1345,10 +1345,7 @@ p_socket_io_condition_wait (const PSocket *socket, PSocketIOCondition condition,
 	if (evret == WSA_WAIT_EVENT_0)
 		return TRUE;
 	else if (evret == WSA_WAIT_TIMEOUT) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_TIMED_OUT,
-				     (pint) p_error_get_last_net (),
-				     "Timed out while waiting socket condition");
+		p_error_set_error_p (error, (pint) P_ERROR_IO_TIMED_OUT, 0, "Timed out while waiting socket condition");
 		return FALSE;
 	} else {
 		p_error_set_error_p (error,
@@ -1438,7 +1435,7 @@ p_socket_io_condition_wait (const PSocket *socket, PSocketIOCondition condition,
 		else if (evret == 0) {
 			p_error_set_error_p (error,
 					     (pint) P_ERROR_IO_TIMED_OUT,
-					     (pint) p_error_get_last_net (),
+					     0,
 					     "Timed out while waiting socket condition");
 			return FALSE;
 		} else {
@@ -1492,7 +1489,7 @@ p_socket_io_condition_wait (const PSocket *socket, PSocketIOCondition condition,
 		else if (evret == 0) {
 			p_error_set_error_p (error,
 					     (pint) P_ERROR_IO_TIMED_OUT,
-					     (pint) p_error_get_last_net (),
+					     0,
 					     "Timed out while waiting socket condition");
 			return FALSE;
 		} else {
