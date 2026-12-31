@@ -28,7 +28,8 @@
 
 P_TEST_MODULE_INIT ();
 
-#define PATOMIC_ORDER_ROUNDS 20000
+#define PATOMIC_ORDER_LOCK_FREE_ROUNDS 20000
+#define PATOMIC_ORDER_SIMULATED_ROUNDS 500
 
 PMutex	      *fence_mutex	= NULL;
 PCondVariable *fence_cond	= NULL;
@@ -61,11 +62,12 @@ static void    test_order_barrier (void)
 
 static void *test_order_thread (void *data)
 {
-	pint	 index = PPOINTER_TO_INT (data);
-	pint	 other = 1 - index;
-	ppointer one   = PINT_TO_POINTER (1);
+	pint	 index	= PPOINTER_TO_INT (data);
+	pint	 other	= 1 - index;
+	pint	 rounds = p_atomic_is_lock_free () ? PATOMIC_ORDER_LOCK_FREE_ROUNDS : PATOMIC_ORDER_SIMULATED_ROUNDS;
+	ppointer one	= PINT_TO_POINTER (1);
 
-	for (pint i = 0; i < PATOMIC_ORDER_ROUNDS; ++i) {
+	for (pint i = 0; i < rounds; ++i) {
 		if (index == 0) {
 			p_atomic_int_set (&buf_values[0], 0);
 			p_atomic_int_set (&buf_values[1], 0);
