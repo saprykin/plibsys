@@ -54,23 +54,19 @@ pboolean
 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
 	puint64 ticks;
-	puint64 quot;
-	puint64 rem;
 
 	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&ticks) == FALSE))
 		return FALSE;
 
-	if (P_UNLIKELY (ticks < profiler->counter)) {
+	if (P_UNLIKELY (p_time_profiler_elapsed_scaled_usecs (profiler->counter,
+							      ticks,
+							      1000000,
+							      pp_time_profiler_freq,
+							      1,
+							      usecs) == FALSE)) {
 		P_WARNING ("PTimeProfiler::p_time_profiler_elapsed_usecs_internal: negative jitter");
 		return FALSE;
 	}
-
-	ticks -= profiler->counter;
-
-	quot = ticks / pp_time_profiler_freq;
-	rem  = ticks % pp_time_profiler_freq;
-
-	*usecs = quot * 1000000 + (rem * 1000000) / pp_time_profiler_freq;
 
 	return TRUE;
 }

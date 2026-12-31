@@ -78,28 +78,11 @@ pboolean
 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
 	puint64 now;
-	puint64 ticks;
-	puint64 quot;
-	puint64 rem;
 
 	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&now) == FALSE))
 		return FALSE;
 
-	if (P_UNLIKELY (now < profiler->counter))
-		return FALSE;
-
-	/*
-	 * Split ticks into whole seconds and remainder so intermediate
-	 * multiplication by 1000000 cannot overflow 64 bits (ReadEClock()
-	 * returns a 32-bit frequency, so rem * 1000000 always fits).
-	 */
-	ticks = now - profiler->counter;
-	quot  = ticks / pp_time_profiler_freq;
-	rem   = ticks % pp_time_profiler_freq;
-
-	*usecs = quot * 1000000 + (rem * 1000000) / pp_time_profiler_freq;
-
-	return TRUE;
+	return p_time_profiler_elapsed_scaled_usecs (profiler->counter, now, 1000000, pp_time_profiler_freq, 1, usecs);
 }
 
 void

@@ -87,20 +87,11 @@ static pboolean
 pp_time_profiler_elapsed_hr (puint64 last_counter, puint64 *usecs)
 {
 	puint64 ticks;
-	puint64 quot;
-	puint64 rem;
 
-	if (P_UNLIKELY (pp_time_profiler_freq == 0 || pp_time_profiler_get_hr_ticks (&ticks) == FALSE ||
-			ticks < last_counter))
+	if (P_UNLIKELY (pp_time_profiler_freq == 0 || pp_time_profiler_get_hr_ticks (&ticks) == FALSE))
 		return FALSE;
 
-	ticks -= last_counter;
-	quot = ticks / pp_time_profiler_freq;
-	rem  = ticks % pp_time_profiler_freq;
-
-	*usecs = quot * 1000000 + (rem * 1000000) / pp_time_profiler_freq;
-
-	return TRUE;
+	return p_time_profiler_elapsed_scaled_usecs (last_counter, ticks, 1000000, pp_time_profiler_freq, 1, usecs);
 }
 
 static pboolean
@@ -108,12 +99,10 @@ pp_time_profiler_elapsed_tick64 (puint64 last_counter, puint64 *usecs)
 {
 	puint64 ticks;
 
-	if (P_UNLIKELY (pp_time_profiler_get_tick64 (&ticks) == FALSE || ticks < last_counter))
+	if (P_UNLIKELY (pp_time_profiler_get_tick64 (&ticks) == FALSE))
 		return FALSE;
 
-	*usecs = (ticks - last_counter) * 1000;
-
-	return TRUE;
+	return p_time_profiler_elapsed_scaled_usecs (last_counter, ticks, 1000, 1, 1, usecs);
 }
 
 static pboolean

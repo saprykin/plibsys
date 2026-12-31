@@ -38,7 +38,7 @@ P_BEGIN_DECLS
 
 /** Time profiler opaque data structure. */
 struct PTimeProfiler_ {
-	puint64	 counter; /**< Ticks counter. */
+	puint64	 counter; /**< Ticks counter.                         */
 	pboolean valid;	  /**< Whether counter holds a valid reading. */
 };
 
@@ -56,13 +56,36 @@ extern void	p_time_profiler_init (void);
 extern void	p_time_profiler_shutdown (void);
 
 /*
- * Core helper (implemented by src/ptimeprofiler.c): validates profiler, usecs,
- * and profiler->valid, then delegates to the backend. Returns TRUE and writes
- * *usecs for valid non-negative intervals (including 0); returns FALSE
- * (leaving *usecs unspecified) on invalid arguments/baseline, backend failure,
- * or a clock reading strictly before the baseline.
+ * Core helpers (implemented by src/ptimeprofiler.c):
+ * - p_time_profiler_try_elapsed_usecs() validates profiler, usecs, and
+ *   profiler->valid, then delegates to the backend. Returns TRUE and writes
+ *   *usecs for valid non-negative intervals (including 0); returns FALSE
+ *   (leaving *usecs unspecified) on invalid arguments/baseline, backend
+ *   failure, or a clock reading strictly before the baseline.
+ * - p_time_profiler_elapsed_modular_usecs() converts a signed-epoch / modular
+ *   64-bit counter reading to elapsed microseconds (preconditions: divisor > 0,
+ *   non-NULL usecs). Forward intervals up to P_MAXINT64 raw units are accepted;
+ *   backward steps return FALSE.
+ * - p_time_profiler_elapsed_scaled_usecs() converts a monotonic 64-bit counter
+ *   reading to elapsed microseconds via numer / (denom * scale). Backward steps
+ *   (now < last_counter) return FALSE. Preconditions: denom > 0, scale > 0,
+ *   non-NULL usecs, and for now >= last_counter with ticks = now -
+ *   last_counter, quot = ticks / denom, and rem = ticks % denom, the caller
+ *   must ensure each of these fits in puint64:
+ *   - rem * numer
+ *   - (quot % scale) * numer + (rem * numer) / denom
+ *   - the final elapsed microsecond count (including whole and fractional
+ *     terms)
  */
 extern pboolean p_time_profiler_try_elapsed_usecs (const PTimeProfiler *profiler, puint64 *usecs);
+extern pboolean
+p_time_profiler_elapsed_modular_usecs (puint64 last_counter, puint64 now, puint64 divisor, puint64 *usecs);
+extern pboolean p_time_profiler_elapsed_scaled_usecs (puint64  last_counter,
+						      puint64  now,
+						      puint64  numer,
+						      puint64  denom,
+						      puint64  scale,
+						      puint64 *usecs);
 
 P_END_DECLS
 

@@ -46,31 +46,16 @@ pboolean
 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
 	puint64 now;
-	puint64 ticks;
-	puint64 quot;
-	puint64 rem;
 
 	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&now) == FALSE))
 		return FALSE;
 
-	if (P_UNLIKELY (now < profiler->counter))
-		return FALSE;
-
-	/*
-	 * Scale raw ticks to microseconds via quotient/remainder split so
-	 * sub-millisecond precision is preserved and intermediates stay in
-	 * 64 bits (numer and denom are widened from 32-bit values).
-	 */
-	ticks = now - profiler->counter;
-	quot  = ticks / pp_time_profiler_freq_denom;
-	rem   = ticks % pp_time_profiler_freq_denom;
-
-	*usecs = (quot / 1000) * pp_time_profiler_freq_num +
-		 ((quot % 1000) * pp_time_profiler_freq_num +
-		  (rem * pp_time_profiler_freq_num) / pp_time_profiler_freq_denom) /
-			 1000;
-
-	return TRUE;
+	return p_time_profiler_elapsed_scaled_usecs (profiler->counter,
+						     now,
+						     pp_time_profiler_freq_num,
+						     pp_time_profiler_freq_denom,
+						     1000,
+						     usecs);
 }
 
 void

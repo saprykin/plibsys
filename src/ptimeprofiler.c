@@ -60,6 +60,58 @@ p_time_profiler_reset (PTimeProfiler *profiler)
 }
 
 pboolean
+p_time_profiler_elapsed_modular_usecs (puint64 last_counter, puint64 now, puint64 divisor, puint64 *usecs)
+{
+	puint64 diff;
+
+	/*
+	 * Modular half-range delta preserves ordering across 0 on signed
+	 * counters and 2^63 wraparound, supporting forward intervals up to
+	 * P_MAXINT64 raw units while rejecting backward clock steps. Divide
+	 * after subtraction so sub-microsecond steps are neither rounded up
+	 * nor masked.
+	 */
+	diff = now - last_counter;
+
+	if (P_UNLIKELY (diff > (puint64) P_MAXINT64))
+		return FALSE;
+
+	*usecs = diff / divisor;
+
+	return TRUE;
+}
+
+pboolean
+p_time_profiler_elapsed_scaled_usecs (puint64  last_counter,
+				      puint64  now,
+				      puint64  numer,
+				      puint64  denom,
+				      puint64  scale,
+				      puint64 *usecs)
+{
+	puint64 ticks;
+	puint64 quot;
+	puint64 rem;
+
+	if (P_UNLIKELY (now < last_counter))
+		return FALSE;
+
+	/*
+	 * Split ticks by denom, then quot by scale, into whole and fractional
+	 * terms to preserve exact integer floor division without multiplying
+	 * the full tick count by numer. Overflow-freedom relies on the
+	 * preconditions documented in ptimeprofiler-private.h.
+	 */
+	ticks = now - last_counter;
+	quot  = ticks / denom;
+	rem   = ticks % denom;
+
+	*usecs = (quot / scale) * numer + ((quot % scale) * numer + (rem * numer) / denom) / scale;
+
+	return TRUE;
+}
+
+pboolean
 p_time_profiler_try_elapsed_usecs (const PTimeProfiler *profiler, puint64 *usecs)
 {
 	if (P_UNLIKELY (profiler == NULL || usecs == NULL || profiler->valid == FALSE))

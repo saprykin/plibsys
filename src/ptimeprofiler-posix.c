@@ -97,25 +97,11 @@ pboolean
 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
 	puint64 ticks;
-	puint64 diff;
 
 	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&ticks) == FALSE))
 		return FALSE;
 
-	/*
-	 * Modular half-range delta preserves ordering across the Unix epoch
-	 * and 2^63 wraparound, supporting forward intervals up to P_MAXINT64
-	 * nsecs while rejecting backward clock steps. Divide after subtraction
-	 * so sub-microsecond steps are neither rounded up nor masked.
-	 */
-	diff = ticks - profiler->counter;
-
-	if (P_UNLIKELY (diff > (puint64) P_MAXINT64))
-		return FALSE;
-
-	*usecs = diff / 1000;
-
-	return TRUE;
+	return p_time_profiler_elapsed_modular_usecs (profiler->counter, ticks, 1000, usecs);
 }
 
 void
