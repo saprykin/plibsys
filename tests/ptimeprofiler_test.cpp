@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2013-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2013-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -27,6 +27,37 @@
 #include "ptestmacros.h"
 
 P_TEST_MODULE_INIT ();
+
+static puint64 wait_for_elapsed_usecs (const PTimeProfiler *profiler)
+{
+	puint64 elapsed;
+	pint	attempts;
+
+	P_TEST_CHECK (p_uthread_sleep (1200) == 0);
+	elapsed = p_time_profiler_elapsed_usecs (profiler);
+
+	for (attempts = 0; elapsed == 0 && attempts < 10; ++attempts) {
+		P_TEST_CHECK (p_uthread_sleep (200) == 0);
+		elapsed = p_time_profiler_elapsed_usecs (profiler);
+	}
+
+	return elapsed;
+}
+
+static puint64 wait_for_elapsed_increase (const PTimeProfiler *profiler, puint64 prev_usecs)
+{
+	puint64 elapsed;
+	pint	attempts;
+
+	elapsed = p_time_profiler_elapsed_usecs (profiler);
+
+	for (attempts = 0; elapsed == prev_usecs && attempts < 15; ++attempts) {
+		P_TEST_CHECK (p_uthread_sleep (200) == 0);
+		elapsed = p_time_profiler_elapsed_usecs (profiler);
+	}
+
+	return elapsed;
+}
 
 extern "C" ppointer pmem_alloc (psize nbytes)
 {
@@ -80,37 +111,84 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (ptimeprofiler_general_test)
 {
-	PTimeProfiler *profiler = NULL;
-	puint64	       prev_val;
-	puint64	       val;
+	const puint64  min_expected_usecs = (puint64) 500000;
+	const puint64  max_expected_usecs = (puint64) 300 * 1000000;
+	PTimeProfiler *profiler		  = NULL;
+	PTimeProfiler *older		  = NULL;
+	PTimeProfiler *younger		  = NULL;
+	puint64	       first_elapsed;
+	puint64	       before_reset;
+	puint64	       after_reset;
+	puint64	       after_reset_advance;
+	puint64	       older_elapsed;
+	puint64	       younger_elapsed;
 
 	p_libsys_init ();
 
 	profiler = p_time_profiler_new ();
 	P_TEST_REQUIRE (profiler != NULL);
 
-	p_uthread_sleep (50);
-	prev_val = p_time_profiler_elapsed_usecs (profiler);
-	P_TEST_CHECK (prev_val > 0);
+	first_elapsed = wait_for_elapsed_usecs (profiler);
+	P_TEST_CHECK (first_elapsed >= min_expected_usecs);
+	P_TEST_CHECK (first_elapsed < max_expected_usecs);
 
-	p_uthread_sleep (100);
-	val = p_time_profiler_elapsed_usecs (profiler);
-	P_TEST_CHECK (val > prev_val);
-	prev_val = val;
-
-	p_uthread_sleep (1000);
-	val = p_time_profiler_elapsed_usecs (profiler);
-	P_TEST_CHECK (val > prev_val);
+	before_reset = wait_for_elapsed_increase (profiler, first_elapsed);
+	P_TEST_CHECK (before_reset > first_elapsed);
+	P_TEST_CHECK (before_reset < max_expected_usecs);
 
 	p_time_profiler_reset (profiler);
+	after_reset = p_time_profiler_elapsed_usecs (profiler);
+	P_TEST_CHECK (after_reset < before_reset);
 
-	p_uthread_sleep (15);
-	prev_val = p_time_profiler_elapsed_usecs (profiler);
-	P_TEST_CHECK (prev_val > 0);
+	after_reset_advance = wait_for_elapsed_increase (profiler, after_reset);
+	P_TEST_CHECK (after_reset_advance > after_reset);
+	P_TEST_CHECK (after_reset_advance < max_expected_usecs);
 
-	p_uthread_sleep (178);
-	val = p_time_profiler_elapsed_usecs (profiler);
-	P_TEST_CHECK (val > prev_val);
+	p_time_profiler_free (profiler);
+
+	older = p_time_profiler_new ();
+	P_TEST_REQUIRE (older != NULL);
+	P_TEST_CHECK (p_uthread_sleep (50) == 0);
+	younger = p_time_profiler_new ();
+	P_TEST_REQUIRE (younger != NULL);
+
+	/* Read the younger profiler first so preemption cannot invert the check. */
+	younger_elapsed = p_time_profiler_elapsed_usecs (younger);
+	older_elapsed	= p_time_profiler_elapsed_usecs (older);
+	P_TEST_CHECK (younger_elapsed < max_expected_usecs);
+	P_TEST_CHECK (older_elapsed < max_expected_usecs);
+	P_TEST_CHECK (older_elapsed >= younger_elapsed);
+
+	p_time_profiler_free (younger);
+	p_time_profiler_free (older);
+
+	p_libsys_shutdown ();
+}
+P_TEST_CASE_END ()
+
+P_TEST_CASE_BEGIN (ptimeprofiler_reinit_test)
+{
+	const puint64  min_expected_usecs = (puint64) 500000;
+	const puint64  max_expected_usecs = (puint64) 300 * 1000000;
+	PTimeProfiler *profiler		  = NULL;
+	puint64	       elapsed;
+
+	p_libsys_init ();
+
+	profiler = p_time_profiler_new ();
+	P_TEST_REQUIRE (profiler != NULL);
+	p_time_profiler_free (profiler);
+
+	p_libsys_shutdown ();
+
+	p_libsys_init ();
+
+	profiler = p_time_profiler_new ();
+	P_TEST_REQUIRE (profiler != NULL);
+
+	elapsed = wait_for_elapsed_usecs (profiler);
+	P_TEST_CHECK (elapsed >= min_expected_usecs);
+	P_TEST_CHECK (elapsed < max_expected_usecs);
 
 	p_time_profiler_free (profiler);
 
@@ -123,5 +201,6 @@ P_TEST_SUITE_BEGIN()
 	P_TEST_SUITE_RUN_CASE (ptimeprofiler_nomem_test);
 	P_TEST_SUITE_RUN_CASE (ptimeprofiler_bad_input_test);
 	P_TEST_SUITE_RUN_CASE (ptimeprofiler_general_test);
+	P_TEST_SUITE_RUN_CASE (ptimeprofiler_reinit_test);
 }
 P_TEST_SUITE_END()

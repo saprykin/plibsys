@@ -26,6 +26,7 @@
 #include "pmain.h"
 #include "pmem.h"
 #include "psysclose-private.h"
+#include "ptimeprofiler-private.h"
 
 extern void p_mem_init (void);
 extern void p_mem_shutdown (void);
@@ -39,8 +40,6 @@ extern void p_cond_variable_init (void);
 extern void p_cond_variable_shutdown (void);
 extern void p_rwlock_init (void);
 extern void p_rwlock_shutdown (void);
-extern void p_time_profiler_init (void);
-extern void p_time_profiler_shutdown (void);
 extern void p_library_loader_init (void);
 extern void p_library_loader_shutdown (void);
 

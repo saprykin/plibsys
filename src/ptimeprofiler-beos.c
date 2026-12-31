@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -28,16 +28,23 @@
 
 #include <kernel/OS.h>
 
-puint64
-p_time_profiler_get_ticks_internal ()
+pboolean
+p_time_profiler_get_ticks_internal (puint64 *ticks)
 {
-	return (puint64) system_time ();
+	*ticks = (puint64) system_time ();
+
+	return TRUE;
 }
 
-puint64
-p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
+pboolean
+p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
-	return ((puint64) system_time ()) - profiler->counter;
+	puint64 now;
+
+	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&now) == FALSE))
+		return FALSE;
+
+	return p_time_profiler_elapsed_modular_usecs (profiler->counter, now, 1, usecs);
 }
 
 void

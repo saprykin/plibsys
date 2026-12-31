@@ -27,9 +27,6 @@
 #include "ptimeprofiler.h"
 #include "ptimeprofiler-private.h"
 
-extern puint64 p_time_profiler_get_ticks_internal (void);
-extern puint64 p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler);
-
 P_LIB_API PTimeProfiler *
 p_time_profiler_new (void)
 {
@@ -40,7 +37,7 @@ p_time_profiler_new (void)
 		return NULL;
 	}
 
-	ret->counter = p_time_profiler_get_ticks_internal ();
+	ret->valid = p_time_profiler_get_ticks_internal (&ret->counter);
 
 	return ret;
 }
@@ -48,19 +45,90 @@ p_time_profiler_new (void)
 P_LIB_API void
 p_time_profiler_reset (PTimeProfiler *profiler)
 {
+	puint64 counter;
+
 	if (P_UNLIKELY (profiler == NULL))
 		return;
 
-	profiler->counter = p_time_profiler_get_ticks_internal ();
+	if (P_LIKELY (p_time_profiler_get_ticks_internal (&counter) == TRUE)) {
+		profiler->counter = counter;
+		profiler->valid	  = TRUE;
+	} else {
+		profiler->counter = 0;
+		profiler->valid	  = FALSE;
+	}
+}
+
+pboolean
+p_time_profiler_elapsed_modular_usecs (puint64 last_counter, puint64 now, puint64 divisor, puint64 *usecs)
+{
+	puint64 diff;
+
+	/*
+	 * Modular half-range delta preserves ordering across 0 on signed
+	 * counters and 2^63 wraparound, supporting forward intervals up to
+	 * P_MAXINT64 raw units while rejecting backward clock steps. Divide
+	 * after subtraction so sub-microsecond steps are neither rounded up
+	 * nor masked.
+	 */
+	diff = now - last_counter;
+
+	if (P_UNLIKELY (diff > (puint64) P_MAXINT64))
+		return FALSE;
+
+	*usecs = diff / divisor;
+
+	return TRUE;
+}
+
+pboolean
+p_time_profiler_elapsed_scaled_usecs (puint64  last_counter,
+				      puint64  now,
+				      puint64  numer,
+				      puint64  denom,
+				      puint64  scale,
+				      puint64 *usecs)
+{
+	puint64 ticks;
+	puint64 quot;
+	puint64 rem;
+
+	if (P_UNLIKELY (now < last_counter))
+		return FALSE;
+
+	/*
+	 * Split ticks by denom, then quot by scale, into whole and fractional
+	 * terms to preserve exact integer floor division without multiplying
+	 * the full tick count by numer. Overflow-freedom relies on the
+	 * preconditions documented in ptimeprofiler-private.h.
+	 */
+	ticks = now - last_counter;
+	quot  = ticks / denom;
+	rem   = ticks % denom;
+
+	*usecs = (quot / scale) * numer + ((quot % scale) * numer + (rem * numer) / denom) / scale;
+
+	return TRUE;
+}
+
+pboolean
+p_time_profiler_try_elapsed_usecs (const PTimeProfiler *profiler, puint64 *usecs)
+{
+	if (P_UNLIKELY (profiler == NULL || usecs == NULL || profiler->valid == FALSE))
+		return FALSE;
+
+	return p_time_profiler_elapsed_usecs_internal (profiler, usecs);
 }
 
 P_LIB_API puint64
 p_time_profiler_elapsed_usecs (const PTimeProfiler *profiler)
 {
-	if (P_UNLIKELY (profiler == NULL))
+	puint64 usecs;
+
+	if (P_UNLIKELY (p_time_profiler_try_elapsed_usecs (profiler, &usecs) == FALSE))
 		return 0;
 
-	return p_time_profiler_elapsed_usecs_internal (profiler);
+	return usecs;
 }
 
 P_LIB_API void

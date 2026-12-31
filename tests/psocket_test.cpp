@@ -800,7 +800,16 @@ P_TEST_CASE_BEGIN (psocket_general_udp_test)
 	P_TEST_CHECK (addr != NULL);
 	P_TEST_CHECK (p_socket_connect (socket, addr, NULL) == TRUE);
 
-	P_TEST_CHECK (p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLIN, NULL) == FALSE);
+	PError *error = NULL;
+
+	p_error_set_last_net (20);
+	P_TEST_CHECK (p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLIN, &error) == FALSE);
+	P_TEST_CHECK (error != NULL);
+	P_TEST_CHECK (p_error_get_code (error) == (pint) P_ERROR_IO_TIMED_OUT);
+	P_TEST_CHECK (p_error_get_native_code (error) == 0);
+	clean_error (&error);
+	p_error_set_last_net (0);
+
 	P_TEST_CHECK (p_socket_io_condition_wait (socket, P_SOCKET_IO_CONDITION_POLLOUT, NULL) == TRUE);
 
 	sock_addr = p_socket_get_remote_address (socket, NULL);

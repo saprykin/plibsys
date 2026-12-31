@@ -30,78 +30,106 @@
 #include <time.h>
 #include <sys/time.h>
 
-#ifndef _POSIX_MONOTONIC_CLOCK
-#  define _POSIX_MONOTONIC_CLOCK (-1)
+#ifdef P_OS_IRIX
+#  define PLIBSYS_TIME_PROFILER_USE_CLOCK_GETTIME 1
+#  define PLIBSYS_TIME_PROFILER_CLOCK_ID	  CLOCK_SGI_CYCLE
+#elif defined (CLOCK_MONOTONIC) && defined (_POSIX_MONOTONIC_CLOCK) && \
+	((_POSIX_MONOTONIC_CLOCK - 0 > 0) ||                           \
+	 ((_POSIX_MONOTONIC_CLOCK - 0 == 0) && defined (_SC_MONOTONIC_CLOCK)))
+#  define PLIBSYS_TIME_PROFILER_USE_CLOCK_GETTIME 1
+#  define PLIBSYS_TIME_PROFILER_CLOCK_ID	  CLOCK_MONOTONIC
 #endif
 
-typedef puint64 (*PPOSIXTicksFunc) (void);
+typedef pboolean (*PPOSIXTicksFunc) (puint64 *ticks);
 
 static PPOSIXTicksFunc pp_time_profiler_ticks_func = NULL;
 
 /* clang-format off */
-#if (_POSIX_MONOTONIC_CLOCK >= 0) || defined (P_OS_IRIX)
-static puint64 pp_time_profiler_get_ticks_clock (void);
+#ifdef PLIBSYS_TIME_PROFILER_USE_CLOCK_GETTIME
+static pboolean pp_time_profiler_get_ticks_clock (puint64 *ticks);
 #endif
 
-static puint64 pp_time_profiler_get_ticks_gtod (void);
+static pboolean pp_time_profiler_get_ticks_gtod (puint64 *ticks);
 /* clang-format on */
 
-#if (_POSIX_MONOTONIC_CLOCK >= 0) || defined (P_OS_IRIX)
-static puint64
-pp_time_profiler_get_ticks_clock (void)
+#ifdef PLIBSYS_TIME_PROFILER_USE_CLOCK_GETTIME
+static pboolean
+pp_time_profiler_get_ticks_clock (puint64 *ticks)
 {
 	struct timespec ts;
 
-#  ifdef P_OS_IRIX
-	if (P_UNLIKELY (clock_gettime (CLOCK_SGI_CYCLE, &ts) != 0)) {
-#  else
-	if (P_UNLIKELY (clock_gettime (CLOCK_MONOTONIC, &ts) != 0)) {
-#  endif
+	if (P_UNLIKELY (clock_gettime (PLIBSYS_TIME_PROFILER_CLOCK_ID, &ts) != 0)) {
 		P_ERROR ("PTimeProfiler::pp_time_profiler_get_ticks_clock: clock_gettime() failed");
-		return pp_time_profiler_get_ticks_gtod ();
-	} else
-		return (puint64) (ts.tv_sec * 1000000 + ts.tv_nsec / 1000);
+		return FALSE;
+	}
+
+	*ticks = (puint64) ts.tv_sec * 1000000000 + (puint64) ts.tv_nsec;
+
+	return TRUE;
 }
 #endif
 
-static puint64
-pp_time_profiler_get_ticks_gtod (void)
+static pboolean
+pp_time_profiler_get_ticks_gtod (puint64 *ticks)
 {
 	struct timeval tv;
 
 	if (P_UNLIKELY (gettimeofday (&tv, NULL) != 0)) {
 		P_ERROR ("PTimeProfiler::pp_time_profiler_get_ticks_gtod: gettimeofday() failed");
-		return 0;
+		return FALSE;
 	}
 
-	return (puint64) (tv.tv_sec * 1000000 + tv.tv_usec);
+	*ticks = (puint64) tv.tv_sec * 1000000000 + (puint64) tv.tv_usec * 1000;
+
+	return TRUE;
 }
 
-puint64
-p_time_profiler_get_ticks_internal (void)
+pboolean
+p_time_profiler_get_ticks_internal (puint64 *ticks)
 {
-	return pp_time_profiler_ticks_func ();
+	if (P_UNLIKELY (pp_time_profiler_ticks_func == NULL))
+		return FALSE;
+
+	return pp_time_profiler_ticks_func (ticks);
 }
 
-puint64
-p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler)
+pboolean
+p_time_profiler_elapsed_usecs_internal (const PTimeProfiler *profiler, puint64 *usecs)
 {
-	return pp_time_profiler_ticks_func () - profiler->counter;
+	puint64 ticks;
+
+	if (P_UNLIKELY (p_time_profiler_get_ticks_internal (&ticks) == FALSE))
+		return FALSE;
+
+	return p_time_profiler_elapsed_modular_usecs (profiler->counter, ticks, 1000, usecs);
 }
 
 void
 p_time_profiler_init (void)
 {
-#if defined (P_OS_IRIX) || (_POSIX_MONOTONIC_CLOCK > 0)
-	pp_time_profiler_ticks_func = (PPOSIXTicksFunc) pp_time_profiler_get_ticks_clock;
-#elif (_POSIX_MONOTONIC_CLOCK == 0) && defined (_SC_MONOTONIC_CLOCK)
-	if (P_LIKELY (sysconf (_SC_MONOTONIC_CLOCK) > 0))
-		pp_time_profiler_ticks_func = (PPOSIXTicksFunc) pp_time_profiler_get_ticks_clock;
-	else
-		pp_time_profiler_ticks_func = (PPOSIXTicksFunc) pp_time_profiler_get_ticks_gtod;
-#else
-	pp_time_profiler_ticks_func = (PPOSIXTicksFunc) pp_time_profiler_get_ticks_gtod;
+#ifdef PLIBSYS_TIME_PROFILER_USE_CLOCK_GETTIME
+	struct timespec ts;
+	pboolean	use_clock;
+
+#  ifdef P_OS_IRIX
+	use_clock = TRUE;
+#  elif (_POSIX_MONOTONIC_CLOCK - 0 > 0)
+	use_clock = TRUE;
+#  else
+	use_clock = (sysconf (_SC_MONOTONIC_CLOCK) > 0) ? TRUE : FALSE;
+#  endif
+
+	if (use_clock == TRUE) {
+		if (P_LIKELY (clock_gettime (PLIBSYS_TIME_PROFILER_CLOCK_ID, &ts) == 0)) {
+			pp_time_profiler_ticks_func = pp_time_profiler_get_ticks_clock;
+			return;
+		}
+
+		P_WARNING ("PTimeProfiler::p_time_profiler_init: clock_gettime() failed, using gettimeofday()");
+	}
 #endif
+
+	pp_time_profiler_ticks_func = pp_time_profiler_get_ticks_gtod;
 }
 
 void
