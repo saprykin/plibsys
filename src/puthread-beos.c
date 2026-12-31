@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2016-2023 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2016-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -24,8 +24,6 @@
  */
 
 #include "pmem.h"
-#include "patomic.h"
-#include "pmutex.h"
 #include "puthread.h"
 #include "puthread-private.h"
 
@@ -45,26 +43,9 @@ struct PUThread_ {
 	PUThreadFunc proxy;
 };
 
-struct PUThreadKey_ {
-	pint	     key;
-	PDestroyFunc free_func;
-};
-
-typedef struct PUThreadDestructor_ PUThreadDestructor;
-
-struct PUThreadDestructor_ {
-	pint		    key_idx;
-	PDestroyFunc	    free_func;
-	PUThreadDestructor *next;
-};
-
-static PUThreadDestructor *volatile pp_uthread_tls_destructors = NULL;
-
-static PMutex *pp_uthread_tls_mutex = NULL;
+static pint pp_uthread_tls_root_idx = -1;
 
 static pint pp_uthread_get_beos_priority (PUThreadPriority prio);
-static pint pp_uthread_get_tls_key (PUThreadKey *key);
-static void pp_uthread_clean_destructors (void);
 static pint pp_uthread_beos_proxy (ppointer data);
 
 static pint
@@ -101,134 +82,61 @@ pp_uthread_get_beos_priority (PUThreadPriority prio)
 }
 
 static pint
-pp_uthread_get_tls_key (PUThreadKey *key)
-{
-	pint thread_key;
-
-	thread_key = p_atomic_int_get ((const volatile pint *) &key->key);
-
-	if (P_LIKELY (thread_key >= 0))
-		return thread_key;
-
-	p_mutex_lock (pp_uthread_tls_mutex);
-
-	thread_key = key->key;
-
-	if (P_LIKELY (thread_key == -1)) {
-		PUThreadDestructor *destr = NULL;
-
-		if (key->free_func != NULL) {
-			if (P_UNLIKELY ((destr = p_malloc0 (sizeof (PUThreadDestructor))) == NULL)) {
-				P_ERROR ("PUThread::pp_uthread_get_tls_key: failed to allocate memory");
-				p_mutex_unlock (pp_uthread_tls_mutex);
-				return -1;
-			}
-		}
-
-		if (P_UNLIKELY ((thread_key = tls_allocate ()) < 0)) {
-			P_ERROR ("PUThread::pp_uthread_get_tls_key: tls_allocate() failed");
-			p_free (destr);
-			p_mutex_unlock (pp_uthread_tls_mutex);
-			return -1;
-		}
-
-		if (destr != NULL) {
-			destr->key_idx	 = thread_key;
-			destr->free_func = key->free_func;
-			destr->next	 = pp_uthread_tls_destructors;
-
-			/* At the same time thread exit could be performed at there is no
-			 * lock for the global destructor list */
-			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange (
-						(void *volatile *) &pp_uthread_tls_destructors,
-						(void *) destr->next,
-						(void *) destr) == FALSE)) {
-				P_ERROR (
-					"PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
-				p_free (destr);
-				p_mutex_unlock (pp_uthread_tls_mutex);
-				return -1;
-			}
-		}
-
-		key->key = thread_key;
-	}
-
-	p_mutex_unlock (pp_uthread_tls_mutex);
-
-	return thread_key;
-}
-
-static void
-pp_uthread_clean_destructors (void)
-{
-	pboolean was_called;
-
-	do {
-		PUThreadDestructor *destr;
-
-		was_called = FALSE;
-
-		destr = (PUThreadDestructor *) p_atomic_pointer_get (
-			(const void *volatile *) &pp_uthread_tls_destructors);
-
-		while (destr != NULL) {
-			ppointer value;
-
-			value = tls_get (destr->key_idx);
-
-			if (value != NULL && destr->free_func != NULL) {
-				tls_set (destr->key_idx, NULL);
-				destr->free_func (value);
-				was_called = TRUE;
-			}
-
-			destr = destr->next;
-		}
-	} while (was_called);
-}
-
-static pint
 pp_uthread_beos_proxy (ppointer data)
 {
 	PUThread *thread = data;
 
 	thread->proxy (thread);
-
-	pp_uthread_clean_destructors ();
+	p_uthread_tls_cb_managed_exit ();
+	p_uthread_worker_finish (thread);
 
 	return 0;
 }
 
-void
+pboolean
 p_uthread_init_internal (void)
 {
-	if (P_LIKELY (pp_uthread_tls_mutex == NULL))
-		pp_uthread_tls_mutex = p_mutex_new ();
+	if (P_LIKELY (pp_uthread_tls_root_idx < 0)) {
+		if (P_UNLIKELY ((pp_uthread_tls_root_idx = tls_allocate ()) < 0)) {
+			P_ERROR ("PUThread::p_uthread_init_internal: tls_allocate() failed");
+			return FALSE;
+		}
+	}
+
+	return TRUE;
 }
 
 void
 p_uthread_shutdown_internal (void)
 {
-	PUThreadDestructor *destr;
+	/* BeOS does not provide a tls_free() or similar API to release TLS slots,
+	 * so we retain pp_uthread_tls_root_idx across init/shutdown cycles. */
+}
 
-	pp_uthread_clean_destructors ();
+ppointer
+p_uthread_tls_root_get (void)
+{
+	if (P_UNLIKELY (pp_uthread_tls_root_idx < 0))
+		return p_uthread_tls_root_error ();
 
-	destr = pp_uthread_tls_destructors;
+	return tls_get (pp_uthread_tls_root_idx);
+}
 
-	while (destr != NULL) {
-		PUThreadDestructor *next_destr = destr->next;
+pboolean
+p_uthread_tls_root_set (ppointer value)
+{
+	if (P_UNLIKELY (pp_uthread_tls_root_idx < 0))
+		return FALSE;
 
-		p_free (destr);
-		destr = next_destr;
-	}
+	tls_set (pp_uthread_tls_root_idx, value);
 
-	pp_uthread_tls_destructors = NULL;
+	return TRUE;
+}
 
-	if (P_LIKELY (pp_uthread_tls_mutex != NULL)) {
-		p_mutex_free (pp_uthread_tls_mutex);
-		pp_uthread_tls_mutex = NULL;
-	}
+pboolean
+p_uthread_tls_root_has_dtor (void)
+{
+	return FALSE;
 }
 
 void
@@ -275,7 +183,11 @@ p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriorit
 void
 p_uthread_exit_internal (void)
 {
-	pp_uthread_clean_destructors ();
+	PUThread *thread = p_uthread_tls_cb_managed_exit ();
+
+	if (P_LIKELY (thread != NULL))
+		p_uthread_worker_finish (thread);
+
 	exit_thread (0);
 }
 
@@ -335,7 +247,7 @@ p_uthread_set_priority (PUThread *thread, PUThreadPriority prio)
 		return FALSE;
 
 	if (set_thread_priority (thread->hdl, pp_uthread_get_beos_priority (prio)) < B_OK) {
-		P_ERROR ("PUThread::p_uthread_create_internal: set_thread_priority() failed");
+		P_ERROR ("PUThread::p_uthread_set_priority: set_thread_priority() failed");
 		return FALSE;
 	}
 
@@ -348,81 +260,4 @@ P_LIB_API P_HANDLE
 p_uthread_current_id (void)
 {
 	return (P_HANDLE) ((psize) find_thread (NULL));
-}
-
-P_LIB_API PUThreadKey *
-p_uthread_local_new (PDestroyFunc free_func)
-{
-	PUThreadKey *ret;
-
-	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThreadKey))) == NULL)) {
-		P_ERROR ("PUThread::p_uthread_local_new: failed to allocate memory");
-		return NULL;
-	}
-
-	ret->key       = -1;
-	ret->free_func = free_func;
-
-	return ret;
-}
-
-P_LIB_API void
-p_uthread_local_free (PUThreadKey *key)
-{
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	p_free (key);
-}
-
-P_LIB_API ppointer
-p_uthread_get_local (PUThreadKey *key)
-{
-	pint tls_key;
-
-	if (P_UNLIKELY (key == NULL))
-		return NULL;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_LIKELY (tls_key >= 0))
-		return tls_get (tls_key);
-
-	return NULL;
-}
-
-P_LIB_API void
-p_uthread_set_local (PUThreadKey *key, ppointer value)
-{
-	pint tls_key;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (tls_key >= 0)
-		tls_set (tls_key, value);
-}
-
-P_LIB_API void
-p_uthread_replace_local (PUThreadKey *key, ppointer value)
-{
-	pint	 tls_key;
-	ppointer old_value;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_key = pp_uthread_get_tls_key (key);
-
-	if (P_UNLIKELY (tls_key < 0))
-		return;
-
-	old_value = tls_get (tls_key);
-
-	if (old_value != NULL && key->free_func != NULL)
-		key->free_func (old_value);
-
-	tls_set (tls_key, value);
 }

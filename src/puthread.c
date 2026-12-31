@@ -24,6 +24,7 @@
  */
 
 #include "patomic.h"
+#include "pcondvariable.h"
 #ifndef P_OS_WIN
 #  include "perror.h"
 #endif
@@ -97,17 +98,10 @@ typedef void (WINAPI *SystemInfoFunc) (LPSYSTEM_INFO);
 #  include <proto/exec.h>
 #endif
 
-extern void p_uthread_init_internal (void);
-extern void p_uthread_shutdown_internal (void);
-extern void p_uthread_exit_internal (void);
-extern void p_uthread_wait_internal (PUThread *thread);
-extern void p_uthread_free_internal (PUThread *thread);
-extern void p_uthread_set_name_internal (PUThread *thread);
-extern PUThread *
-p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriority prio, psize stack_size);
-
-static void	pp_uthread_cleanup (ppointer data);
+/* clang-format off */
 static ppointer pp_uthread_proxy (ppointer data);
+static void	pp_uthread_free_sync (void);
+/* clang-format on */
 
 #ifndef P_OS_WIN
 #  if !defined (PLIBSYS_HAS_CLOCKNANOSLEEP) && !defined (PLIBSYS_HAS_NANOSLEEP)
@@ -115,24 +109,33 @@ static pint pp_uthread_nanosleep (puint32 msec);
 #  endif
 #endif
 
-static PUThreadKey *pp_uthread_specific_data = NULL;
-static PMutex	   *pp_uthread_new_mutex     = NULL;
+static pboolean pp_uthread_backend_inited = FALSE;
+static pboolean pp_uthread_threads_ready  = FALSE;
 
-static void
-pp_uthread_cleanup (ppointer data)
-{
-	p_uthread_unref (data);
-}
+static PMutex	     *pp_uthread_new_mutex	= NULL;
+static PMutex	     *pp_uthread_worker_mutex	= NULL;
+static PCondVariable *pp_uthread_worker_cond	= NULL;
+static pint	      pp_uthread_active_workers = 0;
 
 static ppointer
 pp_uthread_proxy (ppointer data)
 {
-	PUThreadBase *base_thread = data;
+	PUThreadBase *base_thread = (PUThreadBase *) data;
 
-	p_uthread_set_local (pp_uthread_specific_data, data);
-
+	/* Synchronize with parent initialization before touching base_thread. */
 	p_mutex_lock (pp_uthread_new_mutex);
 	p_mutex_unlock (pp_uthread_new_mutex);
+
+	if (P_UNLIKELY (p_uthread_tls_core_current_set ((PUThread *) base_thread) == FALSE)) {
+		base_thread->ret_code = -1;
+		/* Backends with a native TLS destructor finish workers from
+		 * p_uthread_tls_cb_native_dtor(), which will not run when root
+		 * installation fails; wrapper-proxy backends finish the worker
+		 * after pp_uthread_proxy() returns. */
+		if (p_uthread_tls_root_has_dtor () == TRUE)
+			p_uthread_worker_finish ((PUThread *) base_thread);
+		return NULL;
+	}
 
 	if (base_thread->name != NULL)
 		p_uthread_set_name_internal ((PUThread *) base_thread);
@@ -143,40 +146,100 @@ pp_uthread_proxy (ppointer data)
 }
 
 void
+p_uthread_worker_finish (PUThread *thread)
+{
+	if (thread != NULL)
+		p_uthread_unref (thread);
+
+	p_mutex_lock (pp_uthread_worker_mutex);
+	--pp_uthread_active_workers;
+	if (pp_uthread_active_workers == 0)
+		p_cond_variable_broadcast (pp_uthread_worker_cond);
+	p_mutex_unlock (pp_uthread_worker_mutex);
+}
+
+static void
+pp_uthread_free_sync (void)
+{
+	p_mutex_free (pp_uthread_new_mutex);
+	pp_uthread_new_mutex = NULL;
+
+	p_cond_variable_free (pp_uthread_worker_cond);
+	pp_uthread_worker_cond = NULL;
+
+	p_mutex_free (pp_uthread_worker_mutex);
+	pp_uthread_worker_mutex = NULL;
+}
+
+void
 p_uthread_init (void)
 {
-	if (P_LIKELY (pp_uthread_specific_data == NULL))
-		pp_uthread_specific_data = p_uthread_local_new ((PDestroyFunc) pp_uthread_cleanup);
+	if (P_UNLIKELY (p_uthread_tls_core_is_ready () == TRUE && pp_uthread_threads_ready == TRUE))
+		return;
 
-	if (P_LIKELY (pp_uthread_new_mutex == NULL))
-		pp_uthread_new_mutex = p_mutex_new ();
+	if (P_UNLIKELY (p_uthread_tls_core_can_init () == FALSE))
+		return;
 
-	p_uthread_init_internal ();
+	if (pp_uthread_backend_inited == FALSE) {
+		if (p_uthread_init_internal () == FALSE)
+			return;
+
+		pp_uthread_backend_inited = TRUE;
+	}
+
+	if (P_UNLIKELY (p_uthread_tls_core_init () == FALSE))
+		return;
+
+	if (pp_uthread_threads_ready == FALSE) {
+		if (pp_uthread_new_mutex == NULL)
+			pp_uthread_new_mutex = p_mutex_new ();
+
+		if (pp_uthread_worker_mutex == NULL)
+			pp_uthread_worker_mutex = p_mutex_new ();
+
+		if (pp_uthread_worker_cond == NULL)
+			pp_uthread_worker_cond = p_cond_variable_new ();
+
+		if (P_LIKELY (pp_uthread_new_mutex != NULL && pp_uthread_worker_mutex != NULL &&
+			      pp_uthread_worker_cond != NULL)) {
+			pp_uthread_active_workers = 0;
+			pp_uthread_threads_ready  = TRUE;
+		} else {
+			P_ERROR ("PUThread::p_uthread_init: failed to allocate thread synchronization primitives");
+			pp_uthread_free_sync ();
+		}
+	}
 }
 
 void
 p_uthread_shutdown (void)
 {
-	PUThread *cur_thread;
+	if (pp_uthread_threads_ready == TRUE) {
+		p_mutex_lock (pp_uthread_worker_mutex);
 
-	if (P_LIKELY (pp_uthread_specific_data != NULL)) {
-		cur_thread = p_uthread_get_local (pp_uthread_specific_data);
-
-		if (P_UNLIKELY (cur_thread != NULL)) {
-			p_uthread_unref (cur_thread);
-			p_uthread_set_local (pp_uthread_specific_data, NULL);
+		while (pp_uthread_active_workers > 0) {
+			if (P_UNLIKELY (p_cond_variable_wait (pp_uthread_worker_cond, pp_uthread_worker_mutex) ==
+					FALSE)) {
+				p_mutex_unlock (pp_uthread_worker_mutex);
+				p_uthread_yield ();
+				p_mutex_lock (pp_uthread_worker_mutex);
+			}
 		}
 
-		p_uthread_local_free (pp_uthread_specific_data);
-		pp_uthread_specific_data = NULL;
+		p_mutex_unlock (pp_uthread_worker_mutex);
+
+		pp_uthread_threads_ready = FALSE;
 	}
 
-	if (P_LIKELY (pp_uthread_new_mutex != NULL)) {
-		p_mutex_free (pp_uthread_new_mutex);
-		pp_uthread_new_mutex = NULL;
+	p_uthread_tls_core_detach ();
+
+	if (pp_uthread_backend_inited == TRUE) {
+		p_uthread_shutdown_internal ();
+		pp_uthread_backend_inited = FALSE;
 	}
 
-	p_uthread_shutdown_internal ();
+	p_uthread_tls_core_shutdown ();
+	pp_uthread_free_sync ();
 }
 
 P_LIB_API PUThread *
@@ -189,8 +252,12 @@ p_uthread_create_full (PUThreadFunc	func,
 {
 	PUThreadBase *base_thread;
 
-	if (P_UNLIKELY (func == NULL))
+	if (P_UNLIKELY (func == NULL || pp_uthread_threads_ready == FALSE))
 		return NULL;
+
+	p_mutex_lock (pp_uthread_worker_mutex);
+	++pp_uthread_active_workers;
+	p_mutex_unlock (pp_uthread_worker_mutex);
 
 	p_mutex_lock (pp_uthread_new_mutex);
 
@@ -207,6 +274,9 @@ p_uthread_create_full (PUThreadFunc	func,
 
 	p_mutex_unlock (pp_uthread_new_mutex);
 
+	if (P_UNLIKELY (base_thread == NULL))
+		p_uthread_worker_finish (NULL);
+
 	return (PUThread *) base_thread;
 }
 
@@ -220,15 +290,12 @@ p_uthread_create (PUThreadFunc func, ppointer data, pboolean joinable, const pch
 P_LIB_API void
 p_uthread_exit (pint code)
 {
-	PUThreadBase *base_thread = (PUThreadBase *) p_uthread_current ();
+	PUThreadBase *base_thread;
+
+	base_thread = (PUThreadBase *) p_uthread_tls_core_exit_get ();
 
 	if (P_UNLIKELY (base_thread == NULL))
 		return;
-
-	if (P_UNLIKELY (base_thread->ours == FALSE)) {
-		P_WARNING ("PUThread::p_uthread_exit: p_uthread_exit() cannot be called from an unknown thread");
-		return;
-	}
 
 	base_thread->ret_code = code;
 
@@ -256,17 +323,27 @@ p_uthread_join (PUThread *thread)
 P_LIB_API PUThread *
 p_uthread_current (void)
 {
-	PUThreadBase *base_thread = p_uthread_get_local (pp_uthread_specific_data);
+	PUThread     *current = NULL;
+	PUThreadBase *base_thread;
+
+	if (P_UNLIKELY (p_uthread_tls_core_current_get (&current) == FALSE))
+		return NULL;
+
+	if (P_LIKELY (current != NULL))
+		return current;
+
+	base_thread = p_malloc0 (sizeof (PUThreadBase));
 
 	if (P_UNLIKELY (base_thread == NULL)) {
-		if (P_UNLIKELY ((base_thread = p_malloc0 (sizeof (PUThreadBase))) == NULL)) {
-			P_ERROR ("PUThread::p_uthread_current: failed to allocate memory");
-			return NULL;
-		}
+		P_ERROR ("PUThread::p_uthread_current: failed to allocate memory");
+		return NULL;
+	}
 
-		base_thread->ref_count = 1;
+	base_thread->ref_count = 1;
 
-		p_uthread_set_local (pp_uthread_specific_data, base_thread);
+	if (P_UNLIKELY (p_uthread_tls_core_current_set ((PUThread *) base_thread) == FALSE)) {
+		p_free (base_thread);
+		return NULL;
 	}
 
 	return (PUThread *) base_thread;

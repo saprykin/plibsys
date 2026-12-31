@@ -1,7 +1,7 @@
 $!
 $! Copyright 2011, Richard Levitte <richard@levitte.org>
 $! Copyright 2014, John Malmberg <wb8tyw@qsl.net>
-$! Copyright 2016-2024, Alexander Saprykin <saprykin.spb@gmail.com>
+$! Copyright 2016-2026, Alexander Saprykin <saprykin.spb@gmail.com>
 $! Copyright 2023, William H. Cox <whcox53@gmail.com>
 $!
 $! Permission to use, copy, modify, and/or distribute this software for any
@@ -316,6 +316,7 @@ $ write chf "#define PLIBSYS_HAS_NANOSLEEP"
 $ write chf "#define PLIBSYS_HAS_GETADDRINFO"
 $ write chf "#define PLIBSYS_HAS_POSIX_SCHEDULING"
 $ write chf "#define PLIBSYS_HAS_POSIX_STACKSIZE"
+$ write chf "#define PLIBSYS_HAS_PTHREAD_KEY_DELETE"
 $ write chf "#define PLIBSYS_HAS_SOCKADDR_STORAGE"
 $ write chf "#define PLIBSYS_SOCKADDR_HAS_SA_LEN"
 $ write chf "#define PLIBSYS_SOCKADDR_IN6_HAS_SCOPEID"
@@ -385,7 +386,7 @@ $ plibsys_src = plibsys_src + " plist.c pmain.c pmem.c pmutex-posix.c pprocess.c
 $ plibsys_src = plibsys_src + " psemaphore-posix.c pshm-posix.c pshmbuffer.c psocket.c"
 $ plibsys_src = plibsys_src + " psocketaddress.c pspinlock-decc.c pstring.c psysclose-unix.c"
 $ plibsys_src = plibsys_src + " ptimeprofiler-posix.c ptimeprofiler.c ptree-avl.c ptree-bst.c"
-$ plibsys_src = plibsys_src + " ptree-rb.c ptree.c puthread-posix.c puthread.c"
+$ plibsys_src = plibsys_src + " ptree-rb.c ptree.c puthread-posix.c puthread.c puthreadtls.c"
 $!
 $! Inform about building
 $! ---------------------

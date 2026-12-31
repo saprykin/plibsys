@@ -87,8 +87,25 @@
  * upon a TLS key removal which is usually performed on the thread exit.
  *
  * There are two calls to set a TLS key's value: p_uthread_set_local() and
- * p_uthread_replace_local(). The only difference is that the former one calls
- * the provided destroy notification function before replacing the old value.
+ * p_uthread_replace_local(). The only difference is that
+ * p_uthread_replace_local() invokes the provided destroy notification function
+ * on the previous non-NULL value before installing the new value, whereas
+ * p_uthread_set_local() does not.
+ *
+ * Calling p_uthread_local_free() releases the key handle and allows its logical
+ * ID to be recycled. Threads already holding non-NULL values for that key
+ * retain their copied destroy callback and value and invoke the callback once
+ * on thread exit, p_uthread_clear_local(), or library shutdown. Callers must
+ * stop using a freed handle and keep destructor code and data valid until all
+ * pending threads finish.
+ *
+ * All live #PUThreadKey handles must be freed before p_libsys_shutdown().
+ * Thread-exit cleanup runs up to 4 passes; after pass 4, all library TLS
+ * metadata is freed and any final-pass user payloads remain undisposed.
+ * Foreign threads (threads not created via #PUThread) on hookless backends
+ * (Windows static builds, BeOS, OS/2, AmigaOS) must call
+ * p_uthread_clear_local() before exiting; all foreign threads must finish or
+ * clean up before p_libsys_shutdown().
  *
  * Thread names are used on most of operating systems for debugging purposes,
  * thereby some limitations for long name can be applied and too long names
@@ -273,8 +290,12 @@ P_LIB_API PUThreadKey *p_uthread_local_new (PDestroyFunc free_func);
  * @param key TLS reference key to free.
  * @since 0.0.1
  *
- * It doesn't remove the TLS key itself but only removes a reference used to
- * access the TLS slot.
+ * Releases the key handle and allows its logical ID to be recycled. Threads
+ * already holding non-NULL values for that key retain their copied destroy
+ * notification function and value, and invoke the callback once on thread exit,
+ * p_uthread_clear_local(), or p_libsys_shutdown(). Callers must stop using a
+ * freed handle and keep destructor code and data valid until all pending
+ * threads finish.
  */
 P_LIB_API void	       p_uthread_local_free (PUThreadKey *key);
 
@@ -308,10 +329,40 @@ P_LIB_API void	       p_uthread_set_local (PUThreadKey *key, ppointer value);
  * @note This call may fail only in case of abnormal use or program behavior.
  *
  * This call does perform the notification function provided with
- * p_uthread_local_new() on the old TLS value. This is the only difference with
- * p_uthread_set_local().
+ * p_uthread_local_new() on the previous non-NULL TLS value. This is the only
+ * difference with p_uthread_set_local().
  */
 P_LIB_API void	       p_uthread_replace_local (PUThreadKey *key, ppointer value);
+
+/**
+ * @brief Clears all local (TLS) variables on the calling foreign thread and
+ * releases its per-thread TLS state.
+ * @return TRUE when no active TLS state remains on the calling thread, FALSE
+ * otherwise.
+ * @since 1.0.0
+ * @note This call cleans up all local (TLS) variables associated with the
+ * calling thread, not a single #PUThreadKey slot.
+ *
+ * Runs up to 4 cleanup passes on the calling foreign thread, invoking destroy
+ * callbacks for all stored TLS values, clears its native TLS root, and frees
+ * its per-thread TLS state and foreign p_uthread_current() object. The call is
+ * idempotent and the thread may use TLS again afterward.
+ *
+ * Returns TRUE after draining and detaching the state, or when the calling
+ * thread already had no active TLS state.
+ *
+ * Returns FALSE with no side effects if the library is uninitialized or shut
+ * down, on the @c none backend, when called from a managed worker thread, when
+ * called reentrantly inside a destroy callback, if the calling thread's state
+ * was previously retired after a detach failure, or if reading the native TLS
+ * root fails.
+ *
+ * If detaching the native TLS root fails after draining, internal TLS buffers
+ * are freed, any foreign p_uthread_current() object is released, the state is
+ * marked retired so the native slot cannot dangle or be double-drained, and
+ * FALSE is returned.
+ */
+P_LIB_API pboolean     p_uthread_clear_local (void);
 
 P_END_DECLS
 

@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2024 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -23,7 +23,6 @@
  * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#include "pmem.h"
 #include "puthread.h"
 #include "puthread-private.h"
 
@@ -33,16 +32,36 @@ struct PUThread_ {
 	pint hdl;
 };
 
-void
+pboolean
 p_uthread_init_internal (void)
 {
-	/* Not required */
+	return FALSE;
 }
 
 void
 p_uthread_shutdown_internal (void)
 {
 	/* Not required */
+}
+
+ppointer
+p_uthread_tls_root_get (void)
+{
+	return p_uthread_tls_root_error ();
+}
+
+pboolean
+p_uthread_tls_root_set (ppointer value)
+{
+	P_UNUSED (value);
+
+	return FALSE;
+}
+
+pboolean
+p_uthread_tls_root_has_dtor (void)
+{
+	return FALSE;
 }
 
 void
@@ -105,38 +124,4 @@ P_LIB_API P_HANDLE
 p_uthread_current_id (void)
 {
 	return (P_HANDLE) 0;
-}
-
-P_LIB_API PUThreadKey *
-p_uthread_local_new (PDestroyFunc free_func)
-{
-	P_UNUSED (free_func);
-	return NULL;
-}
-
-P_LIB_API void
-p_uthread_local_free (PUThreadKey *key)
-{
-	P_UNUSED (key);
-}
-
-P_LIB_API ppointer
-p_uthread_get_local (PUThreadKey *key)
-{
-	P_UNUSED (key);
-	return NULL;
-}
-
-P_LIB_API void
-p_uthread_set_local (PUThreadKey *key, ppointer value)
-{
-	P_UNUSED (key);
-	P_UNUSED (value);
-}
-
-P_LIB_API void
-p_uthread_replace_local (PUThreadKey *key, ppointer value)
-{
-	P_UNUSED (key);
-	P_UNUSED (value);
 }

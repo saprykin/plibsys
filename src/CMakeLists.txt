@@ -59,6 +59,7 @@ include (${PROJECT_SOURCE_DIR}/cmake/PlatformDetect.cmake)
 include (${PROJECT_SOURCE_DIR}/cmake/VisibilityDetect.cmake)
 include (${PROJECT_SOURCE_DIR}/cmake/StdargDetect.cmake)
 include (${PROJECT_SOURCE_DIR}/cmake/ThreadNameDetect.cmake)
+include (${PROJECT_SOURCE_DIR}/cmake/TlsDetect.cmake)
 include (${PROJECT_SOURCE_DIR}/cmake/CodeCoverage.cmake)
 set (OUTPUT_DIR ${CMAKE_CURRENT_BINARY_DIR})
 
@@ -177,6 +178,7 @@ set (PLIBSYS_PRIVATE_HDRS
         ptree-rb.h
         ptree-private.h
         puthread-private.h
+        puthreadtls-private.h
         ${CMAKE_CURRENT_BINARY_DIR}/plibsysconfig.h
 )
 
@@ -207,6 +209,7 @@ set (PLIBSYS_SRCS
         ptree-bst.c
         ptree-rb.c
         puthread.c
+        puthreadtls.c
 )
 
 if (PLIBSYS_NATIVE_WINDOWS)
@@ -566,6 +569,13 @@ if (PLIBSYS_THREAD_MODEL STREQUAL posix)
         else()
                 message (STATUS "Checking whether POSIX thread stack size is supported - no")
         endif()
+endif()
+
+# Check for TLS capabilities
+plibsys_detect_tls ("${PLIBSYS_THREAD_MODEL}" PLIBSYS_TLS_DEFS)
+
+if (PLIBSYS_TLS_DEFS)
+        list (APPEND PLIBSYS_COMPILE_DEFS ${PLIBSYS_TLS_DEFS})
 endif()
 
 # Some platforms may have headers, but lack actual implementation,

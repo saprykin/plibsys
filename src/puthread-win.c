@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (C) 2010-2019 Alexander Saprykin <saprykin.spb@gmail.com>
+ * Copyright (C) 2010-2026 Alexander Saprykin <saprykin.spb@gmail.com>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -24,8 +24,6 @@
  */
 
 #include "pmem.h"
-#include "pmutex.h"
-#include "patomic.h"
 #include "puthread.h"
 #include "puthread-private.h"
 
@@ -35,6 +33,9 @@
 
 #include <process.h>
 
+#define PP_UTHREAD_WIN32_DETACH_READY_BIT  ((LONG) 0x40000000L)
+#define PP_UTHREAD_WIN32_DETACH_COUNT_MASK ((LONG) 0x3FFFFFFFL)
+
 typedef HRESULT (WINAPI *PWin32SetThreadDescription) (HANDLE hThread, PCWSTR lpThreadDescription);
 typedef HANDLE puthread_hdl;
 
@@ -42,19 +43,6 @@ struct PUThread_ {
 	PUThreadBase base;
 	puthread_hdl hdl;
 	PUThreadFunc proxy;
-};
-
-struct PUThreadKey_ {
-	DWORD	     key_idx;
-	PDestroyFunc free_func;
-};
-
-typedef struct PUThreadDestructor_ PUThreadDestructor;
-
-struct PUThreadDestructor_ {
-	DWORD		    key_idx;
-	PDestroyFunc	    free_func;
-	PUThreadDestructor *next;
 };
 
 /*
@@ -89,79 +77,11 @@ pp_uthread_set_thread_name_veh (PEXCEPTION_POINTERS except_info)
 
 /* Rest of definitions */
 
-/* clang-format off */
-static PWin32SetThreadDescription   pp_uthread_set_descr_func  = NULL;
-static PUThreadDestructor *volatile pp_uthread_tls_destructors = NULL;
-static PMutex *			    pp_uthread_tls_mutex       = NULL;
-/* clang-format on */
+static PWin32SetThreadDescription pp_uthread_set_descr_func = NULL;
+static DWORD			  pp_uthread_tls_root_idx   = TLS_OUT_OF_INDEXES;
+static LONG volatile pp_uthread_win32_detach_state	    = 0L;
 
-static DWORD	       pp_uthread_get_tls_key (PUThreadKey *key);
 static puint __stdcall pp_uthread_win32_proxy (ppointer data);
-
-static DWORD
-pp_uthread_get_tls_key (PUThreadKey *key)
-{
-	DWORD tls_key = key->key_idx;
-
-	if (P_LIKELY (tls_key != TLS_OUT_OF_INDEXES))
-		return tls_key;
-
-	p_mutex_lock (pp_uthread_tls_mutex);
-
-	tls_key = key->key_idx;
-
-	if (P_LIKELY (tls_key == TLS_OUT_OF_INDEXES)) {
-		PUThreadDestructor *destr = NULL;
-
-		tls_key = TlsAlloc ();
-
-		if (P_UNLIKELY (tls_key == TLS_OUT_OF_INDEXES)) {
-			P_ERROR ("PUThread::pp_uthread_get_tls_key: TlsAlloc() failed");
-			p_mutex_unlock (pp_uthread_tls_mutex);
-			return TLS_OUT_OF_INDEXES;
-		}
-
-		if (key->free_func != NULL) {
-			if (P_UNLIKELY ((destr = p_malloc0 (sizeof (PUThreadDestructor))) == NULL)) {
-				P_ERROR ("PUThread::pp_uthread_get_tls_key: failed to allocate memory");
-
-				if (P_UNLIKELY (TlsFree (tls_key) == 0))
-					P_ERROR ("PUThread::pp_uthread_get_tls_key: TlsFree() failed(1)");
-
-				p_mutex_unlock (pp_uthread_tls_mutex);
-				return TLS_OUT_OF_INDEXES;
-			}
-
-			destr->key_idx	 = tls_key;
-			destr->free_func = key->free_func;
-			destr->next	 = pp_uthread_tls_destructors;
-
-			/* At the same time thread exit could be performed at there is no
-			 * lock for the global destructor list */
-			if (P_UNLIKELY (p_atomic_pointer_compare_and_exchange (
-						(PVOID volatile *) &pp_uthread_tls_destructors,
-						(PVOID) destr->next,
-						(PVOID) destr) == FALSE)) {
-				P_ERROR (
-					"PUThread::pp_uthread_get_tls_key: p_atomic_pointer_compare_and_exchange() failed");
-
-				if (P_UNLIKELY (TlsFree (tls_key) == 0))
-					P_ERROR ("PUThread::pp_uthread_get_tls_key: TlsFree() failed(2)");
-
-				p_free (destr);
-
-				p_mutex_unlock (pp_uthread_tls_mutex);
-				return TLS_OUT_OF_INDEXES;
-			}
-		}
-
-		key->key_idx = tls_key;
-	}
-
-	p_mutex_unlock (pp_uthread_tls_mutex);
-
-	return tls_key;
-}
 
 static puint __stdcall
 pp_uthread_win32_proxy (ppointer data)
@@ -169,86 +89,81 @@ pp_uthread_win32_proxy (ppointer data)
 	PUThread *thread = data;
 
 	thread->proxy (thread);
+	p_uthread_tls_cb_managed_exit ();
+	p_uthread_worker_finish (thread);
 
 	_endthreadex (0);
 
 	return 0;
 }
 
-void
-p_uthread_win32_thread_detach (void)
-{
-	pboolean was_called;
-
-	do {
-		PUThreadDestructor *destr;
-
-		was_called = FALSE;
-
-		destr = (PUThreadDestructor *) p_atomic_pointer_get (
-			(const PVOID volatile *) &pp_uthread_tls_destructors);
-
-		while (destr != NULL) {
-			ppointer value;
-
-			value = TlsGetValue (destr->key_idx);
-
-			if (value != NULL && destr->free_func != NULL) {
-				TlsSetValue (destr->key_idx, NULL);
-				destr->free_func (value);
-				was_called = TRUE;
-			}
-
-			destr = destr->next;
-		}
-	} while (was_called);
-}
-
-void
+pboolean
 p_uthread_init_internal (void)
 {
 	HMODULE hmodule;
+	DWORD	idx;
 
-	if (P_LIKELY (pp_uthread_tls_mutex == NULL))
-		pp_uthread_tls_mutex = p_mutex_new ();
+	if (P_LIKELY (pp_uthread_tls_root_idx == TLS_OUT_OF_INDEXES)) {
+		idx = TlsAlloc ();
+
+		if (P_UNLIKELY (idx == TLS_OUT_OF_INDEXES)) {
+			P_ERROR ("PUThread::p_uthread_init_internal: TlsAlloc() failed");
+			return FALSE;
+		}
+
+		pp_uthread_tls_root_idx = idx;
+
+		for (;;) {
+			LONG cur_state = pp_uthread_win32_detach_state;
+			LONG new_state = cur_state | PP_UTHREAD_WIN32_DETACH_READY_BIT;
+
+			if (InterlockedCompareExchange (&pp_uthread_win32_detach_state, new_state, cur_state) ==
+			    cur_state)
+				break;
+		}
+	}
 
 	hmodule = GetModuleHandleA ("kernel32.dll");
 
 	if (P_UNLIKELY (hmodule == NULL)) {
 		P_ERROR ("PUThread::p_uthread_init_internal: failed to load kernel32.dll module");
-		return;
+		return TRUE;
 	}
 
 	pp_uthread_set_descr_func = (PWin32SetThreadDescription) GetProcAddress (hmodule, "SetThreadDescription");
 
 #ifndef P_CC_MSVC
-	pp_uthread_name_veh_handle = AddVectoredExceptionHandler (1, &pp_uthread_set_thread_name_veh);
+	if (pp_uthread_name_veh_handle == NULL)
+		pp_uthread_name_veh_handle = AddVectoredExceptionHandler (1, &pp_uthread_set_thread_name_veh);
 #endif
+
+	return TRUE;
 }
 
 void
 p_uthread_shutdown_internal (void)
 {
-	PUThreadDestructor *destr;
+	DWORD idx;
 
-	p_uthread_win32_thread_detach ();
+	for (;;) {
+		LONG cur_state = pp_uthread_win32_detach_state;
+		LONG new_state = cur_state & ~PP_UTHREAD_WIN32_DETACH_READY_BIT;
 
-	destr = pp_uthread_tls_destructors;
-
-	while (destr != NULL) {
-		PUThreadDestructor *next_destr = destr->next;
-
-		TlsFree (destr->key_idx);
-		p_free (destr);
-
-		destr = next_destr;
+		if (InterlockedCompareExchange (&pp_uthread_win32_detach_state, new_state, cur_state) == cur_state)
+			break;
 	}
 
-	pp_uthread_tls_destructors = NULL;
+	while ((InterlockedCompareExchange (&pp_uthread_win32_detach_state, 0L, 0L) &
+		PP_UTHREAD_WIN32_DETACH_COUNT_MASK) != 0L)
+		Sleep (0);
 
-	if (P_LIKELY (pp_uthread_tls_mutex != NULL)) {
-		p_mutex_free (pp_uthread_tls_mutex);
-		pp_uthread_tls_mutex = NULL;
+	idx = pp_uthread_tls_root_idx;
+
+	if (P_LIKELY (idx != TLS_OUT_OF_INDEXES)) {
+		if (P_UNLIKELY (TlsFree (idx) == 0))
+			P_ERROR ("PUThread::p_uthread_shutdown_internal: TlsFree() failed");
+
+		pp_uthread_tls_root_idx = TLS_OUT_OF_INDEXES;
 	}
 
 	pp_uthread_set_descr_func = NULL;
@@ -259,6 +174,97 @@ p_uthread_shutdown_internal (void)
 		pp_uthread_name_veh_handle = NULL;
 	}
 #endif
+}
+
+ppointer
+p_uthread_tls_root_get (void)
+{
+	DWORD	 idx = pp_uthread_tls_root_idx;
+	DWORD	 last_err;
+	DWORD	 tls_err;
+	ppointer val;
+
+	if (P_UNLIKELY (idx == TLS_OUT_OF_INDEXES))
+		return p_uthread_tls_root_error ();
+
+	last_err = GetLastError ();
+	val	 = TlsGetValue (idx);
+
+	if (P_UNLIKELY (val == NULL)) {
+		tls_err = GetLastError ();
+
+		if (tls_err != last_err)
+			SetLastError (last_err);
+
+		if (P_UNLIKELY (tls_err != ERROR_SUCCESS))
+			return p_uthread_tls_root_error ();
+
+		return NULL;
+	}
+
+	if (P_UNLIKELY (last_err != ERROR_SUCCESS))
+		SetLastError (last_err);
+
+	return val;
+}
+
+pboolean
+p_uthread_tls_root_set (ppointer value)
+{
+	DWORD idx = pp_uthread_tls_root_idx;
+
+	if (P_UNLIKELY (idx == TLS_OUT_OF_INDEXES))
+		return FALSE;
+
+	return (TlsSetValue (idx, value) != 0) ? TRUE : FALSE;
+}
+
+pboolean
+p_uthread_tls_root_has_dtor (void)
+{
+	return FALSE;
+}
+
+void
+p_uthread_win32_thread_detach (void)
+{
+	DWORD idx;
+	DWORD last_err;
+	DWORD tls_err;
+
+	for (;;) {
+		LONG cur_state = pp_uthread_win32_detach_state;
+
+		if ((cur_state & PP_UTHREAD_WIN32_DETACH_READY_BIT) == 0L ||
+		    (cur_state & PP_UTHREAD_WIN32_DETACH_COUNT_MASK) == PP_UTHREAD_WIN32_DETACH_COUNT_MASK)
+			return;
+
+		if (InterlockedCompareExchange (&pp_uthread_win32_detach_state, cur_state + 1L, cur_state) == cur_state)
+			break;
+	}
+
+	idx = pp_uthread_tls_root_idx;
+
+	if (P_LIKELY (idx != TLS_OUT_OF_INDEXES)) {
+		ppointer val;
+
+		last_err = GetLastError ();
+		val	 = TlsGetValue (idx);
+
+		if (val == NULL) {
+			tls_err = GetLastError ();
+
+			if (tls_err != last_err)
+				SetLastError (last_err);
+		} else {
+			if (P_UNLIKELY (last_err != ERROR_SUCCESS))
+				SetLastError (last_err);
+
+			p_uthread_clear_local ();
+		}
+	}
+
+	InterlockedDecrement (&pp_uthread_win32_detach_state);
 }
 
 PUThread *
@@ -292,6 +298,7 @@ p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriorit
 		P_ERROR ("PUThread::p_uthread_create_internal: ResumeThread() failed");
 		CloseHandle (ret->hdl);
 		p_free (ret);
+		return NULL;
 	}
 
 	return ret;
@@ -300,6 +307,11 @@ p_uthread_create_internal (PUThreadFunc func, pboolean joinable, PUThreadPriorit
 void
 p_uthread_exit_internal (void)
 {
+	PUThread *thread = p_uthread_tls_cb_managed_exit ();
+
+	if (P_LIKELY (thread != NULL))
+		p_uthread_worker_finish (thread);
+
 	_endthreadex (0);
 }
 
@@ -429,81 +441,4 @@ P_LIB_API P_HANDLE
 p_uthread_current_id (void)
 {
 	return (P_HANDLE) ((psize) GetCurrentThreadId ());
-}
-
-P_LIB_API PUThreadKey *
-p_uthread_local_new (PDestroyFunc free_func)
-{
-	PUThreadKey *ret;
-
-	if (P_UNLIKELY ((ret = p_malloc0 (sizeof (PUThreadKey))) == NULL)) {
-		P_ERROR ("PUThread::p_uthread_local_new: failed to allocate memory");
-		return NULL;
-	}
-
-	ret->key_idx   = TLS_OUT_OF_INDEXES;
-	ret->free_func = free_func;
-
-	return ret;
-}
-
-P_LIB_API void
-p_uthread_local_free (PUThreadKey *key)
-{
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	p_free (key);
-}
-
-P_LIB_API ppointer
-p_uthread_get_local (PUThreadKey *key)
-{
-	DWORD tls_idx;
-
-	if (P_UNLIKELY (key == NULL))
-		return NULL;
-
-	tls_idx = pp_uthread_get_tls_key (key);
-
-	return tls_idx == TLS_OUT_OF_INDEXES ? NULL : TlsGetValue (tls_idx);
-}
-
-P_LIB_API void
-p_uthread_set_local (PUThreadKey *key, ppointer value)
-{
-	DWORD tls_idx;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_idx = pp_uthread_get_tls_key (key);
-
-	if (P_LIKELY (tls_idx != TLS_OUT_OF_INDEXES)) {
-		if (P_UNLIKELY (TlsSetValue (tls_idx, value) == 0))
-			P_ERROR ("PUThread::p_uthread_set_local: TlsSetValue() failed");
-	}
-}
-
-P_LIB_API void
-p_uthread_replace_local (PUThreadKey *key, ppointer value)
-{
-	DWORD	 tls_idx;
-	ppointer old_value;
-
-	if (P_UNLIKELY (key == NULL))
-		return;
-
-	tls_idx = pp_uthread_get_tls_key (key);
-
-	if (P_UNLIKELY (tls_idx == TLS_OUT_OF_INDEXES))
-		return;
-
-	old_value = TlsGetValue (tls_idx);
-
-	if (old_value != NULL && key->free_func != NULL)
-		key->free_func (old_value);
-
-	if (P_UNLIKELY (TlsSetValue (tls_idx, value) == 0))
-		P_ERROR ("PUThread::p_uthread_replace_local: TlsSetValue() failed");
 }
