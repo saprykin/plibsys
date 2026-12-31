@@ -33,11 +33,26 @@ static puint64 wait_for_elapsed_usecs (const PTimeProfiler *profiler)
 	puint64 elapsed;
 	pint	attempts;
 
-	p_uthread_sleep (1200);
+	P_TEST_CHECK (p_uthread_sleep (1200) == 0);
 	elapsed = p_time_profiler_elapsed_usecs (profiler);
 
 	for (attempts = 0; elapsed == 0 && attempts < 10; ++attempts) {
-		p_uthread_sleep (200);
+		P_TEST_CHECK (p_uthread_sleep (200) == 0);
+		elapsed = p_time_profiler_elapsed_usecs (profiler);
+	}
+
+	return elapsed;
+}
+
+static puint64 wait_for_elapsed_increase (const PTimeProfiler *profiler, puint64 prev_usecs)
+{
+	puint64 elapsed;
+	pint	attempts;
+
+	elapsed = p_time_profiler_elapsed_usecs (profiler);
+
+	for (attempts = 0; elapsed == prev_usecs && attempts < 15; ++attempts) {
+		P_TEST_CHECK (p_uthread_sleep (200) == 0);
 		elapsed = p_time_profiler_elapsed_usecs (profiler);
 	}
 
@@ -96,12 +111,15 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (ptimeprofiler_general_test)
 {
-	const puint64  max_expected_usecs = (puint64) 3600 * 1000000;
+	const puint64  min_expected_usecs = (puint64) 500000;
+	const puint64  max_expected_usecs = (puint64) 300 * 1000000;
 	PTimeProfiler *profiler		  = NULL;
 	PTimeProfiler *older		  = NULL;
 	PTimeProfiler *younger		  = NULL;
+	puint64	       first_elapsed;
 	puint64	       before_reset;
 	puint64	       after_reset;
+	puint64	       after_reset_advance;
 	puint64	       older_elapsed;
 	puint64	       younger_elapsed;
 
@@ -110,19 +128,27 @@ P_TEST_CASE_BEGIN (ptimeprofiler_general_test)
 	profiler = p_time_profiler_new ();
 	P_TEST_REQUIRE (profiler != NULL);
 
-	before_reset = wait_for_elapsed_usecs (profiler);
-	P_TEST_CHECK (before_reset > 0);
+	first_elapsed = wait_for_elapsed_usecs (profiler);
+	P_TEST_CHECK (first_elapsed >= min_expected_usecs);
+	P_TEST_CHECK (first_elapsed < max_expected_usecs);
+
+	before_reset = wait_for_elapsed_increase (profiler, first_elapsed);
+	P_TEST_CHECK (before_reset > first_elapsed);
 	P_TEST_CHECK (before_reset < max_expected_usecs);
 
 	p_time_profiler_reset (profiler);
 	after_reset = p_time_profiler_elapsed_usecs (profiler);
 	P_TEST_CHECK (after_reset < before_reset);
 
+	after_reset_advance = wait_for_elapsed_increase (profiler, after_reset);
+	P_TEST_CHECK (after_reset_advance > after_reset);
+	P_TEST_CHECK (after_reset_advance < max_expected_usecs);
+
 	p_time_profiler_free (profiler);
 
 	older = p_time_profiler_new ();
 	P_TEST_REQUIRE (older != NULL);
-	p_uthread_sleep (50);
+	P_TEST_CHECK (p_uthread_sleep (50) == 0);
 	younger = p_time_profiler_new ();
 	P_TEST_REQUIRE (younger != NULL);
 
@@ -142,7 +168,8 @@ P_TEST_CASE_END ()
 
 P_TEST_CASE_BEGIN (ptimeprofiler_reinit_test)
 {
-	const puint64  max_expected_usecs = (puint64) 3600 * 1000000;
+	const puint64  min_expected_usecs = (puint64) 500000;
+	const puint64  max_expected_usecs = (puint64) 300 * 1000000;
 	PTimeProfiler *profiler		  = NULL;
 	puint64	       elapsed;
 
@@ -160,7 +187,7 @@ P_TEST_CASE_BEGIN (ptimeprofiler_reinit_test)
 	P_TEST_REQUIRE (profiler != NULL);
 
 	elapsed = wait_for_elapsed_usecs (profiler);
-	P_TEST_CHECK (elapsed > 0);
+	P_TEST_CHECK (elapsed >= min_expected_usecs);
 	P_TEST_CHECK (elapsed < max_expected_usecs);
 
 	p_time_profiler_free (profiler);
