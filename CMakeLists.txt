@@ -46,7 +46,7 @@ option (PLIBSYS_TESTS "Build unit tests" ON)
 option (PLIBSYS_BUILD_STATIC "Also build static version of the library" ON)
 option (PLIBSYS_COVERAGE "Enable code coverage (gcov for GCC/Clang, tcov for SunPro)" OFF)
 option (PLIBSYS_VISIBILITY "Use explicit symbols visibility if possible" ON)
-option (PLIBSYS_BUILD_DOC "Enable building HTML documentation" ON)
+option (PLIBSYS_BUILD_DOC "Enable building HTML documentation" OFF)
 
 if (NOT CMAKE_BUILD_TYPE)
         set (CMAKE_BUILD_TYPE "Debug")

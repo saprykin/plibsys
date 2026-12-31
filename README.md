@@ -116,7 +116,8 @@ Documentation for the latest stable verison is avaialble through the
 [GitHub Pages](http://saprykin.github.io/plibsys-docs).
 
 Building the API documentation requires Doxygen 1.9.1 or newer and
-initialized Git submodules: `git submodule update --init --recursive`.
+initialized Git submodules: `git submodule update --init --recursive`. Pass
+`-DPLIBSYS_BUILD_DOC=ON` to CMake to enable documentation generation.
 
 ## License
 
