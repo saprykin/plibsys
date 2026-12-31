@@ -998,10 +998,13 @@ P_TEST_CASE_BEGIN (psocket_general_raw_test)
 			P_TEST_CHECK (p_socket_is_closed (fd_socket) == FALSE);
 		}
 
+		/* Not supported on Syllable */
+#ifndef P_OS_SYLLABLE
 		P_TEST_CHECK (p_socket_set_buffer_size (socket, P_SOCKET_DIRECTION_RCV, 72 * 1024, &error) == TRUE);
 		P_TEST_CHECK (error == NULL);
 		P_TEST_CHECK (p_socket_set_buffer_size (socket, P_SOCKET_DIRECTION_SND, 72 * 1024, &error) == TRUE);
 		P_TEST_CHECK (error == NULL);
+#endif
 
 		P_TEST_CHECK (p_socket_close (socket, &error) == TRUE);
 		P_TEST_CHECK (error == NULL);
