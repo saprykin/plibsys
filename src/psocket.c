@@ -26,12 +26,12 @@
 
 #include "pmem.h"
 #include "psocket.h"
-#ifdef P_OS_SCO
-#  include "ptimeprofiler.h"
-#endif
 #include "perror-private.h"
 #include "plibsys-private.h"
 #include "psysclose-private.h"
+#ifdef P_OS_SCO
+#  include "ptimeprofiler-private.h"
+#endif
 
 #include <stdlib.h>
 #include <string.h>
@@ -75,9 +75,6 @@ struct PSocket_ {
 	puint		listening : 1;
 #ifdef P_OS_WIN
 	WSAEVENT events;
-#endif
-#ifdef P_OS_SCO
-	PTimeProfiler *timer;
 #endif
 };
 
@@ -385,17 +382,6 @@ p_socket_new_from_fd (pint fd, PError **error)
 	ret->timeout  = 0;
 	ret->blocking = TRUE;
 
-#ifdef P_OS_SCO
-	if (P_UNLIKELY ((ret->timer = p_time_profiler_new ()) == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_NO_RESOURCES,
-				     0,
-				     "Failed to allocate memory for internal timer");
-		p_free (ret);
-		return NULL;
-	}
-#endif
-
 #ifdef P_OS_WIN
 	if (P_UNLIKELY ((ret->events = WSACreateEvent ()) == WSA_INVALID_EVENT)) {
 		p_error_set_error_p (error,
@@ -469,17 +455,6 @@ p_socket_new (PSocketFamily family, PSocketType type, PSocketProtocol protocol, 
 		return NULL;
 	}
 
-#ifdef P_OS_SCO
-	if (P_UNLIKELY ((ret->timer = p_time_profiler_new ()) == NULL)) {
-		p_error_set_error_p (error,
-				     (pint) P_ERROR_IO_NO_RESOURCES,
-				     0,
-				     "Failed to allocate memory for internal timer");
-		p_free (ret);
-		return NULL;
-	}
-#endif
-
 #ifdef SOCK_CLOEXEC
 	native_type |= SOCK_CLOEXEC;
 #endif
@@ -488,9 +463,6 @@ p_socket_new (PSocketFamily family, PSocketType type, PSocketProtocol protocol, 
 				     (pint) p_error_get_io_from_system (p_error_get_last_net ()),
 				     (pint) p_error_get_last_net (),
 				     "Failed to call socket() to create socket");
-#ifdef P_OS_SCO
-		p_time_profiler_free (ret->timer);
-#endif
 		p_free (ret);
 		return NULL;
 	}
@@ -1311,11 +1283,6 @@ p_socket_free (PSocket *socket)
 
 	p_socket_close (socket, NULL);
 
-#ifdef P_OS_SCO
-	if (P_LIKELY (socket->timer != NULL))
-		p_time_profiler_free (socket->timer);
-#endif
-
 	p_free (socket);
 }
 
@@ -1394,6 +1361,13 @@ p_socket_io_condition_wait (const PSocket *socket, PSocketIOCondition condition,
 	struct pollfd pfd;
 	pint	      evret;
 	pint	      timeout;
+#  if defined (P_OS_SCO) && defined (EINTR)
+	PTimeProfiler timer;
+	puint64	      elapsed_usecs;
+	puint64	      prev_elapsed_usecs;
+	puint64	      elapsed_ms;
+	pint	      remaining_timeout;
+#  endif
 
 	if (P_UNLIKELY (socket == NULL)) {
 		p_error_set_error_p (error, (pint) P_ERROR_IO_INVALID_ARGUMENT, 0, "Invalid input argument");
@@ -1413,19 +1387,45 @@ p_socket_io_condition_wait (const PSocket *socket, PSocketIOCondition condition,
 	else
 		pfd.events = POLLOUT;
 
-#  ifdef P_OS_SCO
-	p_time_profiler_reset (socket->timer);
+#  if defined (P_OS_SCO) && defined (EINTR)
+	remaining_timeout  = timeout;
+	prev_elapsed_usecs = 0;
+	timer.counter	   = 0;
+	timer.valid	   = FALSE;
+
+	if (timeout > 0)
+		p_time_profiler_reset (&timer);
 #  endif
 
 	while (TRUE) {
+#  if defined (P_OS_SCO) && defined (EINTR)
+		evret = poll (&pfd, 1, remaining_timeout);
+#  else
 		evret = poll (&pfd, 1, timeout);
+#  endif
 
 #  ifdef EINTR
 		if (evret == -1 && p_error_get_last_net () == EINTR) {
 #    ifdef P_OS_SCO
-			if (timeout < 0 || (p_time_profiler_elapsed_usecs (socket->timer) / 1000) < (puint64) timeout)
+			if (timeout < 0)
 				continue;
-			else
+
+			if (P_UNLIKELY (p_time_profiler_try_elapsed_usecs (&timer, &elapsed_usecs) == FALSE ||
+					elapsed_usecs < prev_elapsed_usecs)) {
+				p_error_set_error_p (error,
+						     (pint) P_ERROR_IO_FAILED,
+						     0,
+						     "Failed to measure elapsed time while waiting socket condition");
+				return FALSE;
+			}
+
+			prev_elapsed_usecs = elapsed_usecs;
+			elapsed_ms	   = elapsed_usecs / 1000;
+
+			if (elapsed_ms < (puint64) timeout) {
+				remaining_timeout = timeout - (pint) elapsed_ms;
+				continue;
+			} else
 				evret = 0;
 #    else
 			continue;
